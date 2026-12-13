@@ -31,6 +31,15 @@ class ConsoleReporter:
     def recovery_failed(self, path: Path, error: Exception) -> None:
         self._say("record.recovery_failed", file=path.name, error=error)
 
+    def indexed(self, location: str) -> None:
+        self._say("index.added", file=Path(location).name)
+
+    def index_failed(self, location: str, error: Exception) -> None:
+        self._say("index.failed", file=Path(location).name, error=error)
+
+    def history_newer(self) -> None:
+        self._say("index.newer_schema")
+
     def recording_started(self, key: RecordingKey) -> None:
         self._say("record.session_started", session_id=key.session_label, game=self._translate(f"{key.game_id}.name"))
 

@@ -31,5 +31,10 @@
   "session.online": "online",
   "session.offline": "offline",
   "session.description": "{session_type}, {track}, {extras}{network}",
-  "session.extra": "{extra}, "
+  "session.extra": "{extra}, ",
+  "cli.index.help": "Add recordings to the history. The recorder runs this on its own after each session, at idle priority.",
+  "cli.index.files.help": "Recordings (.f1pcap) to add; every one missing from the history when left out.",
+  "index.added": "History updated with {file}.",
+  "index.failed": "Could not add {file} to the history: {error}. It will be tried again on the next start.",
+  "index.newer_schema": "The history was written by a newer Kalmetra. Update Kalmetra to keep it up to date."
 }

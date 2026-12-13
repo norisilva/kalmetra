@@ -31,5 +31,10 @@
   "session.online": "online",
   "session.offline": "offline",
   "session.description": "{session_type}, {track}, {extras}{network}",
-  "session.extra": "{extra}, "
+  "session.extra": "{extra}, ",
+  "cli.index.help": "Põe gravações no histórico. O gravador faz isso sozinho depois de cada sessão, em prioridade baixa.",
+  "cli.index.files.help": "Gravações (.f1pcap) a pôr no histórico; sem elas, todas as que ainda faltam.",
+  "index.added": "Histórico atualizado com {file}.",
+  "index.failed": "Não foi possível pôr {file} no histórico: {error}. Será tentado de novo na próxima vez.",
+  "index.newer_schema": "O histórico foi gravado por um Kalmetra mais novo. Atualize o Kalmetra para ele continuar em dia."
 }

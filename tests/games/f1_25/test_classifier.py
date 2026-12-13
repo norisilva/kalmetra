@@ -6,18 +6,8 @@ import pytest
 from kalmetra.domain.recording import SessionCategory, SessionDetails
 from kalmetra.games.f1_25.classifier import CARS, SESSION_TYPES, TRACKS, F125SessionClassifier
 from kalmetra.games.f1_25.game import F125Game
-from kalmetra.games.f1_25.packets import F1PacketType, PacketHeader
-
-SESSION_BODY_BYTES = 897  # 926-byte session packet in the 2026 document, minus the 29-byte header
-NETWORK_GAME_OFFSET = 125  # after 19 bytes of session fields, 21 marshal zones of 5 bytes and the safety car status
-
-
-def session_packet(session_type=15, track=29, formula=13, online=False, packet_type=F1PacketType.SESSION) -> bytes:
-    header = PacketHeader.from_values(2026, 26, 1, 0, 1, packet_type, 0xBC66, 0.0, 0, 0, 0, 255).to_bytes()
-    body = bytearray(SESSION_BODY_BYTES)
-    body[6], body[7], body[8] = session_type, track & 0xFF, formula
-    body[NETWORK_GAME_OFFSET] = int(online)
-    return header + bytes(body)
+from kalmetra.games.f1_25.packets import F1PacketType
+from tests.games.f1_25.packets_2026 import session_packet
 
 
 def classify(*packets: bytes) -> SessionDetails | None:
@@ -51,7 +41,7 @@ def test_the_majority_decides_not_the_first_packet():
 
 
 def test_a_session_without_session_packets_is_not_classified():
-    assert classify(session_packet(packet_type=F1PacketType.LAP_DATA)) is None
+    assert classify(session_packet(packet_id=F1PacketType.LAP_DATA.value)) is None
 
 
 def test_a_truncated_session_packet_is_ignored():

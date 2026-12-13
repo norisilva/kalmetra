@@ -1,5 +1,7 @@
+from collections.abc import Iterable, Sequence
 from typing import Protocol
 
+from kalmetra.domain.history import IndexedSession, SessionSummary
 from kalmetra.domain.recording import PacketSession, RecordedSession, RecordingKey, SessionDetails, SessionTimeouts
 
 
@@ -19,6 +21,12 @@ class SessionClassifier(Protocol):
         """Decided by the majority of what was observed; None if nothing told what the session was."""
 
 
+class SessionSummarizer(Protocol):
+    def observe(self, packet: bytes) -> None: ...
+
+    def summary(self) -> SessionSummary: ...
+
+
 class GameModule(Protocol):
     @property
     def game_id(self) -> str: ...
@@ -31,6 +39,8 @@ class GameModule(Protocol):
     def session_label(self, session_id: int) -> str: ...
 
     def new_classifier(self) -> SessionClassifier: ...
+
+    def new_summarizer(self) -> SessionSummarizer: ...
 
 
 class RecordingWriter(Protocol):
@@ -48,3 +58,26 @@ class RecordingListener(Protocol):
     def recording_started(self, key: RecordingKey) -> None: ...
 
     def recording_saved(self, session: RecordedSession) -> None: ...
+
+
+class RecordingSource(Protocol):
+    def stamp(self, location: str) -> str:
+        """Changes whenever the recording changes."""
+
+    def packets(self, location: str) -> Iterable[tuple[float, bytes]]: ...
+
+    def part(self, location: str) -> int:
+        """Which part of its sessions the recording holds, from 1."""
+
+
+class SessionStore(Protocol):
+    def is_indexed(self, location: str, stamp: str) -> bool: ...
+
+    def replace(self, location: str, stamp: str, sessions: Sequence[IndexedSession]) -> None:
+        """Swaps everything known about the recording for these sessions, all at once."""
+
+
+class IndexReporter(Protocol):
+    def indexed(self, location: str) -> None: ...
+
+    def index_failed(self, location: str, error: Exception) -> None: ...

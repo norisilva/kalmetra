@@ -24,7 +24,7 @@ def make_leftover(directory: Path, packet: bytes = b"p" * 100) -> Path:
 def test_recover_command_takes_the_files_to_recover():
     options = parse_command(["recover", "a.f1pcap.part", "b.f1pcap.part"], load_translator("en"), ["f1_25"])
 
-    assert options == RecoverOptions([Path("a.f1pcap.part"), Path("b.f1pcap.part")])
+    assert options.files == [Path("a.f1pcap.part"), Path("b.f1pcap.part")]
 
 
 def test_record_command_still_parses_its_options(tmp_path):
@@ -39,7 +39,7 @@ def test_recover_rewrites_only_the_given_files_and_reports_them(tmp_path):
     lines: list[str] = []
     lowered: list[bool] = []
 
-    exit_code = recover(RecoverOptions([leftover]), ConsoleReporter(load_translator("en"), lines.append),
+    exit_code = recover(RecoverOptions([leftover], tmp_path), ConsoleReporter(load_translator("en"), lines.append),
                         lower_priority=lambda: lowered.append(True))
 
     assert exit_code == 0 and lowered == [True]
@@ -49,7 +49,8 @@ def test_recover_rewrites_only_the_given_files_and_reports_them(tmp_path):
 
 def run_recover(files: list[Path], lower_priority=lambda: None) -> tuple[int, list[str]]:
     lines: list[str] = []
-    exit_code = recover(RecoverOptions(files), ConsoleReporter(load_translator("en"), lines.append), lower_priority)
+    options = RecoverOptions(files, files[-1].parent)
+    exit_code = recover(options, ConsoleReporter(load_translator("en"), lines.append), lower_priority)
     return exit_code, lines
 
 
@@ -106,7 +107,7 @@ def test_recovery_still_runs_when_the_priority_cannot_be_lowered(tmp_path):
 
 
 def test_a_recovered_session_is_named_after_what_it_was(tmp_path):
-    from tests.games.f1_25.test_classifier import session_packet
+    from tests.games.f1_25.packets_2026 import session_packet
 
     leftover = make_leftover(tmp_path, session_packet(session_type=15, track=29))
 
@@ -116,3 +117,16 @@ def test_a_recovered_session_is_named_after_what_it_was(tmp_path):
     assert [p.name.split("_", 2)[2] for p in tmp_path.glob("*.f1pcap")] == [
         "f1_25_race_jeddah_0000000000000001_interrupted.f1pcap"
     ]
+
+
+def test_recovery_ends_by_bringing_the_history_up_to_date(tmp_path):
+    from tests.games.f1_25.packets_2026 import session_packet
+
+    leftover = make_leftover(tmp_path, session_packet(session_type=15, track=29))
+
+    exit_code, lines = run_recover([leftover])
+
+    assert exit_code == 0
+    assert lines[-1].startswith("History updated with ")
+    assert lines[-1].endswith("_f1_25_race_jeddah_0000000000000001_interrupted.f1pcap.")
+    assert (tmp_path / "kalmetra.db").exists()

@@ -1,17 +1,7 @@
 from collections import Counter
 
 from kalmetra.domain.recording import SessionCategory, SessionDetails
-from kalmetra.games.f1_25.packets import F1PacketType, PacketHeader
-from kalmetra.games.f1_25.packets.packet_1_session_data import MarshalZone, PacketSessionData
-
-SESSION_PACKET_BYTES = 926
-_PACKET_ID_OFFSET = 6
-# Raw fields, not the parsed packet: the parser turns codes it does not know into 255.
-_SESSION_FIELDS = PacketSessionData.COMPILED_PACKET_STRUCT_SECTION_0
-_NETWORK_FIELDS = PacketSessionData.COMPILED_PACKET_STRUCT_SECTION_2
-_NETWORK_FIELDS_OFFSET = (
-    PacketHeader.PACKET_LEN + _SESSION_FIELDS.size + PacketSessionData.F1_24_MAX_NUM_MARSHAL_ZONES * MarshalZone.PACKET_LEN
-)
+from kalmetra.games.f1_25.fields import session_fields
 
 SESSION_TYPES = {
     1: "practice-1", 2: "practice-2", 3: "practice-3", 4: "short-practice",
@@ -53,12 +43,9 @@ class F125SessionClassifier:
         self._votes: Counter[tuple[int, int, int, bool]] = Counter()
 
     def observe(self, packet: bytes) -> None:
-        if len(packet) < SESSION_PACKET_BYTES or packet[_PACKET_ID_OFFSET] != F1PacketType.SESSION.value:
-            return
-        fields = _SESSION_FIELDS.unpack_from(packet, PacketHeader.PACKET_LEN)
-        session_type, track, formula = fields[5], fields[6], fields[7]
-        network_game = _NETWORK_FIELDS.unpack_from(packet, _NETWORK_FIELDS_OFFSET)[1]
-        self._votes[(session_type, track, formula, bool(network_game))] += 1
+        fields = session_fields(packet)
+        if fields is not None:
+            self._votes[(fields.session_type, fields.track, fields.formula, fields.online)] += 1
 
     def details(self) -> SessionDetails | None:
         if not self._votes:

@@ -25,11 +25,12 @@ No jogo, ligue a telemetria UDP, formato 2026, porta 20777. O Kalmetra grava cad
 | `--data-dir` | `%LOCALAPPDATA%\Kalmetra\recordings` no Windows, `~/.local/share/kalmetra/recordings` nos outros |
 | `--lang` | idioma do sistema; `en` ou `pt-BR`, também por `KALMETRA_LANG` |
 
-O formato do arquivo está em [docs/pt-BR/recording-format.md](docs/pt-BR/recording-format.md).
+Depois de cada sessão, um processo separado e de prioridade baixa põe a sessão no histórico: o `kalmetra.db`, um arquivo SQLite na pasta das gravações, com sessões, carros, voltas, tempos de setor e velocidade máxima por volta. Só ficam guardados o seu nome e, offline, os dos pilotos da IA; as outras pessoas aparecem pelo índice do carro. `kalmetra index` põe à mão as gravações que faltam.
+
+O formato do arquivo está em [docs/pt-BR/recording-format.md](docs/pt-BR/recording-format.md) e o banco do histórico em [docs/pt-BR/database.md](docs/pt-BR/database.md).
 
 ## O que vem por aí
 
-- Histórico num banco SQLite, com esquema documentado para outro programa ler direto.
 - Painel de histórico no navegador.
 - API local, só de leitura, para outros programas.
 - Kit para Python e TypeScript.

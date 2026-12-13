@@ -5,6 +5,7 @@ from kalmetra.adapters.inbound.cli.arguments import RecordOptions
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
 from kalmetra.i18n.translator import load_translator
 from kalmetra.application.ports import FeedClosed
+from kalmetra.adapters.process.background_work import BackgroundWork
 from kalmetra.main import GAMES, record
 
 
@@ -19,7 +20,7 @@ def test_port_in_use_is_reported_and_exits_with_failure(tmp_path: Path):
         holder.bind(("127.0.0.1", 0))
         options = RecordOptions(holder.getsockname()[1], "127.0.0.1", tmp_path, "f1_25")
 
-        assert record(options, console, start_recovery=lambda leftovers: None) == 1
+        assert record(options, console, start_background=lambda arguments: None) == 1
 
     assert lines[0].startswith("Could not listen on port")
 
@@ -45,6 +46,9 @@ class FakeProcess:
     def __init__(self, events: list[str]):
         self._events = events
 
+    def poll(self):
+        return None
+
     def terminate(self):
         self._events.append("terminated")
 
@@ -57,11 +61,12 @@ def record_with_closed_feed(monkeypatch, tmp_path: Path) -> list[str]:
     events: list[str] = []
     console = ConsoleReporter(load_translator("en"), lambda line: events.append(line.split(" ")[0]))
 
-    def start_recovery(leftovers):
-        events.append(f"recover {[p.name for p in leftovers]}")
+    def start_background(arguments):
+        assert arguments[1:3] == ["--data-dir", str(tmp_path)]
+        events.append(" ".join([arguments[0], *(Path(a).name for a in arguments[3:])]))
         return FakeProcess(events)
 
-    record(RecordOptions(20777, "127.0.0.1", tmp_path, "f1_25"), console, start_recovery)
+    record(RecordOptions(20777, "127.0.0.1", tmp_path, "f1_25"), console, start_background)
     return events
 
 
@@ -70,11 +75,39 @@ def test_leftovers_are_recovered_once_listening_and_the_recovery_ends_with_the_r
 
     events = record_with_closed_feed(monkeypatch, tmp_path)
 
-    assert events == ["Listening", "recover ['a.f1pcap.part']", "terminated", "waited", "Stopped."]
+    assert events == ["Listening", "recover a.f1pcap.part", "terminated", "waited", "Stopped."]
 
 
-def test_no_recovery_starts_without_leftovers(monkeypatch, tmp_path):
-    assert record_with_closed_feed(monkeypatch, tmp_path) == ["Listening", "Stopped."]
+def test_without_leftovers_the_history_is_brought_up_to_date(monkeypatch, tmp_path):
+    events = record_with_closed_feed(monkeypatch, tmp_path)
+
+    assert events == ["Listening", "index", "terminated", "waited", "Stopped."]
+
+
+def test_each_saved_session_is_indexed_in_the_background(tmp_path):
+    from kalmetra.domain.recording import EndReason, RecordedSession, RecordingKey
+    from kalmetra.main import _IndexAfterSave
+
+    started: list[list[str]] = []
+    lines: list[str] = []
+    background = BackgroundWork(lambda arguments: started.append(arguments) or FakeProcess([]))
+    listener = _IndexAfterSave(ConsoleReporter(load_translator("en"), lines.append), background, tmp_path)
+
+    listener.recording_saved(RecordedSession(RecordingKey("f1_25", 1, "01"), "race.f1pcap", 10, 0.0, 1.0,
+                                             EndReason.FINAL_RESULTS))
+
+    assert started == [["index", "--data-dir", str(tmp_path), "race.f1pcap"]]
+    assert lines[0].startswith("Saved race.f1pcap")
+
+
+def test_background_work_stops_for_good_with_the_recorder():
+    started: list[list[str]] = []
+    background = BackgroundWork(lambda arguments: started.append(arguments) or FakeProcess([]))
+
+    background.stop_all()
+    background.run(["index"])
+
+    assert started == []
 
 
 def test_every_game_option_builds_a_game_module():

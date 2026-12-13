@@ -1,22 +1,38 @@
 import functools
 import locale
 import os
-import subprocess
+import sqlite3
 import sys
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from kalmetra.adapters.inbound.cli.arguments import RecordOptions, RecoverOptions, parse_command, requested_language
+from kalmetra.adapters.inbound.cli.arguments import (
+    IndexOptions,
+    RecordOptions,
+    RecoverOptions,
+    parse_command,
+    requested_language,
+)
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
 from kalmetra.adapters.inbound.udp.packet_feed import UdpPacketFeed
-from kalmetra.adapters.outbound.f1pcap.recording_files import F1pcapRecordingSink, RecordingInUse, recorded_game
+from kalmetra.adapters.outbound.f1pcap.recording_files import (
+    F1pcapRecordingSink,
+    F1pcapRecordingSource,
+    RecordingInUse,
+    finished_recordings,
+    recorded_game,
+)
+from kalmetra.adapters.outbound.sqlite.session_store import DATABASE_FILE_NAME, NewerSchema, SqliteSessionStore
+from kalmetra.adapters.process.background_work import BackgroundWork, StartBackground
 from kalmetra.adapters.process.low_priority import lower_own_priority, start_low_priority
 from kalmetra.application.classification import FailSafeClassifier
+from kalmetra.application.indexing import index_recordings
 from kalmetra.application.ports import GameModule, PacketFeed
 from kalmetra.application.recording_loop import run_recording_loop
 from kalmetra.application.session_recorder import SessionRecorder
+from kalmetra.domain.recording import RecordedSession, RecordingKey
 from kalmetra.games.f1_25.game import F125Game
 from kalmetra.i18n.translator import CORE_CATALOG, detect_language, load_translator
 
@@ -45,8 +61,21 @@ def start_recording_thread(feed: PacketFeed, recorder: SessionRecorder) -> tuple
     return thread, failures
 
 
-def record(options: RecordOptions, reporter: ConsoleReporter,
-           start_recovery: Callable[[list[Path]], subprocess.Popen]) -> int:
+class _IndexAfterSave:
+    def __init__(self, reporter: ConsoleReporter, background: BackgroundWork, data_directory: Path) -> None:
+        self._reporter = reporter
+        self._background = background
+        self._data_directory = data_directory
+
+    def recording_started(self, key: RecordingKey) -> None:
+        self._reporter.recording_started(key)
+
+    def recording_saved(self, session: RecordedSession) -> None:
+        self._reporter.recording_saved(session)
+        self._background.run(["index", "--data-dir", str(self._data_directory), session.location])
+
+
+def record(options: RecordOptions, reporter: ConsoleReporter, start_background: StartBackground) -> int:
     try:
         feed = UdpPacketFeed(options.port, options.bind_address)
     except OSError as error:
@@ -55,26 +84,28 @@ def record(options: RecordOptions, reporter: ConsoleReporter,
 
     sink = F1pcapRecordingSink(options.data_directory)
     leftovers = sink.interrupted_recordings()
-    recorder = SessionRecorder(GAMES[options.game_id].build(), sink, reporter)
+    background = BackgroundWork(start_background)
+    listener = _IndexAfterSave(reporter, background, options.data_directory)
+    recorder = SessionRecorder(GAMES[options.game_id].build(), sink, listener)
+    data_directory = ["--data-dir", str(options.data_directory)]
 
     feed.start()
     loop, failures = start_recording_thread(feed, recorder)
     reporter.listening(feed.port, options.data_directory)
-    recovery = None
     try:
+        # Started once recording runs, at idle priority: recovery and indexing give way to the race.
         if leftovers:
-            # Separate idle-priority process, started once recording runs: recovery gives way to the race.
-            recovery = start_recovery(leftovers)
+            background.run(["recover", *data_directory, *map(str, leftovers)])
+        else:
+            background.run(["index", *data_directory])
         while loop.is_alive():
             loop.join(0.5)
     except KeyboardInterrupt:
         pass
     finally:
         feed.close()
+        background.stop_all()  # sessions saved on the way out are indexed on the next start
         loop.join()
-        if recovery is not None:
-            recovery.terminate()  # safe: an unfinished recovery is redone from the untouched original
-            recovery.wait()
     reporter.stopped(feed.received, feed.dropped, recorder.ignored_packets, feed.receive_errors)
     if failures:
         reporter.failed(failures[0])
@@ -85,14 +116,28 @@ def record(options: RecordOptions, reporter: ConsoleReporter,
 def recover(options: RecoverOptions, reporter: ConsoleReporter,
             lower_priority: Callable[[], None] = lower_own_priority) -> int:
     try:
-        try:
-            lower_priority()
-        except OSError:
-            pass  # started by the recorder, the process is already in the idle class
-        failed = [leftover for leftover in options.files if not _recover_one(leftover, reporter)]
+        _lower(lower_priority)
+        recovered = [_recover_one(leftover, reporter) for leftover in options.files]
+        indexed = _index_all(IndexOptions([], options.data_directory), reporter)
     except KeyboardInterrupt:
         return 130
-    return 1 if failed else 0
+    return 0 if all(recovered) and indexed else 1
+
+
+def index(options: IndexOptions, reporter: ConsoleReporter,
+          lower_priority: Callable[[], None] = lower_own_priority) -> int:
+    try:
+        _lower(lower_priority)
+        return 0 if _index_all(options, reporter) else 1
+    except KeyboardInterrupt:
+        return 130
+
+
+def _lower(lower_priority: Callable[[], None]) -> None:
+    try:
+        lower_priority()
+    except OSError:
+        pass  # started by the recorder, the process is already in the idle class
 
 
 def _recover_one(leftover: Path, reporter: ConsoleReporter) -> bool:
@@ -111,6 +156,28 @@ def _recover_one(leftover: Path, reporter: ConsoleReporter) -> bool:
     return True
 
 
+def _index_all(options: IndexOptions, reporter: ConsoleReporter) -> bool:
+    directory = options.data_directory
+    directory.mkdir(parents=True, exist_ok=True)
+    database = directory / DATABASE_FILE_NAME
+    try:
+        store = SqliteSessionStore(database, directory)
+    except NewerSchema:
+        reporter.history_newer()
+        return False
+    except sqlite3.Error as error:
+        reporter.index_failed(str(database), error)
+        return False
+    with store:
+        recordings = [str(path) for path in options.files or finished_recordings(directory)]
+        return index_recordings(recordings, _game_of, F1pcapRecordingSource(), store, reporter)
+
+
+def _game_of(location: str) -> GameModule | None:
+    game_id = recorded_game(Path(location), GAMES)
+    return None if game_id is None else GAMES[game_id].build()
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     language = detect_language(requested_language(argv), os.environ.get("KALMETRA_LANG"), locale.getlocale()[0])
@@ -119,5 +186,6 @@ def main(argv: list[str] | None = None) -> int:
     reporter = ConsoleReporter(translate, functools.partial(print, flush=True))
     if isinstance(options, RecoverOptions):
         return recover(options, reporter)
-    return record(options, reporter,
-                  lambda leftovers: start_low_priority(["--lang", language, "recover", *map(str, leftovers)]))
+    if isinstance(options, IndexOptions):
+        return index(options, reporter)
+    return record(options, reporter, lambda arguments: start_low_priority(["--lang", language, *arguments]))

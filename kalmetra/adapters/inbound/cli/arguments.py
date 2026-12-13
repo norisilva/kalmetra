@@ -31,6 +31,13 @@ class RecordOptions:
 @dataclass(frozen=True)
 class RecoverOptions:
     files: list[Path]
+    data_directory: Path
+
+
+@dataclass(frozen=True)
+class IndexOptions:
+    files: list[Path]
+    data_directory: Path
 
 
 def requested_language(argv: list[str]) -> str | None:
@@ -59,7 +66,9 @@ class _TranslatedParser(argparse.ArgumentParser):
         self.exit(2, self._translate("cli.error", program=self.prog, message=message) + "\n")
 
 
-def parse_command(argv: list[str], translate: Translator, game_ids: Sequence[str]) -> RecordOptions | RecoverOptions:
+def parse_command(
+    argv: list[str], translate: Translator, game_ids: Sequence[str]
+) -> RecordOptions | RecoverOptions | IndexOptions:
     parser = _TranslatedParser(translate, prog="kalmetra", description=translate("cli.description"))
     parser.add_argument("--lang", choices=SUPPORTED_LANGUAGES,
                         help=translate("cli.language.help", choices=", ".join(SUPPORTED_LANGUAGES)))
@@ -77,7 +86,15 @@ def parse_command(argv: list[str], translate: Translator, game_ids: Sequence[str
                         help=translate("cli.game.help", default=game_ids[0]))
     recover = commands.add_parser("recover", help=translate("cli.recover.help"))
     recover.add_argument("files", nargs="+", type=Path, help=translate("cli.recover.files.help"))
+    recover.add_argument("--data-dir", type=Path, default=data_directory,
+                         help=translate("cli.data_dir.help", default=data_directory))
+    index = commands.add_parser("index", help=translate("cli.index.help"))
+    index.add_argument("files", nargs="*", type=Path, help=translate("cli.index.files.help"))
+    index.add_argument("--data-dir", type=Path, default=data_directory,
+                       help=translate("cli.data_dir.help", default=data_directory))
     args = parser.parse_args(argv)
     if args.command == "recover":
-        return RecoverOptions(args.files)
+        return RecoverOptions(args.files, args.data_dir)
+    if args.command == "index":
+        return IndexOptions(args.files, args.data_dir)
     return RecordOptions(args.port, args.bind, args.data_dir, args.game)

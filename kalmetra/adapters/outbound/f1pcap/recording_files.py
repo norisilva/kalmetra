@@ -1,5 +1,6 @@
 import lzma
 import os
+import re
 import struct
 from collections.abc import Iterable, Iterator
 from datetime import datetime
@@ -19,6 +20,7 @@ _STARTED_FORMAT = "%Y-%m-%d_%H-%M-%S"
 _STARTED_LENGTH = len("2026-12-13_14-05-09")
 _FRAME = struct.Struct("<dI")
 _READ_CHUNK_BYTES = 64 * 1024  # small, so damage at the end of a file costs at most one chunk
+_PART = re.compile(rf"_part(\d+)(?:{INTERRUPTED_SUFFIX})?{re.escape(EXTENSION)}$")
 
 
 def _file_header(packet_count: int) -> bytes:
@@ -175,6 +177,23 @@ class F1pcapRecordingSink:
             writer.discard()
         partial.unlink()
         return recovered
+
+
+def finished_recordings(directory: Path) -> list[Path]:
+    return sorted(directory.glob(f"*{EXTENSION}"))
+
+
+class F1pcapRecordingSource:
+    def stamp(self, location: str) -> str:
+        status = os.stat(location)
+        return f"{status.st_size}:{status.st_mtime_ns}"
+
+    def packets(self, location: str) -> Iterator[tuple[float, bytes]]:
+        return read_packets(Path(location))
+
+    def part(self, location: str) -> int:
+        found = _PART.search(Path(location).name)
+        return int(found[1]) if found else 1
 
 
 def read_packets(path: Path) -> Iterator[tuple[float, bytes]]:

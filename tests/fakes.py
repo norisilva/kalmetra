@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 
+from kalmetra.domain.history import SessionSummary
 from kalmetra.domain.recording import (
     PacketSession,
     RecordedSession,
@@ -39,17 +40,40 @@ class FakeClassifier:
                               extras=(("packets", str(self.observed)),))
 
 
+class FakeSummarizer:
+    """Summarizes a session by its packet count and whether it saw final results."""
+
+    def __init__(self, fails: bool = False) -> None:
+        self.packets = 0
+        self.finished = False
+        self._fails = fails
+
+    def observe(self, packet: bytes) -> None:
+        if self._fails:
+            raise RuntimeError("summarizer bug")
+        self.packets += 1
+        self.finished |= packet[8:9] == b"E"
+
+    def summary(self) -> SessionSummary:
+        return SessionSummary(finished=self.finished, extras=(("packets", str(self.packets)),))
+
+
 class FakeGame:
     game_id = "fake"
 
     def __init__(self, timeouts: SessionTimeouts = SessionTimeouts(10.0, 120.0, takeover_packets=1),
-                 classifier_fails: bool = False, classifier_observe_fails: bool = False) -> None:
+                 classifier_fails: bool = False, classifier_observe_fails: bool = False,
+                 summarizer_fails: bool = False) -> None:
         self.session_timeouts = timeouts
         self._classifier_fails = classifier_fails
         self._classifier_observe_fails = classifier_observe_fails
+        self._summarizer_fails = summarizer_fails
 
     def new_classifier(self) -> FakeClassifier:
         return FakeClassifier(self._classifier_fails, self._classifier_observe_fails)
+
+    def new_summarizer(self) -> FakeSummarizer:
+        return FakeSummarizer(self._summarizer_fails)
 
     def session_of(self, packet: bytes) -> PacketSession | None:
         session_id = int.from_bytes(packet[:8], "little")

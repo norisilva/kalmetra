@@ -1,8 +1,9 @@
 from kalmetra.domain.recording import PacketSession, SessionTimeouts
 from kalmetra.games.f1_25.classifier import F125SessionClassifier
+from kalmetra.games.f1_25.fields import PACKET_FORMAT
 from kalmetra.games.f1_25.packets import F1PacketType, PacketHeader
+from kalmetra.games.f1_25.summarizer import F125SessionSummarizer
 
-PACKET_FORMAT = 2026
 _NO_SESSION = 0  # menus and lobbies send packets with session UID 0
 
 
@@ -31,3 +32,6 @@ class F125Game:
 
     def new_classifier(self) -> F125SessionClassifier:
         return F125SessionClassifier()
+
+    def new_summarizer(self) -> F125SessionSummarizer:
+        return F125SessionSummarizer()
