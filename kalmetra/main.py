@@ -1,14 +1,18 @@
 import functools
 import locale
 import os
+import socket
 import sqlite3
 import sys
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
+from importlib.metadata import version
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from kalmetra.adapters.inbound.cli.arguments import (
+    ApiOptions,
     IndexOptions,
     RecordOptions,
     RecoverOptions,
@@ -24,6 +28,7 @@ from kalmetra.adapters.outbound.f1pcap.recording_files import (
     finished_recordings,
     recorded_game,
 )
+from kalmetra.adapters.outbound.sqlite.history_reader import SqliteHistoryReader
 from kalmetra.adapters.outbound.sqlite.session_store import DATABASE_FILE_NAME, NewerSchema, SqliteSessionStore
 from kalmetra.adapters.process.background_work import BackgroundWork, StartBackground
 from kalmetra.adapters.process.low_priority import lower_own_priority, start_low_priority
@@ -34,7 +39,10 @@ from kalmetra.application.recording_loop import run_recording_loop
 from kalmetra.application.session_recorder import SessionRecorder
 from kalmetra.domain.recording import RecordedSession, RecordingKey
 from kalmetra.games.f1_25.game import F125Game
-from kalmetra.i18n.translator import CORE_CATALOG, detect_language, load_translator
+from kalmetra.i18n.translator import CORE_CATALOG, Translator, detect_language, load_translator
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
 
 
 @dataclass(frozen=True)
@@ -133,6 +141,27 @@ def index(options: IndexOptions, reporter: ConsoleReporter,
         return 130
 
 
+def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator,
+        lower_priority: Callable[[], None] = lower_own_priority,
+        serve: "Callable[[FastAPI, socket.socket], None] | None" = None) -> int:
+    # Imported here: FastAPI and pydantic would add their load time and memory to the recorder, which never serves.
+    from kalmetra.adapters.inbound.http_api import server
+    from kalmetra.adapters.inbound.http_api.app import create_app
+
+    try:
+        listener = server.local_listener(options.port)
+    except OSError as error:
+        reporter.port_unavailable(options.port, error)
+        return 1
+    with listener:
+        _lower(lower_priority)  # the API answers with the time the game leaves idle
+        history = SqliteHistoryReader(options.data_directory / DATABASE_FILE_NAME)
+        app = create_app(history, translate, version("kalmetra"))
+        reporter.api_listening(listener.getsockname()[1])
+        (serve or server.serve)(app, listener)
+    return 0
+
+
 def _lower(lower_priority: Callable[[], None]) -> None:
     try:
         lower_priority()
@@ -188,4 +217,6 @@ def main(argv: list[str] | None = None) -> int:
         return recover(options, reporter)
     if isinstance(options, IndexOptions):
         return index(options, reporter)
+    if isinstance(options, ApiOptions):
+        return api(options, reporter, translate)
     return record(options, reporter, lambda arguments: start_low_priority(["--lang", language, *arguments]))

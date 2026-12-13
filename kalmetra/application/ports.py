@@ -1,7 +1,16 @@
 from collections.abc import Iterable, Sequence
 from typing import Protocol
 
-from kalmetra.domain.history import IndexedSession, SessionSummary
+from kalmetra.domain.history import (
+    CarSummary,
+    IndexedSession,
+    LapSummary,
+    SessionFilter,
+    SessionKey,
+    SessionPage,
+    SessionSummary,
+    StoredSession,
+)
 from kalmetra.domain.recording import PacketSession, RecordedSession, RecordingKey, SessionDetails, SessionTimeouts
 
 
@@ -81,3 +90,16 @@ class IndexReporter(Protocol):
     def indexed(self, location: str) -> None: ...
 
     def index_failed(self, location: str, error: Exception) -> None: ...
+
+
+class HistoryReader(Protocol):
+    def sessions(self, session_filter: SessionFilter, limit: int, offset: int) -> SessionPage:
+        """Newest first."""
+
+    def session(self, key: SessionKey) -> StoredSession | None: ...
+
+    def cars(self, key: SessionKey) -> tuple[CarSummary, ...] | None:
+        """None when the history has no such session."""
+
+    def laps(self, key: SessionKey, car_index: int | None) -> tuple[LapSummary, ...] | None:
+        """By car, then lap; None when the history has no such session."""

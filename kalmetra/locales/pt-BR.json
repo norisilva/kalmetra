@@ -36,5 +36,16 @@
   "cli.index.files.help": "Gravações (.f1pcap) a pôr no histórico; sem elas, todas as que ainda faltam.",
   "index.added": "Histórico atualizado com {file}.",
   "index.failed": "Não foi possível pôr {file} no histórico: {error}. Será tentado de novo na próxima vez.",
-  "index.newer_schema": "O histórico foi gravado por um Kalmetra mais novo. Atualize o Kalmetra para ele continuar em dia."
+  "index.newer_schema": "O histórico foi gravado por um Kalmetra mais novo. Atualize o Kalmetra para ele continuar em dia.",
+  "cli.api.help": "Serve o histórico para outros programas deste computador, só para leitura, em prioridade baixa.",
+  "cli.api.port.help": "Porta TCP da API do histórico em 127.0.0.1 (padrão: {default}).",
+  "api.listening": "API do histórico em http://127.0.0.1:{port}, só para leitura. Aperte Ctrl+C para parar.",
+  "api.error.session_not_found": "Essa sessão não está no histórico.",
+  "api.error.invalid_request": "Confira estes parâmetros: {fields}.",
+  "api.error.not_found": "Não há nada neste endereço.",
+  "api.error.method_not_allowed": "A API do histórico só lê: use GET.",
+  "api.error.invalid_host": "A API do histórico só responde para 127.0.0.1 e localhost.",
+  "api.error.http_error": "Não foi possível atender o pedido.",
+  "api.error.internal_error": "A API do histórico falhou. Os detalhes estão na janela onde roda o kalmetra api.",
+  "cli.port.invalid": "porta inválida: {value} (use de 1 a 65535)"
 }

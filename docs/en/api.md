@@ -1,0 +1,97 @@
+# History API
+
+**English** | [Português (Brasil)](../pt-BR/api.md)
+
+`kalmetra api` serves the history to other programs on this computer. It only reads, answers only at `127.0.0.1` and runs at idle priority, so it never takes time from the game. It reads the same `kalmetra.db` described in [database](database.md); it can run while the recorder runs.
+
+```
+kalmetra api
+```
+
+| Option | Default |
+|---|---|
+| `--port` | `8720` |
+| `--data-dir` | the recordings folder, as in `kalmetra record` |
+| `--lang` | language of the error messages |
+
+The description of every route and field, in OpenAPI 3, is at `http://127.0.0.1:8720/openapi.json`.
+
+## Rules
+
+- Only `GET`. Anything else answers `405`.
+- Only the host names `127.0.0.1` and `localhost`. A request for another name answers `403`: this stops a web page from reading the history through your browser.
+- The API is versioned in the path. `v1` only gains fields and routes; a change that breaks a client becomes `v2`.
+- Times are UTC in ISO 8601 with milliseconds. Durations are in milliseconds.
+- Privacy is the database's: only your name and, offline, the AI drivers' names.
+
+## Sessions
+
+A session is named by its `id`, `<game>.<session_label>.<start in milliseconds since 1970>`, as in `f1_25.bc669339a25c924e.1797181509250`. It stays the same when Kalmetra reads a recording again. A recording that was renamed or moved is in the database twice; the API shows the session once, as read last.
+
+### `GET /v1/info`
+
+```json
+{"name": "kalmetra", "version": "0.1.0", "api_version": 1}
+```
+
+### `GET /v1/sessions`
+
+Newest first, a page at a time.
+
+| Parameter | Meaning |
+|---|---|
+| `game`, `category`, `session_type`, `track` | Codes, as in [database](database.md) |
+| `online`, `finished` | `true` or `false` |
+| `since`, `until` | Start of the session, ISO 8601; without a zone it is UTC |
+| `limit` | 1 to 500, default 50 |
+| `offset` | Sessions to skip, default 0, at most 2147483647 |
+
+```json
+{
+  "sessions": [
+    {
+      "id": "f1_25.bc669339a25c924e.1797181509250",
+      "game": "f1_25",
+      "session_label": "bc669339a25c924e",
+      "part": 1,
+      "started_at": "2026-12-13T17:05:09.250Z",
+      "ended_at": "2026-12-13T17:27:27.250Z",
+      "packet_count": 555266,
+      "finished": true,
+      "category": "race",
+      "session_type": "race",
+      "track": "jeddah",
+      "online": false,
+      "extras": {"car": "f1-26", "game_mode": "grand-prix-23", "total_laps": "13"}
+    }
+  ],
+  "total": 1,
+  "limit": 50,
+  "offset": 0
+}
+```
+
+### `GET /v1/sessions/{id}`
+
+The session, as in the list, with `cars`: the columns of the `cars` table.
+
+### `GET /v1/sessions/{id}/laps`
+
+`{"laps": [...]}`, by car and then by lap, with `car_index`, `lap_number`, `lap_time_ms`, `sector_times_ms` (a list), `valid` and `top_speed_kmh`. `?car=<index>` keeps one car.
+
+## Errors
+
+Every error has the same shape, with a fixed `code` for programs and a `message` in the language of `--lang`:
+
+```json
+{"error": {"code": "session-not-found", "message": "That session is not in the history."}}
+```
+
+| Status | `code` |
+|---|---|
+| 403 | `invalid-host` |
+| 404 | `session-not-found`, `not-found` |
+| 405 | `method-not-allowed` |
+| 422 | `invalid-request`; the message names the parameters to check |
+| 500 | `internal-error`; the details are in the window running `kalmetra api` |
+| other | `http-error` |

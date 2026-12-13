@@ -11,10 +11,10 @@ license = "MIT"
 license-files = ["LICENSE", "NOTICE", "third_party_licenses/*"]
 authors = [{ name = "Nori Silva" }]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["fastapi>=0.160", "uvicorn>=0.30"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "colorama", "deepdiff"]
+dev = ["pytest>=8", "colorama", "deepdiff", "httpx2"]
 
 [project.scripts]
 kalmetra = "kalmetra.main:main"

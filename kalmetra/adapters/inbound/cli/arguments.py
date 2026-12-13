@@ -10,6 +10,7 @@ from kalmetra.i18n.translator import SUPPORTED_LANGUAGES, Translator
 
 DEFAULT_PORT = 20777
 DEFAULT_BIND_ADDRESS = "127.0.0.1"
+DEFAULT_API_PORT = 8720
 
 
 def default_data_directory() -> Path:
@@ -40,6 +41,21 @@ class IndexOptions:
     data_directory: Path
 
 
+@dataclass(frozen=True)
+class ApiOptions:
+    port: int
+    data_directory: Path
+
+
+def _port_number(translate: Translator):
+    def port_number(text: str) -> int:
+        if not (text.isascii() and text.isdigit() and 1 <= int(text) <= 65535):
+            raise argparse.ArgumentTypeError(translate("cli.port.invalid", value=text))
+        return int(text)
+
+    return port_number
+
+
 def requested_language(argv: list[str]) -> str | None:
     early = argparse.ArgumentParser(add_help=False)
     early.add_argument("--lang")
@@ -68,7 +84,7 @@ class _TranslatedParser(argparse.ArgumentParser):
 
 def parse_command(
     argv: list[str], translate: Translator, game_ids: Sequence[str]
-) -> RecordOptions | RecoverOptions | IndexOptions:
+) -> RecordOptions | RecoverOptions | IndexOptions | ApiOptions:
     parser = _TranslatedParser(translate, prog="kalmetra", description=translate("cli.description"))
     parser.add_argument("--lang", choices=SUPPORTED_LANGUAGES,
                         help=translate("cli.language.help", choices=", ".join(SUPPORTED_LANGUAGES)))
@@ -76,7 +92,8 @@ def parse_command(
                                      parser_class=lambda **kwargs: _TranslatedParser(translate, **kwargs))
     record = commands.add_parser("record", help=translate("cli.record.help"))
     data_directory = default_data_directory()
-    record.add_argument("--port", type=int, default=DEFAULT_PORT,
+    port_number = _port_number(translate)
+    record.add_argument("--port", type=port_number, default=DEFAULT_PORT,
                         help=translate("cli.port.help", default=DEFAULT_PORT))
     record.add_argument("--bind", default=DEFAULT_BIND_ADDRESS,
                         help=translate("cli.bind.help", default=DEFAULT_BIND_ADDRESS))
@@ -92,9 +109,16 @@ def parse_command(
     index.add_argument("files", nargs="*", type=Path, help=translate("cli.index.files.help"))
     index.add_argument("--data-dir", type=Path, default=data_directory,
                        help=translate("cli.data_dir.help", default=data_directory))
+    api = commands.add_parser("api", help=translate("cli.api.help"))
+    api.add_argument("--port", type=port_number, default=DEFAULT_API_PORT,
+                     help=translate("cli.api.port.help", default=DEFAULT_API_PORT))
+    api.add_argument("--data-dir", type=Path, default=data_directory,
+                     help=translate("cli.data_dir.help", default=data_directory))
     args = parser.parse_args(argv)
     if args.command == "recover":
         return RecoverOptions(args.files, args.data_dir)
     if args.command == "index":
         return IndexOptions(args.files, args.data_dir)
+    if args.command == "api":
+        return ApiOptions(args.port, args.data_dir)
     return RecordOptions(args.port, args.bind, args.data_dir, args.game)

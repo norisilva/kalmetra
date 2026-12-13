@@ -27,12 +27,13 @@ In the game, turn on UDP telemetry, format 2026, port 20777. Kalmetra writes eac
 
 After each session, a separate idle-priority process adds it to the history: `kalmetra.db`, a SQLite file in the recordings folder with sessions, cars, laps, sector times and top speed per lap. Only your name and, offline, the AI drivers' names are stored; other people appear by car index. `kalmetra index` adds missing recordings by hand.
 
-The file format is described in [docs/en/recording-format.md](docs/en/recording-format.md) and the history database in [docs/en/database.md](docs/en/database.md).
+`kalmetra api` serves the history to other programs on this computer: read only, at `http://127.0.0.1:8720`, at idle priority.
+
+The file format is described in [docs/en/recording-format.md](docs/en/recording-format.md), the history database in [docs/en/database.md](docs/en/database.md) and the API in [docs/en/api.md](docs/en/api.md).
 
 ## Coming up
 
 - History dashboard in the browser.
-- Local, read-only API for other programs.
 - SDK for Python and TypeScript.
 - Room for other sim racing games.
 - Interface and manual in English and Brazilian Portuguese, with more languages through language files.

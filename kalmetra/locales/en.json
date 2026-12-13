@@ -36,5 +36,16 @@
   "cli.index.files.help": "Recordings (.f1pcap) to add; every one missing from the history when left out.",
   "index.added": "History updated with {file}.",
   "index.failed": "Could not add {file} to the history: {error}. It will be tried again on the next start.",
-  "index.newer_schema": "The history was written by a newer Kalmetra. Update Kalmetra to keep it up to date."
+  "index.newer_schema": "The history was written by a newer Kalmetra. Update Kalmetra to keep it up to date.",
+  "cli.api.help": "Serve the history to other programs on this computer, read only, at idle priority.",
+  "cli.api.port.help": "TCP port of the history API on 127.0.0.1 (default: {default}).",
+  "api.listening": "History API at http://127.0.0.1:{port}, read only. Press Ctrl+C to stop.",
+  "api.error.session_not_found": "That session is not in the history.",
+  "api.error.invalid_request": "Check these parameters: {fields}.",
+  "api.error.not_found": "There is nothing at this address.",
+  "api.error.method_not_allowed": "The history API only reads: use GET.",
+  "api.error.invalid_host": "The history API answers only to 127.0.0.1 and localhost.",
+  "api.error.http_error": "The request could not be served.",
+  "api.error.internal_error": "The history API failed. The details are in the window running kalmetra api.",
+  "cli.port.invalid": "invalid port: {value} (use 1 to 65535)"
 }

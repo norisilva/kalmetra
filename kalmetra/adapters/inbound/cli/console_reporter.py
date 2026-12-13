@@ -19,6 +19,9 @@ class ConsoleReporter:
     def listening(self, port: int, directory: Path) -> None:
         self._say("record.listening", port=port, directory=directory)
 
+    def api_listening(self, port: int) -> None:
+        self._say("api.listening", port=port)
+
     def port_unavailable(self, port: int, error: OSError) -> None:
         self._say("record.port_in_use", port=port, error=error.strerror or error)
 

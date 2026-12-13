@@ -1,9 +1,9 @@
 import sqlite3
 from collections.abc import Sequence
-from datetime import datetime, timezone
 from itertools import chain
 from pathlib import Path
 
+from kalmetra.adapters import iso_time
 from kalmetra.domain.history import IndexedSession
 
 # Each entry upgrades the schema by one version; never edit one that was released, append a new one.
@@ -82,14 +82,6 @@ class NewerSchema(Exception):
         self.version = version
 
 
-def _iso(moment: datetime) -> str:
-    return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
-
-
-def _timestamp(seconds: float) -> str:
-    return _iso(datetime.fromtimestamp(seconds, timezone.utc))
-
-
 def _sectors(times: tuple[int, ...]) -> tuple[int | None, ...]:
     if len(times) > _SECTORS:
         raise ValueError(f"the history keeps at most {_SECTORS} sector times, got {len(times)}")
@@ -131,7 +123,7 @@ class SqliteSessionStore:
             db.execute("DELETE FROM recordings WHERE path = ?", (path,))
             recording_id = db.execute(
                 "INSERT INTO recordings (path, stamp, indexed_at) VALUES (?, ?, ?)",
-                (path, stamp, _iso(datetime.now(timezone.utc))),
+                (path, stamp, iso_time.now()),
             ).lastrowid
             for session in sessions:
                 self._insert_session(recording_id, session)
@@ -146,8 +138,9 @@ class SqliteSessionStore:
             "INSERT INTO sessions (recording_id, game, session_label, part, started_at, ended_at, packet_count,"
             " finished, category, session_type, track, online) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
-                recording_id, session.game_id, session.session_label, session.part, _timestamp(session.started_at),
-                _timestamp(session.ended_at), session.packet_count, summary.finished,
+                recording_id, session.game_id, session.session_label, session.part,
+                iso_time.from_seconds(session.started_at), iso_time.from_seconds(session.ended_at),
+                session.packet_count, summary.finished,
                 details.category.value if details else None, details.session_type if details else None,
                 details.track if details else None, details.online if details else None,
             ),
