@@ -13,3 +13,4 @@ build/
 *.sqlite-shm
 *.db
 data/
+*.egg-info/

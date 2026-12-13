@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kalmetra"
+version = "0.1.0"
+description = "F1 25 telemetry recorder: lossless capture, automatic session detection and local history."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE", "third_party_licenses/*"]
+authors = [{ name = "Nori Silva" }]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "colorama", "deepdiff"]
+
+[project.scripts]
+kalmetra = "kalmetra.main:main"
+
+[tool.setuptools.packages.find]
+include = ["kalmetra*"]
+
+[tool.setuptools.package-data]
+kalmetra = ["locales/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py", "tests_*.py"]
+addopts = "-p no:cacheprovider"
