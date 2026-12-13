@@ -6,9 +6,29 @@ Gravador de telemetria do **F1 25** com o pacote da temporada 2026, por Nori Sil
 
 O Kalmetra escuta a telemetria que o jogo manda pela rede, grava cada sessão em disco sem pesar na corrida, salva sozinho quando a sessão termina e organiza o seu histórico para consulta.
 
+## Como usar
+
+Precisa do Python 3.12 ou mais novo.
+
+```
+pip install .
+kalmetra record
+```
+
+No jogo, ligue a telemetria UDP, formato 2026, porta 20777. O Kalmetra grava cada sessão no seu próprio arquivo `.f1pcap` enquanto ela acontece e fecha o arquivo quando a sessão termina: no resultado final, quando começa outra sessão ou depois de dois minutos sem dados. Se o gravador parar de repente, ele recupera na próxima vez o que já tinha gravado, num processo separado e de baixa prioridade, que cede a vez ao jogo.
+
+| Opção | Padrão |
+|---|---|
+| `--port` | `20777` |
+| `--bind` | `127.0.0.1`; use `0.0.0.0` quando o jogo roda em outro aparelho, como um console |
+| `--game` | `f1_25` |
+| `--data-dir` | `%LOCALAPPDATA%\Kalmetra\recordings` no Windows, `~/.local/share/kalmetra/recordings` nos outros |
+| `--lang` | idioma do sistema; `en` ou `pt-BR`, também por `KALMETRA_LANG` |
+
+O formato do arquivo está em [docs/pt-BR/recording-format.md](docs/pt-BR/recording-format.md).
+
 ## O que vem por aí
 
-- Salvar sozinho no fim de cada sessão.
 - Classificar a sessão: corrida, corrida offline, classificação, treino e as outras.
 - Histórico num banco SQLite, com esquema documentado para outro programa ler direto.
 - Painel de histórico no navegador.

@@ -1,0 +1,44 @@
+import subprocess
+import sys
+
+import pytest
+
+from kalmetra.adapters.process import low_priority
+from kalmetra.adapters.process.low_priority import low_priority_launch
+
+
+def test_command_runs_kalmetra_with_the_same_python():
+    command, _ = low_priority_launch(["recover", "a.f1pcap.part"])
+
+    assert command == [sys.executable, "-m", "kalmetra", "recover", "a.f1pcap.part"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows priority classes")
+def test_windows_process_starts_in_the_idle_priority_class():
+    _, creation_flags = low_priority_launch([])
+
+    assert creation_flags == subprocess.IDLE_PRIORITY_CLASS
+
+
+def test_posix_process_lowers_its_own_niceness(monkeypatch):
+    calls: list[int] = []
+    monkeypatch.setattr(low_priority.sys, "platform", "linux")
+    monkeypatch.setattr(low_priority.os, "nice", calls.append, raising=False)
+
+    low_priority.lower_own_priority()
+
+    assert calls == [19]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows priority classes")
+def test_windows_process_moves_itself_to_the_idle_priority_class():
+    # In a child process, so the test run itself keeps its priority.
+    code = (
+        "import ctypes; from kalmetra.adapters.process.low_priority import lower_own_priority; lower_own_priority(); "
+        "k = ctypes.WinDLL('kernel32'); k.GetCurrentProcess.restype = ctypes.c_void_p; "
+        "k.GetPriorityClass.argtypes = (ctypes.c_void_p,); print(k.GetPriorityClass(k.GetCurrentProcess()))"
+    )
+
+    finished = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+
+    assert int(finished.stdout) == subprocess.IDLE_PRIORITY_CLASS

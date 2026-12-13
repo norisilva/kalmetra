@@ -1,0 +1,168 @@
+import lzma
+import os
+import struct
+from collections.abc import Iterator
+from datetime import datetime
+from pathlib import Path
+
+from kalmetra.adapters.outbound.f1pcap.capture_format import CompressionMode, F1PktCapFileHeader
+from kalmetra.adapters.outbound.f1pcap.file_claim import try_claim
+from kalmetra.domain.recording import RecordingKey
+
+EXTENSION = ".f1pcap"
+PARTIAL_SUFFIX = ".part"
+RECOVERING_SUFFIX = ".recovering"
+INTERRUPTED_SUFFIX = "_interrupted"
+FORMAT_MAJOR_VERSION = 2
+_FRAME = struct.Struct("<dI")
+_READ_CHUNK_BYTES = 64 * 1024  # small, so damage at the end of a file costs at most one chunk
+
+
+def _file_header(packet_count: int) -> bytes:
+    return F1PktCapFileHeader(
+        major_version=FORMAT_MAJOR_VERSION,
+        minor_version=0,
+        num_packets=packet_count,
+        is_little_endian=True,
+        compression_mode=CompressionMode.GLOBAL_LZMA,
+    ).to_bytes()
+
+
+class RecordingInUse(Exception):
+    """Another Kalmetra process is writing or recovering this recording."""
+
+
+class UnsupportedRecordingFormat(ValueError):
+    pass
+
+
+def recording_file_name(key: RecordingKey, started_at: float) -> str:
+    started = datetime.fromtimestamp(started_at).strftime("%Y-%m-%d_%H-%M-%S")
+    part = f"_part{key.part}" if key.part > 1 else ""
+    return f"{started}_{key.game_id}_{key.session_label}{part}{EXTENSION}"
+
+
+class StreamingCaptureWriter:
+    """Compresses straight to disk, so memory stays flat however long the session runs."""
+
+    def __init__(self, final_path: Path, compression_preset: int, partial_suffix: str = PARTIAL_SUFFIX) -> None:
+        self._final_path = final_path
+        self._partial_path = final_path.with_name(final_path.name + partial_suffix)
+        claim = try_claim(self._partial_path)
+        if claim is None:
+            raise RecordingInUse(self._partial_path)
+        self._claim = claim
+        self._file = open(self._partial_path, "wb", buffering=0)  # unbuffered: a crash loses only what LZMA holds
+        self._file.write(_file_header(packet_count=0))
+        self._compressor = lzma.LZMACompressor(format=lzma.FORMAT_XZ, preset=compression_preset)
+        self._packet_count = 0
+
+    @property
+    def packet_count(self) -> int:
+        return self._packet_count
+
+    def write(self, received_at: float, packet: bytes) -> None:
+        compressed = self._compressor.compress(_FRAME.pack(received_at, len(packet)) + packet)
+        if compressed:
+            self._file.write(compressed)
+        self._packet_count += 1
+
+    def close(self) -> str:
+        self._file.write(self._compressor.flush())
+        self._file.seek(0)
+        self._file.write(_file_header(self._packet_count))
+        os.fsync(self._file.fileno())
+        self._file.close()
+        try:
+            os.replace(self._partial_path, self._final_path)
+        finally:
+            self._claim.release()
+        return str(self._final_path)
+
+    def discard(self) -> None:
+        self._file.close()
+        self._partial_path.unlink()
+        self._claim.release()
+
+
+class F1pcapRecordingSink:
+    # Preset 4 measured on a real race: same size as 6 (+0.6%), half the CPU and half the encoder memory.
+    def __init__(self, directory: Path, compression_preset: int = 4) -> None:
+        self._directory = directory
+        self._compression_preset = compression_preset
+        directory.mkdir(parents=True, exist_ok=True)
+
+    def open(self, key: RecordingKey, started_at: float) -> StreamingCaptureWriter:
+        return StreamingCaptureWriter(self._directory / recording_file_name(key, started_at), self._compression_preset)
+
+    def interrupted_recordings(self) -> list[Path]:
+        """Take this list before recording starts: afterwards the live recordings are partial files too."""
+        return sorted(self._directory.glob(f"*{EXTENSION}{PARTIAL_SUFFIX}"))
+
+    def recover(self, partial: Path) -> Path | None:
+        """Rewrites a recording cut short by a crash into a complete file with its packet count."""
+        claim = try_claim(partial)
+        if claim is None:
+            raise RecordingInUse(partial)
+        try:
+            return self._rewrite(partial) if partial.exists() else None
+        finally:
+            claim.release()
+
+    def _rewrite(self, partial: Path) -> Path | None:
+        stem = partial.name.removesuffix(EXTENSION + PARTIAL_SUFFIX)
+        writer = StreamingCaptureWriter(
+            partial.with_name(f"{stem}{INTERRUPTED_SUFFIX}{EXTENSION}"), self._compression_preset, RECOVERING_SUFFIX
+        )
+        try:
+            for received_at, packet in read_packets(partial):
+                writer.write(received_at, packet)
+        except UnsupportedRecordingFormat:
+            writer.discard()
+            raise
+        except (lzma.LZMAError, EOFError, ValueError):
+            pass  # a power cut leaves damaged bytes at the end; keep every packet before them
+        except BaseException:
+            writer.discard()
+            raise
+        recovered = Path(writer.close()) if writer.packet_count else None
+        if recovered is None:
+            writer.discard()
+        partial.unlink()
+        return recovered
+
+
+def read_packets(path: Path) -> Iterator[tuple[float, bytes]]:
+    """Streams (received_at, packet); a cut file yields every complete packet before the cut."""
+    with open(path, "rb") as file:
+        header_bytes = file.read(F1PktCapFileHeader.HEADER_LEN)
+        if len(header_bytes) < F1PktCapFileHeader.HEADER_LEN:
+            return  # cut before the header was written: no packets
+        try:
+            header = F1PktCapFileHeader.from_bytes(header_bytes)
+        except ValueError as error:
+            raise UnsupportedRecordingFormat(f"unsupported recording format in {path}") from error
+        if (
+            header.compression_mode is not CompressionMode.GLOBAL_LZMA
+            or header.major_version != FORMAT_MAJOR_VERSION
+            or not header.is_little_endian
+        ):
+            raise UnsupportedRecordingFormat(f"unsupported recording format in {path}")
+        decompressor = lzma.LZMADecompressor(format=lzma.FORMAT_XZ)
+        buffer = bytearray()
+        while not decompressor.eof and (chunk := file.read(_READ_CHUNK_BYTES)):
+            buffer += decompressor.decompress(chunk)
+            consumed = yield from _complete_frames(buffer)
+            del buffer[:consumed]
+
+
+def _complete_frames(buffer: bytearray) -> Iterator[tuple[float, bytes]]:
+    position = 0
+    while len(buffer) - position >= _FRAME.size:
+        received_at, length = _FRAME.unpack_from(buffer, position)
+        end = position + _FRAME.size + length
+        if end > len(buffer):
+            break
+        yield received_at, bytes(buffer[position + _FRAME.size : end])
+        position = end
+    return position

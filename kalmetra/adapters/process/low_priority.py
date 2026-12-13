@@ -1,0 +1,32 @@
+import os
+import subprocess
+import sys
+
+
+def low_priority_launch(arguments: list[str]) -> tuple[list[str], int]:
+    creation_flags = subprocess.IDLE_PRIORITY_CLASS if sys.platform == "win32" else 0
+    return [sys.executable, "-m", "kalmetra", *arguments], creation_flags
+
+
+def start_low_priority(arguments: list[str]) -> subprocess.Popen:
+    """Runs another Kalmetra command that only gets the CPU time the game leaves idle."""
+    command, creation_flags = low_priority_launch(arguments)
+    return subprocess.Popen(command, creationflags=creation_flags)
+
+
+def lower_own_priority() -> None:
+    if sys.platform == "win32":
+        _enter_windows_idle_class()
+    else:
+        os.nice(19)
+
+
+def _enter_windows_idle_class() -> None:
+    # Not PROCESS_MODE_BACKGROUND_BEGIN: it trims the working set and made recovery 24x slower (measured).
+    import ctypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+    kernel32.SetPriorityClass.argtypes = (ctypes.c_void_p, ctypes.c_uint32)
+    if not kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), subprocess.IDLE_PRIORITY_CLASS):
+        raise ctypes.WinError(ctypes.get_last_error())

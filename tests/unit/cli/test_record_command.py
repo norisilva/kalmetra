@@ -1,0 +1,110 @@
+import socket
+from pathlib import Path
+
+from kalmetra.adapters.inbound.cli.arguments import RecordOptions
+from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
+from kalmetra.i18n.translator import load_translator
+from kalmetra.application.ports import FeedClosed
+from kalmetra.main import GAMES, record
+
+
+def reporter() -> tuple[ConsoleReporter, list[str]]:
+    lines: list[str] = []
+    return ConsoleReporter(load_translator("en"), lines.append), lines
+
+
+def test_port_in_use_is_reported_and_exits_with_failure(tmp_path: Path):
+    console, lines = reporter()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as holder:
+        holder.bind(("127.0.0.1", 0))
+        options = RecordOptions(holder.getsockname()[1], "127.0.0.1", tmp_path, "f1_25")
+
+        assert record(options, console, start_recovery=lambda leftovers: None) == 1
+
+    assert lines[0].startswith("Could not listen on port")
+
+
+class ClosedFeed:
+    port = 20777
+    received = dropped = receive_errors = 0
+
+    def __init__(self, port, bind_address):
+        pass
+
+    def start(self):
+        pass
+
+    def next_packet(self, timeout):
+        raise FeedClosed
+
+    def close(self):
+        pass
+
+
+class FakeProcess:
+    def __init__(self, events: list[str]):
+        self._events = events
+
+    def terminate(self):
+        self._events.append("terminated")
+
+    def wait(self, timeout=None):
+        self._events.append("waited")
+
+
+def record_with_closed_feed(monkeypatch, tmp_path: Path) -> list[str]:
+    monkeypatch.setattr("kalmetra.main.UdpPacketFeed", ClosedFeed)
+    events: list[str] = []
+    console = ConsoleReporter(load_translator("en"), lambda line: events.append(line.split(" ")[0]))
+
+    def start_recovery(leftovers):
+        events.append(f"recover {[p.name for p in leftovers]}")
+        return FakeProcess(events)
+
+    record(RecordOptions(20777, "127.0.0.1", tmp_path, "f1_25"), console, start_recovery)
+    return events
+
+
+def test_leftovers_are_recovered_once_listening_and_the_recovery_ends_with_the_recorder(monkeypatch, tmp_path):
+    (tmp_path / "a.f1pcap.part").write_bytes(b"")
+
+    events = record_with_closed_feed(monkeypatch, tmp_path)
+
+    assert events == ["Listening", "recover ['a.f1pcap.part']", "terminated", "waited", "Stopped."]
+
+
+def test_no_recovery_starts_without_leftovers(monkeypatch, tmp_path):
+    assert record_with_closed_feed(monkeypatch, tmp_path) == ["Listening", "Stopped."]
+
+
+def test_every_game_option_builds_a_game_module():
+    assert all(factory().game_id == game_id for game_id, factory in GAMES.items())
+
+
+def test_a_crash_in_the_recording_thread_is_handed_back_to_the_caller():
+    from kalmetra.main import start_recording_thread
+
+    class ExplodingFeed:
+        def next_packet(self, timeout):
+            raise OSError("disk full")
+
+    class IdleRecorder:
+        def close_all(self):
+            pass
+
+    thread, failures = start_recording_thread(ExplodingFeed(), IdleRecorder())
+    thread.join(2.0)
+
+    assert [str(error) for error in failures] == ["disk full"]
+
+
+def test_usage_line_is_translated_once(capsys):
+    import pytest
+
+    from kalmetra.adapters.inbound.cli.arguments import parse_command
+
+    with pytest.raises(SystemExit):
+        parse_command(["record", "--port", "abc"], load_translator("pt-BR"), ["f1_25"])
+
+    error = capsys.readouterr().err
+    assert error.startswith("uso: kalmetra record") and "uso: uso:" not in error

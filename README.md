@@ -6,9 +6,29 @@ Telemetry recorder for **F1 25** with the 2026 Season Pack, by Nori Silva.
 
 Kalmetra listens to the telemetry the game sends over the network, writes every session to disk without weighing on the race, saves on its own when the session ends and organizes your history for later.
 
+## Usage
+
+Requires Python 3.12 or newer.
+
+```
+pip install .
+kalmetra record
+```
+
+In the game, turn on UDP telemetry, format 2026, port 20777. Kalmetra writes each session to its own `.f1pcap` file as it happens and closes it when the session ends: on the final results, when a new session starts, or after two minutes without data. If the recorder stops unexpectedly, the next start recovers what was already written, in a separate low-priority process that gives way to the game.
+
+| Option | Default |
+|---|---|
+| `--port` | `20777` |
+| `--bind` | `127.0.0.1`; use `0.0.0.0` when the game runs on another device, such as a console |
+| `--game` | `f1_25` |
+| `--data-dir` | `%LOCALAPPDATA%\Kalmetra\recordings` on Windows, `~/.local/share/kalmetra/recordings` elsewhere |
+| `--lang` | system language; `en` or `pt-BR`, also through `KALMETRA_LANG` |
+
+The file format is described in [docs/en/recording-format.md](docs/en/recording-format.md).
+
 ## Coming up
 
-- Save automatically at the end of every session.
 - Classify each session: race, offline race, qualifying, practice and the others.
 - History in a SQLite database, with a documented schema other programs can read directly.
 - History dashboard in the browser.

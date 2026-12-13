@@ -1,0 +1,83 @@
+import argparse
+import os
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import NoReturn
+
+from kalmetra.i18n.translator import SUPPORTED_LANGUAGES, Translator
+
+DEFAULT_PORT = 20777
+DEFAULT_BIND_ADDRESS = "127.0.0.1"
+
+
+def default_data_directory() -> Path:
+    # Local app data, not Documents: Documents is often synced to the cloud and recordings must stay local.
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+        return base / "Kalmetra" / "recordings"
+    return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "kalmetra" / "recordings"
+
+
+@dataclass(frozen=True)
+class RecordOptions:
+    port: int
+    bind_address: str
+    data_directory: Path
+    game_id: str
+
+
+@dataclass(frozen=True)
+class RecoverOptions:
+    files: list[Path]
+
+
+def requested_language(argv: list[str]) -> str | None:
+    early = argparse.ArgumentParser(add_help=False)
+    early.add_argument("--lang")
+    return early.parse_known_args(argv)[0].lang
+
+
+class _TranslatedParser(argparse.ArgumentParser):
+    def __init__(self, translate: Translator, **kwargs) -> None:
+        self._translate = translate
+        super().__init__(add_help=False, formatter_class=self._formatter_for(translate), **kwargs)
+        self._optionals.title = translate("cli.options")
+        self.add_argument("-h", "--help", action="help", help=translate("cli.help.help"))
+
+    @staticmethod
+    def _formatter_for(translate: Translator) -> type[argparse.HelpFormatter]:
+        class TranslatedFormatter(argparse.HelpFormatter):
+            def add_usage(self, usage, actions, groups, prefix=None):
+                super().add_usage(usage, actions, groups, translate("cli.usage") if prefix is None else prefix)
+
+        return TranslatedFormatter
+
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        self.exit(2, self._translate("cli.error", program=self.prog, message=message) + "\n")
+
+
+def parse_command(argv: list[str], translate: Translator, game_ids: Sequence[str]) -> RecordOptions | RecoverOptions:
+    parser = _TranslatedParser(translate, prog="kalmetra", description=translate("cli.description"))
+    parser.add_argument("--lang", choices=SUPPORTED_LANGUAGES,
+                        help=translate("cli.language.help", choices=", ".join(SUPPORTED_LANGUAGES)))
+    commands = parser.add_subparsers(dest="command", required=True, title=translate("cli.commands"),
+                                     parser_class=lambda **kwargs: _TranslatedParser(translate, **kwargs))
+    record = commands.add_parser("record", help=translate("cli.record.help"))
+    data_directory = default_data_directory()
+    record.add_argument("--port", type=int, default=DEFAULT_PORT,
+                        help=translate("cli.port.help", default=DEFAULT_PORT))
+    record.add_argument("--bind", default=DEFAULT_BIND_ADDRESS,
+                        help=translate("cli.bind.help", default=DEFAULT_BIND_ADDRESS))
+    record.add_argument("--data-dir", type=Path, default=data_directory,
+                        help=translate("cli.data_dir.help", default=data_directory))
+    record.add_argument("--game", choices=game_ids, default=game_ids[0],
+                        help=translate("cli.game.help", default=game_ids[0]))
+    recover = commands.add_parser("recover", help=translate("cli.recover.help"))
+    recover.add_argument("files", nargs="+", type=Path, help=translate("cli.recover.files.help"))
+    args = parser.parse_args(argv)
+    if args.command == "recover":
+        return RecoverOptions(args.files)
+    return RecordOptions(args.port, args.bind, args.data_dir, args.game)
