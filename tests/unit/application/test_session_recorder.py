@@ -187,3 +187,32 @@ def test_a_failing_listener_does_not_stop_the_recording(sink, clock):
     feed(recorder, clock, 8, [112.0])
 
     assert [w.closed for w in sink.writers] == [True, False]
+
+
+def test_each_session_is_classified_from_its_own_packets_only(recorder, sink, events, clock):
+    feed(recorder, clock, 7, [100.0, 100.5, 101.0])
+    feed(recorder, clock, 8, [101.5])
+
+    recorder.close_all()
+
+    seen = {s.key.session_id: dict(s.details.extras)["packets"] for s in events.saved}
+    assert seen == {7: "3", 8: "1"}
+    assert [dict(w.details.extras)["packets"] for w in sink.writers] == ["3", "1"]
+
+
+def test_a_failing_classifier_still_saves_the_recording_unclassified(sink, events, clock):
+    recorder = SessionRecorder(FakeGame(classifier_fails=True), sink, events, clock=clock)
+    feed(recorder, clock, 7, [100.0])
+
+    recorder.close_all()
+
+    assert [(s.packet_count, s.details) for s in events.saved] == [(1, None)]
+
+
+def test_a_classifier_failing_on_a_packet_never_stops_the_recording(sink, events, clock):
+    recorder = SessionRecorder(FakeGame(classifier_observe_fails=True), sink, events, clock=clock)
+    feed(recorder, clock, 7, [100.0, 100.5, 101.0])
+
+    recorder.close_all()
+
+    assert [(s.packet_count, s.details) for s in events.saved] == [(3, None)]

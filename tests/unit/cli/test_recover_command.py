@@ -11,10 +11,10 @@ from kalmetra.i18n.translator import load_translator
 from kalmetra.main import recover
 
 
-def make_leftover(directory: Path) -> Path:
+def make_leftover(directory: Path, packet: bytes = b"p" * 100) -> Path:
     writer = F1pcapRecordingSink(directory).open(RecordingKey("f1_25", 1, "0000000000000001"), 1_765_000_000.0)
     for i in range(200):
-        writer.write(1_765_000_000.0 + i, b"p" * 100)
+        writer.write(1_765_000_000.0 + i, packet)
     finished = Path(writer.close())
     leftover = finished.with_name(finished.name + ".part")
     finished.rename(leftover)
@@ -103,3 +103,16 @@ def test_recovery_still_runs_when_the_priority_cannot_be_lowered(tmp_path):
     exit_code, lines = run_recover([make_leftover(tmp_path)], lower_priority=refused)
 
     assert exit_code == 0 and lines[0].startswith("Recovered")
+
+
+def test_a_recovered_session_is_named_after_what_it_was(tmp_path):
+    from tests.games.f1_25.test_classifier import session_packet
+
+    leftover = make_leftover(tmp_path, session_packet(session_type=15, track=29))
+
+    exit_code, lines = run_recover([leftover])
+
+    assert exit_code == 0
+    assert [p.name.split("_", 2)[2] for p in tmp_path.glob("*.f1pcap")] == [
+        "f1_25_race_jeddah_0000000000000001_interrupted.f1pcap"
+    ]

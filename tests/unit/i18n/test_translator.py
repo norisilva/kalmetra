@@ -5,14 +5,14 @@ from importlib.resources import files
 import pytest
 
 from kalmetra.i18n.translator import SUPPORTED_LANGUAGES, Translator, detect_language, load_translator
+from kalmetra.main import LOCALE_PACKAGES
 
 
-def locale_messages(language: str) -> dict[str, str]:
-    return json.loads(files("kalmetra.locales").joinpath(f"{language}.json").read_text("utf-8"))
+CATALOGS = LOCALE_PACKAGES
 
 
-def locale_keys(language: str) -> set[str]:
-    return set(locale_messages(language))
+def locale_messages(language: str, catalog: str) -> dict[str, str]:
+    return json.loads(files(catalog).joinpath(f"{language}.json").read_text("utf-8"))
 
 
 def placeholders(message: str) -> set[str]:
@@ -35,16 +35,41 @@ def test_unknown_key_shows_the_key_itself():
     assert Translator({}, fallback={})("missing.key") == "missing.key"
 
 
+@pytest.mark.parametrize("catalog", CATALOGS)
 @pytest.mark.parametrize("language", SUPPORTED_LANGUAGES)
-def test_every_language_has_every_english_message(language):
-    assert locale_keys(language) == locale_keys("en")
+def test_every_language_has_every_english_message(language, catalog):
+    assert set(locale_messages(language, catalog)) == set(locale_messages("en", catalog))
 
 
+@pytest.mark.parametrize("catalog", CATALOGS)
 @pytest.mark.parametrize("language", SUPPORTED_LANGUAGES)
-def test_every_message_uses_the_same_placeholders_as_english(language):
-    english = locale_messages("en")
-    for key, message in locale_messages(language).items():
+def test_every_message_uses_the_same_placeholders_as_english(language, catalog):
+    english = locale_messages("en", catalog)
+    for key, message in locale_messages(language, catalog).items():
         assert placeholders(message) == placeholders(english[key]), key
+
+
+@pytest.mark.parametrize("catalog", CATALOGS[1:])
+def test_game_messages_stay_under_the_game_id(catalog):
+    game_id = catalog.split(".")[-2]
+
+    assert [key for key in locale_messages("en", catalog) if not key.startswith(f"{game_id}.")] == []
+
+
+def test_a_catalog_without_the_language_falls_back_to_english(monkeypatch):
+    monkeypatch.setattr("kalmetra.i18n.translator.SUPPORTED_LANGUAGES", ("en", "pt-BR", "es"))
+
+    assert load_translator("es", CATALOGS)("f1_25.session_type.race") == "Race"
+
+
+def test_game_messages_come_from_the_game_catalog():
+    assert load_translator("pt-BR", CATALOGS)("f1_25.session_type.race") == "Corrida"
+
+
+def test_lookup_tells_a_missing_message_apart():
+    translate = Translator({"hello": "Hello"}, fallback={})
+
+    assert (translate.lookup("hello"), translate.lookup("missing.key")) == ("Hello", None)
 
 
 def test_brazilian_portuguese_is_loaded_from_its_language_file():

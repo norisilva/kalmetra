@@ -1,13 +1,16 @@
 from pathlib import Path
 
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
-from kalmetra.domain.recording import EndReason, RecordedSession, RecordingKey
+from dataclasses import replace
+
+from kalmetra.domain.recording import EndReason, RecordedSession, RecordingKey, SessionCategory, SessionDetails
 from kalmetra.i18n.translator import load_translator
+from kalmetra.main import LOCALE_PACKAGES
 
 
 def reporter_for(language: str) -> tuple[ConsoleReporter, list[str]]:
     lines: list[str] = []
-    return ConsoleReporter(load_translator(language), lines.append), lines
+    return ConsoleReporter(load_translator(language, LOCALE_PACKAGES), lines.append), lines
 
 
 def saved_session() -> RecordedSession:
@@ -84,3 +87,35 @@ def test_a_failed_recovery_names_the_file_and_the_error():
     reporter.recovery_failed(Path("recordings") / "race.f1pcap.part", OSError("disk full"))
 
     assert lines[0].startswith("Could not recover race.f1pcap.part: disk full.")
+
+
+JEDDAH_RACE = SessionDetails(SessionCategory.RACE, "race", "jeddah", online=False, extras=(("car", "f1-26"),))
+
+
+def classified(details: SessionDetails) -> RecordedSession:
+    session = saved_session()
+    return replace(session, key=replace(session.key, game_id="f1_25"), details=details)
+
+
+def test_a_classified_session_says_what_it_was():
+    reporter, lines = reporter_for("en")
+
+    reporter.recording_saved(classified(JEDDAH_RACE))
+
+    assert lines == ["Saved race.f1pcap: Race, Jeddah, F1 26 car, offline. 555,243 packets, 22:18 (final results)."]
+
+
+def test_the_session_description_follows_the_chosen_language():
+    reporter, lines = reporter_for("pt-BR")
+
+    reporter.recording_saved(classified(JEDDAH_RACE))
+
+    assert "Corrida, Jeddah, carro F1 26, offline." in lines[0]
+
+
+def test_codes_without_a_name_are_shown_as_they_are():
+    reporter, lines = reporter_for("en")
+
+    reporter.recording_saved(classified(replace(JEDDAH_RACE, track="track-99", online=True)))
+
+    assert "Race, track-99, F1 26 car, online." in lines[0]

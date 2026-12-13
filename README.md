@@ -15,7 +15,7 @@ pip install .
 kalmetra record
 ```
 
-In the game, turn on UDP telemetry, format 2026, port 20777. Kalmetra writes each session to its own `.f1pcap` file as it happens and closes it when the session ends: on the final results, when a new session starts, or after two minutes without data. If the recorder stops unexpectedly, the next start recovers what was already written, in a separate low-priority process that gives way to the game.
+In the game, turn on UDP telemetry, format 2026, port 20777. Kalmetra writes each session to its own `.f1pcap` file as it happens and closes it when the session ends: on the final results, when a new session starts, or after two minutes without data. Each session is classified while it is recorded: type, track, car (F1 26 or generic) and online or offline, decided by most of the session's packets, never by the first one. The file name and the saved message say what it was, as in `..._race_jeddah_....f1pcap`. If the recorder stops unexpectedly, the next start recovers what was already written, in a separate low-priority process that gives way to the game.
 
 | Option | Default |
 |---|---|
@@ -29,7 +29,6 @@ The file format is described in [docs/en/recording-format.md](docs/en/recording-
 
 ## Coming up
 
-- Classify each session: race, offline race, qualifying, practice and the others.
 - History in a SQLite database, with a documented schema other programs can read directly.
 - History dashboard in the browser.
 - Local, read-only API for other programs.

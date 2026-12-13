@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from kalmetra.domain.recording import PacketSession, RecordedSession, RecordingKey, SessionTimeouts
+from kalmetra.domain.recording import PacketSession, RecordedSession, RecordingKey, SessionDetails, SessionTimeouts
 
 
 class FeedClosed(Exception):
@@ -10,6 +10,13 @@ class FeedClosed(Exception):
 class PacketFeed(Protocol):
     def next_packet(self, timeout: float) -> tuple[float, bytes] | None:
         """Next (received_at, packet), None on timeout; raises FeedClosed once closed and drained."""
+
+
+class SessionClassifier(Protocol):
+    def observe(self, packet: bytes) -> None: ...
+
+    def details(self) -> SessionDetails | None:
+        """Decided by the majority of what was observed; None if nothing told what the session was."""
 
 
 class GameModule(Protocol):
@@ -23,11 +30,13 @@ class GameModule(Protocol):
 
     def session_label(self, session_id: int) -> str: ...
 
+    def new_classifier(self) -> SessionClassifier: ...
+
 
 class RecordingWriter(Protocol):
     def write(self, received_at: float, packet: bytes) -> None: ...
 
-    def close(self) -> str:
+    def close(self, details: SessionDetails | None) -> str:
         """Finishes the recording and returns where it was saved."""
 
 

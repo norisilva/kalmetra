@@ -3,6 +3,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from kalmetra.application.classification import FailSafeClassifier
 from kalmetra.application.ports import GameModule, RecordingListener, RecordingSink, RecordingWriter
 from kalmetra.domain.recording import EndReason, RecordedSession, RecordingKey
 
@@ -13,6 +14,7 @@ _log = logging.getLogger(__name__)
 class _OpenRecording:
     key: RecordingKey
     writer: RecordingWriter
+    classifier: FailSafeClassifier
     started_at: float
     last_packet_at: float
     last_seen: float
@@ -49,6 +51,7 @@ class SessionRecorder:
             return
         recording = self._open.get(session.session_id) or self._start(session.session_id, received_at)
         recording.writer.write(received_at, packet)
+        recording.classifier.observe(packet)
         recording.packet_count += 1
         recording.last_packet_at = received_at
         recording.last_seen = self._clock()
@@ -77,7 +80,14 @@ class SessionRecorder:
             self._save(min(self._open, key=lambda sid: self._open[sid].last_seen), EndReason.SESSION_CHANGED)
         part = self._saved_parts.get(session_id, 0) + 1
         key = RecordingKey(self._game.game_id, session_id, self._game.session_label(session_id), part)
-        recording = _OpenRecording(key, self._sink.open(key, received_at), received_at, received_at, self._clock())
+        recording = _OpenRecording(
+            key,
+            self._sink.open(key, received_at),
+            FailSafeClassifier(self._game.new_classifier(), key.session_label),
+            received_at,
+            received_at,
+            self._clock(),
+        )
         self._open[session_id] = recording
         self._notify(self._listener.recording_started, key)
         return recording
@@ -104,13 +114,15 @@ class SessionRecorder:
     def _save(self, session_id: int, reason: EndReason) -> None:
         recording = self._open.pop(session_id)
         self._saved_parts[session_id] = recording.key.part
+        details = recording.classifier.details()
         session = RecordedSession(
             key=recording.key,
-            location=recording.writer.close(),
+            location=recording.writer.close(details),
             packet_count=recording.packet_count,
             started_at=recording.started_at,
             ended_at=recording.last_packet_at,
             end_reason=reason,
+            details=details,
         )
         self._notify(self._listener.recording_saved, session)
 

@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from pathlib import Path
 
-from kalmetra.domain.recording import RecordedSession, RecordingKey
+from kalmetra.domain.recording import RecordedSession, RecordingKey, SessionDetails
 from kalmetra.i18n.translator import Translator
 
 
@@ -32,16 +32,35 @@ class ConsoleReporter:
         self._say("record.recovery_failed", file=path.name, error=error)
 
     def recording_started(self, key: RecordingKey) -> None:
-        self._say("record.session_started", session_id=key.session_label, game=self._translate(f"game.{key.game_id}"))
+        self._say("record.session_started", session_id=key.session_label, game=self._translate(f"{key.game_id}.name"))
 
     def recording_saved(self, session: RecordedSession) -> None:
-        self._say(
-            "record.session_saved",
+        facts = dict(
             file=Path(session.location).name,
             packets=self._number(session.packet_count),
             duration=format_duration(session.duration),
             reason=self._translate(f"record.reason.{session.end_reason.value}"),
         )
+        if session.details is None:
+            self._say("record.session_saved", **facts)
+        else:
+            description = self._describe(session.key.game_id, session.details)
+            self._say("record.session_saved_classified", session=description, **facts)
+
+    def _describe(self, game_id: str, details: SessionDetails) -> str:
+        extras = "".join(
+            self._translate("session.extra", extra=self._name(f"{game_id}.{name}", code)) for name, code in details.extras
+        )
+        return self._translate(
+            "session.description",
+            session_type=self._name(f"{game_id}.session_type", details.session_type),
+            track=self._name(f"{game_id}.track", details.track),
+            extras=extras,
+            network=self._translate("session.online" if details.online else "session.offline"),
+        )
+
+    def _name(self, prefix: str, code: str) -> str:
+        return self._translate.lookup(f"{prefix}.{code}") or code
 
     def stopped(self, received: int, dropped: int, ignored: int, receive_errors: int) -> None:
         self._say(

@@ -22,10 +22,14 @@
   "cli.commands": "comandos",
   "cli.error": "{program}: erro: {message}",
   "cli.game.help": "Jogo a gravar (padrão: {default}).",
-  "game.f1_25": "F1 25",
   "record.failed": "A gravação parou por causa de um erro: {error}. O que já foi gravado fica guardado e será recuperado na próxima vez.",
   "cli.recover.help": "Recuperar gravações interrompidas. O gravador faz isso sozinho ao abrir, em prioridade ociosa.",
   "cli.recover.files.help": "Gravações interrompidas (.f1pcap.part) a recuperar.",
   "record.recovery_in_use": "{file} ficou de fora: outro Kalmetra já está usando esse arquivo.",
-  "record.recovery_failed": "Não foi possível recuperar {file}: {error}. O arquivo fica onde está e será tentado de novo na próxima vez."
+  "record.recovery_failed": "Não foi possível recuperar {file}: {error}. O arquivo fica onde está e será tentado de novo na próxima vez.",
+  "record.session_saved_classified": "Salvo {file}: {session}. {packets} pacotes, {duration} ({reason}).",
+  "session.online": "online",
+  "session.offline": "offline",
+  "session.description": "{session_type}, {track}, {extras}{network}",
+  "session.extra": "{extra}, "
 }

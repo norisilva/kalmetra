@@ -1,4 +1,5 @@
 from kalmetra.domain.recording import PacketSession, SessionTimeouts
+from kalmetra.games.f1_25.classifier import F125SessionClassifier
 from kalmetra.games.f1_25.packets import F1PacketType, PacketHeader
 
 PACKET_FORMAT = 2026
@@ -27,3 +28,6 @@ class F125Game:
 
     def session_label(self, session_id: int) -> str:
         return f"{session_id:016x}"
+
+    def new_classifier(self) -> F125SessionClassifier:
+        return F125SessionClassifier()

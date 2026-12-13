@@ -11,8 +11,9 @@ from kalmetra.adapters.outbound.f1pcap.recording_files import (
     RecordingInUse,
     UnsupportedRecordingFormat,
     read_packets,
+    recorded_game,
 )
-from kalmetra.domain.recording import RecordingKey
+from kalmetra.domain.recording import RecordingKey, SessionCategory, SessionDetails
 
 STARTED_AT = datetime(2026, 12, 13, 14, 5, 9).timestamp()
 KEY = RecordingKey("f1_25", 0xBC669339A25C924E, "bc669339a25c924e")
@@ -47,6 +48,16 @@ def test_file_name_carries_start_time_game_and_session(sink, tmp_path):
     path = record(sink, KEY, packets(1))
 
     assert path == tmp_path / "2026-12-13_14-05-09_f1_25_bc669339a25c924e.f1pcap"
+
+
+def test_a_classified_session_is_named_by_its_type_and_track(sink, tmp_path):
+    writer = sink.open(KEY, STARTED_AT)
+    writer.write(STARTED_AT, b"x" * 40)
+
+    path = Path(writer.close(SessionDetails(SessionCategory.RACE, "one-shot-qualifying", "abu-dhabi", online=False)))
+
+    assert path == tmp_path / "2026-12-13_14-05-09_f1_25_one-shot-qualifying_abu-dhabi_bc669339a25c924e.f1pcap"
+    assert [p.name for p in tmp_path.iterdir()] == [path.name]
 
 
 def test_later_parts_of_a_session_get_their_own_file(sink):
@@ -237,3 +248,33 @@ def test_a_recording_cut_before_its_header_is_discarded(tmp_path):
 
     assert recover_everything(tmp_path) == []
     assert list(tmp_path.iterdir()) == []
+
+
+class CountingClassifier:
+    def __init__(self) -> None:
+        self.observed = 0
+
+    def observe(self, packet: bytes) -> None:
+        self.observed += 1
+
+    def details(self) -> SessionDetails:
+        return SessionDetails(SessionCategory.RACE, "race", "jeddah", online=False)
+
+
+def test_a_recovered_recording_is_classified_from_the_packets_it_kept(sink, tmp_path):
+    simulate_crash_mid_recording(record(sink, KEY, packets(5000)))
+    partial = next(tmp_path.glob("*.part"))
+    kept = len(list(read_packets(partial)))
+    classifier = CountingClassifier()
+
+    recovered = sink.recover(partial, "f1_25", classifier)
+
+    assert recovered.name == "2026-12-13_14-05-09_f1_25_race_jeddah_bc669339a25c924e_interrupted.f1pcap"
+    assert classifier.observed == kept
+
+
+def test_the_longest_matching_game_id_owns_a_recording():
+    path = Path("2026-12-13_14-05-09_f1_25_race_jeddah_bc669339a25c924e.f1pcap.part")
+
+    assert recorded_game(path, ["f1", "f1_25"]) == "f1_25"
+    assert recorded_game(path, ["acc"]) is None

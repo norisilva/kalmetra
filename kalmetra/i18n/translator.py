@@ -1,7 +1,8 @@
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from importlib.resources import files
 
+CORE_CATALOG = "kalmetra.locales"
 DEFAULT_LANGUAGE = "en"
 SUPPORTED_LANGUAGES = ("en", "pt-BR")
 _SYSTEM_LOCALE_PREFIXES = {"pt": "pt-BR", "portuguese": "pt-BR", "en": "en", "english": "en"}
@@ -13,17 +14,25 @@ class Translator:
         self._fallback = fallback
 
     def __call__(self, key: str, **params: object) -> str:
-        template = self._messages.get(key) or self._fallback.get(key) or key
-        return template.format(**params)
+        return (self.lookup(key) or key).format(**params)
+
+    def lookup(self, key: str) -> str | None:
+        return self._messages.get(key) or self._fallback.get(key)
 
 
-def _read_messages(language: str) -> dict[str, str]:
-    return json.loads(files("kalmetra.locales").joinpath(f"{language}.json").read_text("utf-8"))
+def _read_messages(language: str, catalogs: Sequence[str]) -> dict[str, str]:
+    messages: dict[str, str] = {}
+    for catalog in catalogs:
+        resource = files(catalog).joinpath(f"{language}.json")
+        if resource.is_file():
+            messages.update(json.loads(resource.read_text("utf-8")))
+    return messages
 
 
-def load_translator(language: str) -> Translator:
-    fallback = _read_messages(DEFAULT_LANGUAGE)
-    messages = _read_messages(language) if language in SUPPORTED_LANGUAGES else fallback
+def load_translator(language: str, catalogs: Sequence[str] = (CORE_CATALOG,)) -> Translator:
+    """Catalogs are packages with one JSON file per language: the core one and one per game."""
+    fallback = _read_messages(DEFAULT_LANGUAGE, catalogs)
+    messages = _read_messages(language, catalogs) if language in SUPPORTED_LANGUAGES else fallback
     return Translator(messages, fallback)
 
 

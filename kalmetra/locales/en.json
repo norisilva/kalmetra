@@ -22,10 +22,14 @@
   "cli.commands": "commands",
   "cli.error": "{program}: error: {message}",
   "cli.game.help": "Game to record (default: {default}).",
-  "game.f1_25": "F1 25",
   "record.failed": "Recording stopped because of an error: {error}. What was already recorded is kept and will be recovered on the next start.",
   "cli.recover.help": "Recover interrupted recordings. The recorder runs this on its own at start, at idle priority.",
   "cli.recover.files.help": "Interrupted recordings (.f1pcap.part) to recover.",
   "record.recovery_in_use": "Skipped {file}: another Kalmetra is already using it.",
-  "record.recovery_failed": "Could not recover {file}: {error}. The file stays where it is and will be tried again on the next start."
+  "record.recovery_failed": "Could not recover {file}: {error}. The file stays where it is and will be tried again on the next start.",
+  "record.session_saved_classified": "Saved {file}: {session}. {packets} packets, {duration} ({reason}).",
+  "session.online": "online",
+  "session.offline": "offline",
+  "session.description": "{session_type}, {track}, {extras}{network}",
+  "session.extra": "{extra}, "
 }

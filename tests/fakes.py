@@ -1,6 +1,13 @@
 from dataclasses import dataclass, field
 
-from kalmetra.domain.recording import PacketSession, RecordedSession, RecordingKey, SessionTimeouts
+from kalmetra.domain.recording import (
+    PacketSession,
+    RecordedSession,
+    RecordingKey,
+    SessionCategory,
+    SessionDetails,
+    SessionTimeouts,
+)
 
 
 def fake_packet(session_id: int, ends_session: bool = False, payload: bytes = b"") -> bytes:
@@ -12,11 +19,37 @@ def fake_key(session_id: int, part: int = 1) -> RecordingKey:
     return RecordingKey("fake", session_id, f"s{session_id}", part)
 
 
+class FakeClassifier:
+    """Describes a session by how many packets it saw, so tests can tell sessions apart."""
+
+    def __init__(self, fails: bool = False, observe_fails: bool = False) -> None:
+        self.observed = 0
+        self._fails = fails
+        self._observe_fails = observe_fails
+
+    def observe(self, packet: bytes) -> None:
+        if self._observe_fails:
+            raise ValueError("unreadable packet")
+        self.observed += 1
+
+    def details(self) -> SessionDetails | None:
+        if self._fails:
+            raise ValueError("unreadable session packet")
+        return SessionDetails(SessionCategory.RACE, "race", "fake_track", online=False,
+                              extras=(("packets", str(self.observed)),))
+
+
 class FakeGame:
     game_id = "fake"
 
-    def __init__(self, timeouts: SessionTimeouts = SessionTimeouts(10.0, 120.0, takeover_packets=1)) -> None:
+    def __init__(self, timeouts: SessionTimeouts = SessionTimeouts(10.0, 120.0, takeover_packets=1),
+                 classifier_fails: bool = False, classifier_observe_fails: bool = False) -> None:
         self.session_timeouts = timeouts
+        self._classifier_fails = classifier_fails
+        self._classifier_observe_fails = classifier_observe_fails
+
+    def new_classifier(self) -> FakeClassifier:
+        return FakeClassifier(self._classifier_fails, self._classifier_observe_fails)
 
     def session_of(self, packet: bytes) -> PacketSession | None:
         session_id = int.from_bytes(packet[:8], "little")
@@ -43,13 +76,15 @@ class FakeWriter:
     packets: list[tuple[float, bytes]] = field(default_factory=list)
     closed: bool = False
     fail_on_close: bool = False
+    details: SessionDetails | None = None
 
     def write(self, received_at: float, packet: bytes) -> None:
         assert not self.closed, "write after close"
         self.packets.append((received_at, packet))
 
-    def close(self) -> str:
+    def close(self, details: SessionDetails | None = None) -> str:
         self.closed = True
+        self.details = details
         if self.fail_on_close:
             raise OSError("disk full")
         return f"{self.key.game_id}-{self.key.session_id}-{self.key.part}"

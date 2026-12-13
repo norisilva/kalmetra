@@ -9,6 +9,25 @@ class EndReason(Enum):
     SHUTDOWN = "shutdown"
 
 
+class SessionCategory(Enum):
+    PRACTICE = "practice"
+    QUALIFYING = "qualifying"
+    RACE = "race"
+    TIME_TRIAL = "time_trial"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class SessionDetails:
+    """What a session was; codes are the game's own, extras hold what only that game has."""
+
+    category: SessionCategory
+    session_type: str
+    track: str
+    online: bool
+    extras: tuple[tuple[str, str], ...] = ()
+
+
 @dataclass(frozen=True, slots=True)
 class SessionTimeouts:
     quiet_after_end: float
@@ -38,6 +57,7 @@ class RecordedSession:
     started_at: float
     ended_at: float
     end_reason: EndReason
+    details: SessionDetails | None = None
 
     @property
     def duration(self) -> float:

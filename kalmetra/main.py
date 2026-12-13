@@ -5,20 +5,30 @@ import subprocess
 import sys
 import threading
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from kalmetra.adapters.inbound.cli.arguments import RecordOptions, RecoverOptions, parse_command, requested_language
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
 from kalmetra.adapters.inbound.udp.packet_feed import UdpPacketFeed
-from kalmetra.adapters.outbound.f1pcap.recording_files import F1pcapRecordingSink, RecordingInUse
+from kalmetra.adapters.outbound.f1pcap.recording_files import F1pcapRecordingSink, RecordingInUse, recorded_game
 from kalmetra.adapters.process.low_priority import lower_own_priority, start_low_priority
+from kalmetra.application.classification import FailSafeClassifier
 from kalmetra.application.ports import GameModule, PacketFeed
 from kalmetra.application.recording_loop import run_recording_loop
 from kalmetra.application.session_recorder import SessionRecorder
 from kalmetra.games.f1_25.game import F125Game
-from kalmetra.i18n.translator import detect_language, load_translator
+from kalmetra.i18n.translator import CORE_CATALOG, detect_language, load_translator
 
-GAMES: dict[str, Callable[[], GameModule]] = {"f1_25": F125Game}
+
+@dataclass(frozen=True)
+class GamePlugin:
+    build: Callable[[], GameModule]
+    locale_catalog: str
+
+
+GAMES = {"f1_25": GamePlugin(F125Game, "kalmetra.games.f1_25.locales")}
+LOCALE_PACKAGES = (CORE_CATALOG, *(game.locale_catalog for game in GAMES.values()))
 
 
 def start_recording_thread(feed: PacketFeed, recorder: SessionRecorder) -> tuple[threading.Thread, list[BaseException]]:
@@ -45,7 +55,7 @@ def record(options: RecordOptions, reporter: ConsoleReporter,
 
     sink = F1pcapRecordingSink(options.data_directory)
     leftovers = sink.interrupted_recordings()
-    recorder = SessionRecorder(GAMES[options.game_id](), sink, reporter)
+    recorder = SessionRecorder(GAMES[options.game_id].build(), sink, reporter)
 
     feed.start()
     loop, failures = start_recording_thread(feed, recorder)
@@ -86,8 +96,10 @@ def recover(options: RecoverOptions, reporter: ConsoleReporter,
 
 
 def _recover_one(leftover: Path, reporter: ConsoleReporter) -> bool:
+    game_id = recorded_game(leftover, GAMES)
+    classifier = None if game_id is None else FailSafeClassifier(GAMES[game_id].build().new_classifier(), leftover.name)
     try:
-        recovered = F1pcapRecordingSink(leftover.parent).recover(leftover)
+        recovered = F1pcapRecordingSink(leftover.parent).recover(leftover, game_id, classifier)
     except RecordingInUse:
         reporter.recovery_in_use(leftover)
         return True
@@ -102,7 +114,7 @@ def _recover_one(leftover: Path, reporter: ConsoleReporter) -> bool:
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     language = detect_language(requested_language(argv), os.environ.get("KALMETRA_LANG"), locale.getlocale()[0])
-    translate = load_translator(language)
+    translate = load_translator(language, LOCALE_PACKAGES)
     options = parse_command(argv, translate, list(GAMES))
     reporter = ConsoleReporter(translate, functools.partial(print, flush=True))
     if isinstance(options, RecoverOptions):

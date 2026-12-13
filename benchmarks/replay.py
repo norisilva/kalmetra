@@ -70,7 +70,7 @@ def record_with_kalmetra(output: Path, ready, stop: threading.Event, leftover: P
     if leftover is not None:
         shutil.copy(leftover, output / f"{leftover.stem}_leftover.f1pcap.part")
     leftovers = sink.interrupted_recordings()
-    recorder = SessionRecorder(GAMES["f1_25"](), sink, saved)
+    recorder = SessionRecorder(GAMES["f1_25"].build(), sink, saved)
     feed.start()
     loop, failures = start_recording_thread(feed, recorder)
     ready(feed.port)

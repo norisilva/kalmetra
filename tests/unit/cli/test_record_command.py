@@ -78,7 +78,7 @@ def test_no_recovery_starts_without_leftovers(monkeypatch, tmp_path):
 
 
 def test_every_game_option_builds_a_game_module():
-    assert all(factory().game_id == game_id for game_id, factory in GAMES.items())
+    assert all(game.build().game_id == game_id for game_id, game in GAMES.items())
 
 
 def test_a_crash_in_the_recording_thread_is_handed_back_to_the_caller():

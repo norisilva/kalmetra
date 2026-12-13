@@ -23,7 +23,7 @@ kalmetra = "kalmetra.main:main"
 include = ["kalmetra*"]
 
 [tool.setuptools.package-data]
-kalmetra = ["locales/*.json"]
+kalmetra = ["locales/*.json", "games/*/locales/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
