@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+node_modules/
+dist/
+build/
+
+# Recordings and databases: they hold personal data and other drivers' names.
+*.f1pcap
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+data/

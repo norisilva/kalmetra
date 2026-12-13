@@ -1,0 +1,12 @@
+Kalmetra
+Copyright (c) 2026 Nori Silva
+MIT License, full text in LICENSE.
+
+Third-party code
+
+The files under legacy/ and the files whose header carries the notice
+"Copyright (c) [2024] [Ashwin Natarajan]" or "[2025]" come from the
+Pits n' Giggles project, https://github.com/ashwin-nat/pits-n-giggles,
+and are distributed under the MIT License,
+Copyright (c) 2024 Ashwin Natarajan. The text of that license is in
+legacy/LICENSE.
