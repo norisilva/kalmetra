@@ -1,4 +1,4 @@
-import type { Lap, Session, SessionWithCars } from './lib/api'
+import type { Lap, Session, SessionWithCars } from 'kalmetra-sdk'
 import en from '../../kalmetra/locales/en.json'
 import gameEn from '../../kalmetra/games/f1_25/locales/en.json'
 import gamePt from '../../kalmetra/games/f1_25/locales/pt-BR.json'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Car } from './api'
+import type { Car } from 'kalmetra-sdk'
 import { translator } from './i18n'
 import { raceTime, sessionFacts } from './names'
 import { ENGLISH, RACE } from '@/test-data'

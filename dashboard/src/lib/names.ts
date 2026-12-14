@@ -1,4 +1,4 @@
-import type { Car, Session } from './api'
+import type { Car, Session } from 'kalmetra-sdk'
 import { gap, lapTime } from './format'
 import type { Translate } from './i18n'
 

@@ -1,0 +1,26 @@
+{
+  "name": "kalmetra-sdk",
+  "version": "0.1.0",
+  "description": "Read your Kalmetra session history from TypeScript or JavaScript, through the local Kalmetra API.",
+  "license": "MIT",
+  "author": "Nori Silva",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "test": "tsc --noEmit && vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

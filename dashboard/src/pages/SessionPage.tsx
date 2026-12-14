@@ -5,7 +5,8 @@ import { type Line, LineChart } from '@/components/LineChart'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { type Car, getLaps, getSession, type Lap, type SessionWithCars } from '@/lib/api'
+import type { Car, Lap, SessionWithCars } from 'kalmetra-sdk'
+import { api } from '@/lib/api'
 import { dateTime, duration, gap, lapTime, orDash } from '@/lib/format'
 import { useI18n } from '@/lib/i18n'
 import { bestLapGap, driverName, raceTime, sessionFacts, sessionName, trackName } from '@/lib/names'
@@ -19,8 +20,8 @@ const seconds = (value: number) => lapTime(Math.round(value * 1000))
 
 export function SessionPage({ id }: { id: string }) {
   const { t } = useI18n()
-  const session = useApi(() => getSession(id), [id])
-  const laps = useApi(() => getLaps(id), [id])
+  const session = useApi(() => api.session(id), [id])
+  const laps = useApi(() => api.laps(id), [id])
   const failure = session.error ?? laps.error
 
   return (

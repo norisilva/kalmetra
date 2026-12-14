@@ -5,7 +5,7 @@ from kalmetra.adapters.inbound.http_api.app import create_app
 from kalmetra.adapters.outbound.sqlite.history_reader import SqliteHistoryReader
 from kalmetra.adapters.outbound.sqlite.session_store import SqliteSessionStore
 from kalmetra.i18n.translator import CORE_CATALOG, LocaleCatalogs, load_translator
-from tests.integration.test_sqlite_history_reader import key_of, session
+from tests.history_data import key_of, session
 
 
 @pytest.fixture

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Car, Lap } from './api'
+import type { Car, Lap } from 'kalmetra-sdk'
 import { bestLapsByCar, bestSectors, lapChart, lapCounts, orderCars, speedChart } from './session'
 
 const car = (car_index: number, extra: Partial<Car> = {}): Car => ({

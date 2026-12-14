@@ -27,5 +27,6 @@ kalmetra = ["locales/*.json", "games/*/locales/*.json", "adapters/inbound/http_a
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["sdk/python/src"]  # the Python SDK is tested against the API from source
 python_files = ["test_*.py", "tests_*.py"]
 addopts = "-p no:cacheprovider"

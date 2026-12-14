@@ -6,7 +6,12 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
+  resolve: {
+    alias: {
+      '@': path.resolve(import.meta.dirname, 'src'),
+      'kalmetra-sdk': path.resolve(import.meta.dirname, '../sdk/typescript/src/index.ts'), // the kit, from source
+    },
+  },
   build: {
     // Shipped inside the Python package, so users never need Node.
     outDir: path.resolve(import.meta.dirname, '../kalmetra/adapters/inbound/http_api/dashboard'),
@@ -14,7 +19,7 @@ export default defineConfig({
   },
   server: {
     proxy: { '/v1': 'http://127.0.0.1:8720' },
-    fs: { allow: ['.', '../kalmetra/locales', '../kalmetra/games'] }, // the language files live in the Python package
+    fs: { allow: ['.', '../kalmetra/locales', '../kalmetra/games', '../sdk/typescript/src'] }, // language files and the kit live outside
   },
   test: {
     environment: 'jsdom',

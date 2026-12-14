@@ -5,7 +5,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { listSessions, type Session } from '@/lib/api'
+import type { Session } from 'kalmetra-sdk'
+import { api } from '@/lib/api'
 import { dateTime, duration, lapTime, orDash } from '@/lib/format'
 import { useI18n } from '@/lib/i18n'
 import { sessionName, trackName } from '@/lib/names'
@@ -21,7 +22,7 @@ export function SessionsPage() {
   const [category, setCategory] = useState<string | undefined>()
   const [online, setOnline] = useState<boolean | undefined>()
   const [offset, setOffset] = useState(0)
-  const page = useApi(() => listSessions({ category, online, limit: PAGE_SIZE, offset }), [category, online, offset])
+  const page = useApi(() => api.sessions({ category, online, limit: PAGE_SIZE, offset }), [category, online, offset])
   const filter = <T,>(set: (value: T) => void) => (value: T) => {
     set(value)
     setOffset(0)

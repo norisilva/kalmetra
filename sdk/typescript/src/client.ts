@@ -1,0 +1,97 @@
+import { KalmetraApiError, KalmetraUnavailable } from './errors.js'
+import type { Info, Lap, Languages, Session, SessionList, SessionQuery, SessionWithCars } from './models.js'
+
+export const DEFAULT_URL = 'http://127.0.0.1:8720'
+export const MAX_PAGE = 500
+
+/** The part of `fetch` the client uses; the global one fits. */
+export type Fetch = (url: string, init: RequestInit) => Promise<Response>
+
+export interface ClientOptions {
+  /** Where `kalmetra api` answers; an empty text asks the page's own address. */
+  baseUrl?: string
+  timeoutMs?: number
+  fetch?: Fetch
+}
+
+/** Reads the session history from a running `kalmetra api`. */
+export class KalmetraClient {
+  readonly #baseUrl: string
+  readonly #timeoutMs: number
+  readonly #fetch: Fetch | undefined
+
+  constructor({ baseUrl = DEFAULT_URL, timeoutMs = 10_000, fetch }: ClientOptions = {}) {
+    this.#baseUrl = baseUrl.replace(/\/+$/, '')
+    this.#timeoutMs = timeoutMs
+    this.#fetch = fetch
+  }
+
+  info(): Promise<Info> {
+    return this.#get('/v1/info')
+  }
+
+  /** One page, newest first. */
+  sessions(query: SessionQuery = {}): Promise<SessionList> {
+    return this.#get('/v1/sessions', query)
+  }
+
+  /**
+   * Every session that matches, newest first, asking for one page at a time.
+   * A session recorded meanwhile pushes the others a place down; each one still comes once.
+   */
+  async *allSessions(query: Omit<SessionQuery, 'limit' | 'offset'> = {}, pageSize = MAX_PAGE): AsyncGenerator<Session> {
+    const seen = new Set<string>()
+    let offset = 0
+    while (true) {
+      const page = await this.sessions({ ...query, limit: pageSize, offset })
+      for (const session of page.sessions) {
+        if (!seen.has(session.id)) yield session
+        seen.add(session.id)
+      }
+      offset += page.sessions.length
+      if (page.sessions.length === 0 || offset >= page.total) return
+    }
+  }
+
+  session(id: string): Promise<SessionWithCars> {
+    return this.#get(`/v1/sessions/${encodeURIComponent(id)}`)
+  }
+
+  async laps(id: string, car?: number): Promise<Lap[]> {
+    return (await this.#get<{ laps: Lap[] }>(`/v1/sessions/${encodeURIComponent(id)}/laps`, { car })).laps
+  }
+
+  languages(): Promise<Languages> {
+    return this.#get('/v1/locales')
+  }
+
+  async messages(language: string): Promise<Record<string, string>> {
+    return (await this.#get<{ messages: Record<string, string> }>(`/v1/locales/${encodeURIComponent(language)}`)).messages
+  }
+
+  async #get<T>(path: string, query: object = {}): Promise<T> {
+    const parameters = new URLSearchParams()
+    for (const [name, value] of Object.entries(query)) {
+      if (value !== undefined) parameters.set(name, value instanceof Date ? value.toISOString() : String(value))
+    }
+    const search = parameters.toString()  // not `size`, which older Node and browsers lack
+    const url = `${this.#baseUrl}${path}${search ? `?${search}` : ''}`
+    const fetcher: Fetch = this.#fetch ?? globalThis.fetch  // looked up on each call, so a page or a test can replace it
+    let response: Response
+    try {
+      response = await fetcher(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(this.#timeoutMs) })
+      if (response.ok) return await response.json() as T
+    } catch (failure) {
+      throw new KalmetraUnavailable(`no Kalmetra API at ${this.#baseUrl || 'this page'}: ${String(failure)}`, { cause: failure })
+    }
+    throw await apiError(response)
+  }
+}
+
+async function apiError(response: Response): Promise<KalmetraApiError> {
+  const body = await response.json().catch(() => null)
+  const error = body?.error
+  return typeof error?.code === 'string'
+    ? new KalmetraApiError(response.status, error.code, String(error.message ?? ''))
+    : new KalmetraApiError(response.status, 'http-error', response.statusText)
+}

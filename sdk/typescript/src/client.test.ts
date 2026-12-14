@@ -1,0 +1,146 @@
+import { describe, expect, it, vi } from 'vitest'
+import { KalmetraApiError, KalmetraClient, KalmetraUnavailable } from './index.js'
+
+function answering(...bodies: { status?: number; body: unknown }[]) {
+  const answers = [...bodies]
+  return vi.fn(async (_url: string, _init?: RequestInit) => {
+    const { status = 200, body } = answers.shift() ?? { body: null }
+    return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })
+  })
+}
+
+const page = (labels: string[], total: number, offset = 0) => ({
+  sessions: labels.map((label) => ({ id: `f1_25.${label}.1`, session_label: label })), total, limit: labels.length, offset,
+})
+
+describe('KalmetraClient', () => {
+  it('asks the local API by default', async () => {
+    const fetch = answering({ body: { name: 'kalmetra', version: '0.2.0', api_version: 1 } })
+
+    expect(await new KalmetraClient({ fetch }).info()).toEqual({ name: 'kalmetra', version: '0.2.0', api_version: 1 })
+    expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:8720/v1/info')
+  })
+
+  it('sends only the filters given, in the form the API reads', async () => {
+    const fetch = answering({ body: page([], 0) })
+    const client = new KalmetraClient({ baseUrl: 'http://127.0.0.1:9000/', fetch })
+
+    await client.sessions({ category: 'race', online: false, since: new Date('2026-12-13T17:00:00Z'), limit: 10 })
+
+    const url = new URL(fetch.mock.calls[0][0])
+    expect(url.origin + url.pathname).toBe('http://127.0.0.1:9000/v1/sessions')
+    expect(Object.fromEntries(url.searchParams)).toEqual(
+      { category: 'race', online: 'false', since: '2026-12-13T17:00:00.000Z', limit: '10' })
+  })
+
+  it('walks every session a page at a time', async () => {
+    const fetch = answering({ body: page(['c', 'b'], 3) }, { body: page(['a'], 3, 2) })
+    const labels: string[] = []
+
+    for await (const session of new KalmetraClient({ fetch }).allSessions({ track: 'jeddah' }, 2)) {
+      labels.push(session.session_label)
+    }
+
+    expect(labels).toEqual(['c', 'b', 'a'])
+    expect(fetch.mock.calls.map(([url]) => new URL(url).search)).toEqual(
+      ['?track=jeddah&limit=2&offset=0', '?track=jeddah&limit=2&offset=2'])
+  })
+
+  it('sends the filters where the address has no size to count them', async () => {
+    vi.stubGlobal('URLSearchParams', class extends URLSearchParams {
+      override get size(): number { return undefined as unknown as number }
+    })
+    const fetch = answering({ body: { laps: [] } })
+    try {
+      await new KalmetraClient({ fetch }).laps('f1_25.a.1', 3)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:8720/v1/sessions/f1_25.a.1/laps?car=3')
+  })
+
+  it('gives a session that moves to the next page once', async () => {
+    const fetch = answering({ body: page(['c', 'b'], 3) }, { body: page(['b', 'a'], 4, 2) })
+    const labels: string[] = []
+
+    for await (const session of new KalmetraClient({ fetch }).allSessions({}, 2)) labels.push(session.session_label)
+
+    expect(labels).toEqual(['c', 'b', 'a'])
+  })
+
+  it('keeps a session id whole in the address', async () => {
+    const fetch = answering({ body: { laps: [{ lap_number: 1 }] } })
+
+    expect(await new KalmetraClient({ fetch }).laps('f1_25.a/b.1', 3)).toEqual([{ lap_number: 1 }])
+    expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:8720/v1/sessions/f1_25.a%2Fb.1/laps?car=3')
+  })
+
+  it('gives the languages and the messages of one', async () => {
+    const fetch = answering({ body: { languages: ['en', 'pt-BR'], default: 'en' } },
+      { body: { language: 'pt-BR', messages: { 'dashboard.title': 'Kalmetra' } } })
+    const client = new KalmetraClient({ fetch })
+
+    expect(await client.languages()).toEqual({ languages: ['en', 'pt-BR'], default: 'en' })
+    expect(await client.messages('pt-BR')).toEqual({ 'dashboard.title': 'Kalmetra' })
+  })
+
+  it('turns an API error into one with its status and code', async () => {
+    const fetch = answering({ status: 404, body: { error: { code: 'session-not-found', message: 'No such session.' } } })
+
+    const error = await new KalmetraClient({ fetch }).session('f1_25.missing.1').catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(KalmetraApiError)
+    expect(error).toMatchObject({ name: 'KalmetraApiError', status: 404, code: 'session-not-found', message: 'No such session.' })
+  })
+
+  it('still reports an error that is not the API own', async () => {
+    const fetch = answering({ status: 502, body: '<html>Bad gateway</html>' })
+
+    await expect(new KalmetraClient({ fetch }).info()).rejects.toMatchObject({ status: 502, code: 'http-error' })
+  })
+
+  it('tells apart an API that is not running, keeping the cause', async () => {
+    const failure = new TypeError('fetch failed')
+    const fetch = vi.fn(async () => { throw failure })
+
+    const error = await new KalmetraClient({ fetch }).info().catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(KalmetraUnavailable)
+    expect(error).toMatchObject({ name: 'KalmetraUnavailable', cause: failure })
+  })
+
+  it('tells apart another program at the address', async () => {
+    const fetch = answering({ body: 'hello' })
+
+    await expect(new KalmetraClient({ fetch }).info()).rejects.toBeInstanceOf(KalmetraUnavailable)
+  })
+
+  it('gives up on an answer whose body does not come in time', async () => {
+    const fetch = vi.fn(async () => new Response(new ReadableStream({
+      start(controller) { controller.error(new DOMException('The operation timed out.', 'TimeoutError')) },
+    })))
+
+    await expect(new KalmetraClient({ fetch }).info()).rejects.toBeInstanceOf(KalmetraUnavailable)
+  })
+
+  it('gives up on an API that does not answer in time', async () => {
+    const fetch = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((_, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+    }))
+
+    await expect(new KalmetraClient({ fetch, timeoutMs: 20 }).info()).rejects.toBeInstanceOf(KalmetraUnavailable)
+  })
+
+  it('uses the fetch of the moment when none is given', async () => {
+    const fetch = answering({ body: { languages: [], default: 'en' } })
+    vi.stubGlobal('fetch', fetch)
+    try {
+      await new KalmetraClient({ baseUrl: '' }).languages()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    expect(fetch.mock.calls[0][0]).toBe('/v1/locales')
+  })
+})

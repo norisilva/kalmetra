@@ -27,13 +27,12 @@ In the game, turn on UDP telemetry, format 2026, port 20777. Kalmetra writes eac
 
 After each session, a separate idle-priority process adds it to the history: `kalmetra.db`, a SQLite file in the recordings folder with sessions, cars, laps, sector times and top speed per lap. Only your name and, offline, the AI drivers' names are stored; other people appear by car index. `kalmetra index` adds missing recordings by hand.
 
-`kalmetra api` opens the history dashboard at `http://127.0.0.1:8720`: every session with your result, the results of each race, lap and sector times, and charts of lap times and top speed, comparing your car with any other. The same address serves the read-only API to other programs on this computer. It runs at idle priority and loads nothing from the internet.
+`kalmetra api` opens the history dashboard at `http://127.0.0.1:8720`: every session with your result, the results of each race, lap and sector times, and charts of lap times and top speed, comparing your car with any other. The same address serves the read-only API to other programs on this computer. It runs at idle priority and loads nothing from the internet. Programs in Python or TypeScript can read it through the Kalmetra SDK.
 
-The file format is described in [docs/en/recording-format.md](docs/en/recording-format.md), the history database in [docs/en/database.md](docs/en/database.md) and the API in [docs/en/api.md](docs/en/api.md).
+The file format is described in [docs/en/recording-format.md](docs/en/recording-format.md), the history database in [docs/en/database.md](docs/en/database.md), the API in [docs/en/api.md](docs/en/api.md) and the SDK in [docs/en/sdk.md](docs/en/sdk.md).
 
 ## Coming up
 
-- SDK for Python and TypeScript.
 - Room for other sim racing games.
 - Interface and manual in English and Brazilian Portuguese, with more languages through language files.
 

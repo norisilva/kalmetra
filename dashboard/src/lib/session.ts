@@ -1,5 +1,5 @@
 import type uPlot from 'uplot'
-import type { Car, Lap } from './api'
+import type { Car, Lap } from 'kalmetra-sdk'
 
 export function bestLapsByCar(laps: Lap[]): Map<number, number> {
   const best = new Map<number, number>()

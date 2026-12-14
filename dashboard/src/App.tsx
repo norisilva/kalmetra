@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import fallbackMessages from '../../kalmetra/locales/en.json'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Button } from '@/components/ui/button'
-import { getLanguages, getMessages } from '@/lib/api'
+import { api } from '@/lib/api'
 import { I18nProvider, type Messages, useI18n } from '@/lib/i18n'
 import { useRoute } from '@/lib/route'
 import { useApi } from '@/lib/useApi'
@@ -16,9 +16,9 @@ const THEME_KEY = 'kalmetra.theme'
 const FALLBACK: Messages = fallbackMessages
 
 async function loadLanguage(wanted: string | null) {
-  const offer = await getLanguages()
+  const offer = await api.languages()
   const language = wanted !== null && offer.languages.includes(wanted) ? wanted : offer.default
-  return { languages: offer.languages, language, messages: { ...FALLBACK, ...(await getMessages(language)) } }
+  return { languages: offer.languages, language, messages: { ...FALLBACK, ...(await api.messages(language)) } }
 }
 
 function useDarkTheme(): [boolean, () => void] {

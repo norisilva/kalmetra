@@ -28,6 +28,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "kalmetra-sdk": [
+        "../sdk/typescript/src/index.ts"
       ]
     },
     "resolveJsonModule": true
