@@ -119,7 +119,7 @@
   "cli.update.help": "Procura uma versão nova na página de versões do Kalmetra. Não instala nada.",
   "update.available": "Saiu o Kalmetra {latest} (este é o {current}): {page}",
   "update.how": "Para atualizar, feche todas as janelas do Kalmetra e rode: {command}",
-  "update.installer": "Para atualizar, feche todas as janelas do Kalmetra, baixe o instalador novo na página da versão e abra-o.",
+  "update.download": "Para atualizar, feche o Kalmetra, baixe o Kalmetra.exe novo na página da versão e use-o no lugar do antigo.",
   "update.newest": "O Kalmetra {current} é a versão mais nova.",
   "update.unavailable": "Não foi possível procurar uma versão nova: {error}. Tente de novo mais tarde.",
   "api.error.update_check_not_asked": "Para procurar uma versão nova, mande o cabeçalho X-Kalmetra-Request: check-update.",
@@ -130,7 +130,7 @@
   "dashboard.update.available": "Saiu o Kalmetra {latest}. Você tem o {current}.",
   "dashboard.update.page": "Ver a página da versão",
   "dashboard.update.how": "Para atualizar, feche todas as janelas do Kalmetra e rode:",
-  "dashboard.update.installer": "Para atualizar, feche todas as janelas do Kalmetra, baixe o instalador novo na página da versão e abra-o.",
+  "dashboard.update.download": "Para atualizar, feche o Kalmetra, baixe o Kalmetra.exe novo na página da versão e use-o no lugar do antigo.",
   "dashboard.update.unavailable": "Não foi possível consultar a página de versões do Kalmetra. Tente de novo mais tarde.",
   "dashboard.update.close": "Fechar",
   "update.notes": "Novidades:\n{notes}"

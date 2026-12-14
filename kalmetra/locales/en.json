@@ -119,7 +119,7 @@
   "cli.update.help": "Check the Kalmetra releases page for a newer version. Nothing is installed.",
   "update.available": "Kalmetra {latest} is out (this one is {current}): {page}",
   "update.how": "To update, close every Kalmetra window and run: {command}",
-  "update.installer": "To update, close every Kalmetra window, then download and run the new installer from the release page.",
+  "update.download": "To update, close Kalmetra, download the new Kalmetra.exe from the release page and use it in place of the old one.",
   "update.newest": "Kalmetra {current} is the newest version.",
   "update.unavailable": "Could not check for a new version: {error}. Try again later.",
   "api.error.update_check_not_asked": "To check for a new version, send the header X-Kalmetra-Request: check-update.",
@@ -130,7 +130,7 @@
   "dashboard.update.available": "Kalmetra {latest} is out. You have {current}.",
   "dashboard.update.page": "See the release page",
   "dashboard.update.how": "To update, close every Kalmetra window and run:",
-  "dashboard.update.installer": "To update, close every Kalmetra window, then download and run the new installer from the release page.",
+  "dashboard.update.download": "To update, close Kalmetra, download the new Kalmetra.exe from the release page and use it in place of the old one.",
   "dashboard.update.unavailable": "Could not reach the Kalmetra releases page. Try again later.",
   "dashboard.update.close": "Close",
   "update.notes": "What is new:\n{notes}"

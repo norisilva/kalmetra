@@ -41,13 +41,13 @@ describe('UpdateCheck', () => {
     expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get('X-Kalmetra-Request')).toBe('check-update')
   })
 
-  it('tells the installed program to run the new installer', async () => {
+  it('tells the portable program to download the new one', async () => {
     fakeApi({ '/v1/update': { ...NEWER, upgrade_command: null } })
     renderCheck()
 
     await userEvent.click(screen.getByRole('button', { name: 'Check for a new version' }))
 
-    expect(await screen.findByText('To update, close every Kalmetra window, then download and run the new installer from the release page.')).toBeInTheDocument()
+    expect(await screen.findByText('To update, close Kalmetra, download the new Kalmetra.exe from the release page and use it in place of the old one.')).toBeInTheDocument()
     expect(screen.queryByText(COMMAND)).not.toBeInTheDocument()
   })
 

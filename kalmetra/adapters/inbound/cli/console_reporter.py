@@ -76,7 +76,7 @@ class ConsoleReporter:
         if notes:
             self._say("update.notes", notes=notes)
         if check.upgrade_command is None:
-            self._say("update.installer")
+            self._say("update.download")
         else:
             self._say("update.how", command=check.upgrade_command)
 

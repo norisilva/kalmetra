@@ -28,7 +28,7 @@ jobs:
       - run: python -m pytest -q -W error::ResourceWarning
 
   windows-program:
-    name: Windows program and installer
+    name: Portable Windows program
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,23 +39,14 @@ jobs:
           python-version: "3.15"  # the version the program was tested with; the pinned PyInstaller supports it
       - name: Build
         run: ./packaging/windows/build.ps1
-      - name: The program opens as a double click does and closes with its window
-        run: build/venv/Scripts/python packaging/windows/smoke.py dist/Kalmetra/Kalmetra.exe
-      - name: The installer installs a program that runs, and uninstalls it
-        run: |
-          $installer = (Get-ChildItem dist/Kalmetra-Setup-*.exe).FullName
-          Start-Process -Wait -FilePath $installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
-          $installed = "$env:LOCALAPPDATA\Programs\Kalmetra"
-          build/venv/Scripts/python packaging/windows/smoke.py "$installed\Kalmetra.exe"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Start-Process -Wait -FilePath "$installed\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES'
-          # The uninstaller hands over to a copy of itself, so waiting for it is not enough.
-          for ($second = 0; (Test-Path "$installed\Kalmetra.exe") -and $second -lt 60; $second++) { Start-Sleep 1 }
-          if (Test-Path "$installed\Kalmetra.exe") { throw "the uninstaller left the program behind" }
+      - name: The program opens as a double click does and stops cleanly
+        run: build/venv/Scripts/python packaging/windows/smoke.py dist/Kalmetra.exe
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: windows-installer
-          path: dist/Kalmetra-Setup-*.exe
+          name: windows-program
+          path: |
+            dist/Kalmetra.exe
+            dist/Kalmetra-notices.txt
           if-no-files-found: error
           retention-days: 14
 

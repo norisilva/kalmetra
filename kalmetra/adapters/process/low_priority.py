@@ -9,10 +9,10 @@ def low_priority_launch(arguments: list[str]) -> tuple[list[str], int]:
     return [*program, *arguments], creation_flags
 
 
-def start_low_priority(arguments: list[str]) -> subprocess.Popen:
+def start_low_priority(arguments: list[str], environment: dict[str, str] | None = None) -> subprocess.Popen:
     """Runs another Kalmetra command that only gets the CPU time the game leaves idle."""
     command, creation_flags = low_priority_launch(arguments)
-    return subprocess.Popen(command, creationflags=creation_flags)
+    return subprocess.Popen(command, creationflags=creation_flags, env=environment)
 
 
 def lower_own_priority() -> None:

@@ -41,6 +41,11 @@ from kalmetra.adapters.outbound.sqlite.session_store import (
 )
 from kalmetra.adapters.process.background_work import BackgroundWork, StartBackground
 from kalmetra.adapters.process.low_priority import lower_own_priority, start_low_priority
+from kalmetra.adapters.process.packaged_program import (
+    PackagedEnvironment,
+    remove_leftover_unpacks,
+    unpacked_program,
+)
 from kalmetra.application.classification import FailSafeClassifier
 from kalmetra.application.indexing import index_recordings
 from kalmetra.application.ports import GameModule, PacketFeed, ReleaseSourceUnavailable
@@ -303,9 +308,12 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _record_with_window(options: RecordOptions | StartOptions, translate: Translator, language: str) -> int:
+    unpacked = unpacked_program()
+    if unpacked is not None:
+        remove_leftover_unpacks(unpacked)
     printer = BackgroundPrinter()
     reporter = ConsoleReporter(translate, printer)
-    start_background = functools.partial(_start_kalmetra, language)
+    start_background = functools.partial(_start_kalmetra, language, PackagedEnvironment.take_from(os.environ))
     stop, finished = threading.Event(), threading.Event()
     stop_when_closed(stop, finished)
     try:
@@ -322,8 +330,8 @@ def _record_with_window(options: RecordOptions | StartOptions, translate: Transl
         printer.flush(timeout=1.0)
 
 
-def _start_kalmetra(language: str, arguments: list[str]):
-    return start_low_priority(["--lang", language, *arguments])
+def _start_kalmetra(language: str, packaged: PackagedEnvironment, arguments: list[str]):
+    return start_low_priority(["--lang", language, *arguments], packaged.for_helpers(os.environ))
 
 
 def _wait_for_enter(printer: BackgroundPrinter, finished: threading.Event) -> None:

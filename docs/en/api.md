@@ -105,7 +105,7 @@ Asks the Kalmetra [releases page](https://github.com/norisilva/kalmetra/releases
  "upgrade_command": "python -m pip install --upgrade kalmetra"}
 ```
 
-`latest_version`, `release_url` and `notes` are empty when nothing was released yet. `upgrade_command` is empty in the program installed by the Windows installer, which is updated by downloading the new installer from `release_url`. More in [versions and updates](updates.md).
+`latest_version`, `release_url` and `notes` are empty when nothing was released yet. `upgrade_command` is empty in the portable `Kalmetra.exe`, which is updated by downloading the new one from `release_url`. More in [versions and updates](updates.md).
 
 ## Errors
 

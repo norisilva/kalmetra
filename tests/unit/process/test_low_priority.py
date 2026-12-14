@@ -50,3 +50,12 @@ def test_windows_process_moves_itself_to_the_idle_priority_class():
     finished = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
 
     assert int(finished.stdout) == subprocess.IDLE_PRIORITY_CLASS
+
+
+def test_a_helper_can_be_given_its_own_environment(monkeypatch):
+    started: dict = {}
+    monkeypatch.setattr(low_priority.subprocess, "Popen", lambda command, **options: started.update(options))
+
+    low_priority.start_low_priority(["index"], environment={"A": "1"})
+
+    assert started["env"] == {"A": "1"}

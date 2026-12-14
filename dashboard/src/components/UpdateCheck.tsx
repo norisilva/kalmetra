@@ -56,7 +56,7 @@ function Found({ update }: { update: Update }) {
         <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 font-sans text-muted-foreground">{update.notes}</pre>
       )}
       {page && <a href={page} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{t('dashboard.update.page')}</a>}
-      {update.upgrade_command === null ? <p>{t('dashboard.update.installer')}</p> : (
+      {update.upgrade_command === null ? <p>{t('dashboard.update.download')}</p> : (
         <>
           <p>{t('dashboard.update.how')}</p>
           <code className="select-all break-all rounded-md bg-muted px-2 py-1 font-mono">{update.upgrade_command}</code>

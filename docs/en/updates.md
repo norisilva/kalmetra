@@ -12,7 +12,7 @@ kalmetra update
 
 Kalmetra then asks the [releases page](https://github.com/norisilva/kalmetra/releases) on GitHub which version is the latest. It does this only when you ask, never on its own, and sends nothing but that request: no sessions, no names, no settings. Like any request on the internet, GitHub sees your network address, and the request says which Kalmetra version asks. If there is a newer version, it shows its number, what is new, a link to its page and how to update. It never installs anything by itself.
 
-To update, close every Kalmetra window. Installed with the Windows installer, download the new installer from the release page and run it: your recordings and history stay. Installed with pip, run:
+To update, close every Kalmetra window. Using the portable `Kalmetra.exe`, download the new one from the release page and use it in place of the old: your recordings and history stay. Installed with pip, run:
 
 ```
 python -m pip install --upgrade kalmetra

@@ -67,7 +67,7 @@ def test_a_web_page_is_not_allowed_to_send_the_header():
     assert "Access-Control-Allow-Origin" not in response.headers
 
 
-def test_the_installed_program_has_no_command_to_update():
+def test_the_portable_program_has_no_command_to_update():
     app = create_app(FakeHistory(), load_translator("en"), version="1.0.0",
                      locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
                      updates=UpdateChecker("1.0.0", FakeReleases(Release("1.1.0", PAGE, "")), None))
