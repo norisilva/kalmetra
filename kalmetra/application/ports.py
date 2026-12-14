@@ -1,4 +1,5 @@
 from collections.abc import Iterable, Sequence
+from pathlib import Path
 from typing import Protocol
 
 from kalmetra.domain.history import (
