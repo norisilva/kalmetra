@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { fakeApi } from './test-api'
+import { fakeApi, requestedUrls } from './test-api'
 import { ENGLISH, PORTUGUESE, RACE } from './test-data'
 
 const API = {
@@ -24,6 +24,16 @@ describe('App', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: 'Sessões' })).toBeInTheDocument()
+  })
+
+  it('never checks for a new version on its own', async () => {
+    const fetchMock = fakeApi(API)
+
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Sessões' })
+
+    expect(screen.getByRole('button', { name: 'Procurar versão nova' })).toBeInTheDocument()
+    expect(requestedUrls(fetchMock).map((url) => url.pathname)).not.toContain('/v1/update')
   })
 
   it('switches language and remembers it', async () => {

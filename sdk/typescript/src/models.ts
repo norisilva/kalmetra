@@ -83,3 +83,12 @@ export interface SessionQuery {
   limit?: number
   offset?: number
 }
+
+export interface Update {
+  current_version: string
+  latest_version: string | null
+  newer: boolean
+  release_url: string | null
+  notes: string | null
+  upgrade_command: string
+}

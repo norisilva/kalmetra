@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import description from '../../openapi.json' with { type: 'json' }
 import { MAX_PAGE } from './index.js'
-import type { Car, Info, Lap, Languages, Player, Session, SessionList, SessionQuery, SessionWithCars } from './index.js'
+import type { Car, Info, Lap, Languages, Player, Session, SessionList, SessionQuery, SessionWithCars, Update } from './index.js'
 
 const player = { car_index: 0, final_position: null, best_lap_ms: null, laps_completed: 2 } satisfies Player
 const session = {
@@ -26,6 +26,8 @@ const EXAMPLES: Record<string, object> = {
   Lap: { car_index: 0, lap_number: 1, lap_time_ms: 91500, sector_times_ms: [30000, 31000, 30500], valid: true,
     top_speed_kmh: null } satisfies Lap,
   Languages: { languages: ['en'], default: 'en' } satisfies Languages,
+  Update: { current_version: '1.0.0', latest_version: null, newer: false, release_url: null, notes: null,
+    upgrade_command: 'python -m pip install --upgrade kalmetra' } satisfies Update,
 }
 
 const QUERY = {

@@ -60,6 +60,7 @@ As respostas são o JSON da API, com tipos. As datas são texto ISO 8601; `since
 | `laps(id, car=None)` | `laps(id, car?)` | `GET /v1/sessions/{id}/laps` |
 | `languages()` | `languages()` | `GET /v1/locales` |
 | `messages(language)` | `messages(language)` | `GET /v1/locales/{language}` |
+| `check_update()` | `checkUpdate()` | `GET /v1/update`, com o cabeçalho que ela pede |
 
 O cliente recebe o endereço e um tempo limite: `KalmetraClient("http://127.0.0.1:9000", timeout=5)` em Python, `new KalmetraClient({ baseUrl: 'http://127.0.0.1:9000', timeoutMs: 5000 })` em TypeScript, que também aceita o seu próprio `fetch`.
 

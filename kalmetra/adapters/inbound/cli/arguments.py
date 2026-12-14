@@ -47,6 +47,11 @@ class ApiOptions:
     data_directory: Path
 
 
+@dataclass(frozen=True)
+class UpdateOptions:
+    pass
+
+
 def _port_number(translate: Translator):
     def port_number(text: str) -> int:
         if not (text.isascii() and text.isdigit() and 1 <= int(text) <= 65535):
@@ -84,7 +89,7 @@ class _TranslatedParser(argparse.ArgumentParser):
 
 def parse_command(
     argv: list[str], translate: Translator, game_ids: Sequence[str]
-) -> RecordOptions | RecoverOptions | IndexOptions | ApiOptions:
+) -> RecordOptions | RecoverOptions | IndexOptions | ApiOptions | UpdateOptions:
     parser = _TranslatedParser(translate, prog="kalmetra", description=translate("cli.description"))
     parser.add_argument("--lang", choices=SUPPORTED_LANGUAGES,
                         help=translate("cli.language.help", choices=", ".join(SUPPORTED_LANGUAGES)))
@@ -114,6 +119,7 @@ def parse_command(
                      help=translate("cli.api.port.help", default=DEFAULT_API_PORT))
     api.add_argument("--data-dir", type=Path, default=data_directory,
                      help=translate("cli.data_dir.help", default=data_directory))
+    commands.add_parser("update", help=translate("cli.update.help"))
     args = parser.parse_args(argv)
     if args.command == "recover":
         return RecoverOptions(args.files, args.data_dir)
@@ -121,4 +127,6 @@ def parse_command(
         return IndexOptions(args.files, args.data_dir)
     if args.command == "api":
         return ApiOptions(args.port, args.data_dir)
+    if args.command == "update":
+        return UpdateOptions()
     return RecordOptions(args.port, args.bind, args.data_dir, args.game)

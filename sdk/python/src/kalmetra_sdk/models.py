@@ -134,3 +134,18 @@ class Languages:
     @classmethod
     def from_json(cls, data: Json) -> "Languages":
         return cls(list(data["languages"]), data["default"])
+
+
+@dataclass(frozen=True, slots=True)
+class Update:
+    current_version: str
+    latest_version: str | None
+    newer: bool
+    release_url: str | None
+    notes: str | None
+    upgrade_command: str
+
+    @classmethod
+    def from_json(cls, data: Json) -> "Update":
+        return cls(data["current_version"], data["latest_version"], data["newer"], data["release_url"],
+                   data["notes"], data["upgrade_command"])

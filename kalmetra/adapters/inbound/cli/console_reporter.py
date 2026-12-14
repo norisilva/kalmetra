@@ -1,8 +1,20 @@
+import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 
 from kalmetra.domain.recording import RecordedSession, RecordingKey, SessionDetails
+from kalmetra.domain.updates import UpdateCheck
 from kalmetra.i18n.translator import Translator
+
+
+_TEXT_DIRECTION = frozenset("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+
+
+def _printable(text: str) -> str:
+    # Release notes come from the internet: no control or direction character reaches the terminal to steer it.
+    lines = text.replace("\r\n", "\n").replace("\r", "\n")
+    return "".join(char for char in lines if char in "\n\t"
+                   or (unicodedata.category(char) != "Cc" and char not in _TEXT_DIRECTION))
 
 
 def format_duration(seconds: float) -> str:
@@ -45,6 +57,19 @@ class ConsoleReporter:
 
     def history_newer(self) -> None:
         self._say("index.newer_schema")
+
+    def update_available(self, check: UpdateCheck) -> None:
+        self._say("update.available", latest=check.latest.version, current=check.current, page=check.latest.page_url)
+        notes = _printable(check.latest.notes).strip()
+        if notes:
+            self._say("update.notes", notes=notes)
+        self._say("update.how", command=check.upgrade_command)
+
+    def update_not_needed(self, current: str) -> None:
+        self._say("update.newest", current=current)
+
+    def update_unavailable(self, error: Exception) -> None:
+        self._say("update.unavailable", error=error)
 
     def recording_started(self, key: RecordingKey) -> None:
         self._say("record.session_started", session_id=key.session_label, game=self._translate(f"{key.game_id}.name"))

@@ -23,6 +23,7 @@ A descrição de cada rota e campo, em OpenAPI 3, está em `http://127.0.0.1:872
 - A versão da API está no caminho. A `v1` só ganha campos e rotas; uma mudança que quebre quem usa vira `v2`.
 - Horários em UTC, no formato ISO 8601 com milissegundos. Durações em milissegundos.
 - A privacidade é a do banco: só o seu nome e, offline, os dos pilotos da IA.
+- Nada sai deste computador, a não ser a procura de versão nova do `GET /v1/update`, feita só quando pedida.
 
 ## Sessões
 
@@ -92,6 +93,20 @@ A sessão, como na lista, com `cars`: as colunas da tabela `cars`.
 
 `{"language": "pt-BR", "messages": {...}}`: todas as mensagens do Kalmetra e dos jogos nesse idioma, com o inglês preenchendo o que faltar. As mensagens usam marcadores `{nome}`. Os códigos do jogo têm nome em chaves como `f1_25.track.jeddah`, `f1_25.session_type.race` e `f1_25.team.476`; um código sem chave aparece como está.
 
+## Atualização
+
+### `GET /v1/update`
+
+Pergunta à [página de versões](https://github.com/norisilva/kalmetra/releases) do Kalmetra no GitHub qual é a versão mais nova, como faz o botão **Procurar versão nova** do painel. O pedido precisa levar o cabeçalho `X-Kalmetra-Request: check-update`; sem ele, responde `403` sem consultar o GitHub. Uma página da internet não consegue mandar esse cabeçalho para este endereço, então nenhum outro site faz o Kalmetra procurar o GitHub. Nada além do próprio pedido é enviado; o GitHub vê o seu endereço de rede e a versão do Kalmetra.
+
+```json
+{"current_version": "1.0.0", "latest_version": "1.1.0", "newer": true,
+ "release_url": "https://github.com/norisilva/kalmetra/releases/tag/v1.1.0", "notes": "...",
+ "upgrade_command": "python -m pip install --upgrade kalmetra"}
+```
+
+`latest_version`, `release_url` e `notes` vêm vazios enquanto nada foi publicado. Mais em [versões e atualização](updates.md).
+
 ## Erros
 
 Todo erro tem a mesma forma, com um `code` fixo para programas e uma `message` no idioma do `--lang`:
@@ -102,9 +117,10 @@ Todo erro tem a mesma forma, com um `code` fixo para programas e uma `message` n
 
 | Status | `code` |
 |---|---|
-| 403 | `invalid-host` |
+| 403 | `invalid-host`, `update-check-not-asked` |
 | 404 | `session-not-found`, `language-not-found`, `not-found` |
 | 405 | `method-not-allowed` |
 | 422 | `invalid-request`; a mensagem diz quais parâmetros conferir |
 | 500 | `internal-error`; os detalhes ficam na janela onde roda o `kalmetra api` |
+| 503 | `update-source-unavailable`: a página de versões não respondeu |
 | outro | `http-error` |

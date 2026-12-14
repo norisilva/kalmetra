@@ -10,7 +10,7 @@ export function apiFailure(status: number, code: string) {
 
 /** Answers fetch from a table of paths; a path missing from it answers like the API's 404. */
 export function fakeApi(answers: Record<string, Answer>) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
     const url = new URL(String(input), 'http://127.0.0.1:8720')
     const answer = answers[url.pathname]
     if (answer === undefined) {

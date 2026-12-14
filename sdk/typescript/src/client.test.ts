@@ -85,6 +85,18 @@ describe('KalmetraClient', () => {
     expect(await client.messages('pt-BR')).toEqual({ 'dashboard.title': 'Kalmetra' })
   })
 
+  it('checks for a new version saying it was asked to', async () => {
+    const update = { current_version: '1.0.0', latest_version: '1.1.0', newer: true,
+      release_url: 'https://github.com/norisilva/kalmetra/releases/tag/v1.1.0', notes: 'Faster.',
+      upgrade_command: 'python -m pip install --upgrade kalmetra' }
+    const fetch = answering({ body: update })
+
+    expect(await new KalmetraClient({ fetch }).checkUpdate()).toEqual(update)
+    const [url, init] = fetch.mock.calls[0]
+    expect(url).toBe('http://127.0.0.1:8720/v1/update')
+    expect(new Headers(init?.headers).get('X-Kalmetra-Request')).toBe('check-update')
+  })
+
   it('turns an API error into one with its status and code', async () => {
     const fetch = answering({ status: 404, body: { error: { code: 'session-not-found', message: 'No such session.' } } })
 

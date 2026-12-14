@@ -13,6 +13,12 @@ authors = [{ name = "Nori Silva" }]
 requires-python = ">=3.12"
 dependencies = ["fastapi>=0.160", "uvicorn>=0.30"]
 
+[project.urls]
+Homepage = "https://github.com/norisilva/kalmetra"
+Documentation = "https://github.com/norisilva/kalmetra/tree/main/docs/en"
+Releases = "https://github.com/norisilva/kalmetra/releases"
+Issues = "https://github.com/norisilva/kalmetra/issues"
+
 [project.optional-dependencies]
 dev = ["pytest>=8", "colorama", "deepdiff", "httpx2"]
 

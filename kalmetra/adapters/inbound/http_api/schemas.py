@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from kalmetra.adapters import iso_time
 
 from kalmetra.domain.history import CarSummary, LapSummary, PlayerResult, StoredSession
+from kalmetra.domain.updates import UpdateCheck
 
 API_VERSION = 1
 
@@ -115,6 +116,22 @@ class Languages(BaseModel):
 class Messages(BaseModel):
     language: str
     messages: dict[str, str]
+
+
+class Update(BaseModel):
+    current_version: str
+    latest_version: str | None
+    newer: bool
+    release_url: str | None
+    notes: str | None
+    upgrade_command: str
+
+    @classmethod
+    def of(cls, check: UpdateCheck) -> "Update":
+        latest = check.latest
+        return cls(current_version=check.current, latest_version=latest and latest.version, newer=check.newer,
+                   release_url=latest and latest.page_url, notes=latest and latest.notes,
+                   upgrade_command=check.upgrade_command)
 
 
 class ErrorDetail(BaseModel):

@@ -8,9 +8,9 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from kalmetra_sdk import KalmetraApiError, KalmetraClient, KalmetraUnavailable, Lap, Player, SessionList
+from kalmetra_sdk import KalmetraApiError, KalmetraClient, KalmetraUnavailable, Lap, Player, SessionList, Update
 from tests.history_data import key_of
-from tests.sdk.live_api import live_api
+from tests.sdk.live_api import RELEASE_PAGE, UPGRADE, live_api
 
 
 @pytest.fixture(scope="module")
@@ -69,6 +69,11 @@ def test_languages_and_their_messages(client):
 
     assert (languages.languages, languages.default) == (["en", "pt-BR"], "en")
     assert client.messages("en")["dashboard.title"] == "Kalmetra"
+
+
+def test_a_new_version_is_checked_for_on_request(client):
+    assert client.check_update() == Update(current_version="0.2.0", latest_version="0.3.0", newer=True,
+                                           release_url=RELEASE_PAGE, notes="Faster.", upgrade_command=UPGRADE)
 
 
 def test_an_api_error_keeps_its_status_and_code(client):

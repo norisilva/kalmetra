@@ -7,11 +7,13 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from kalmetra.adapters.inbound.http_api.errors import ERROR_RESPONSES, ResourceNotFound
+from kalmetra.adapters.inbound.http_api.errors import ERROR_RESPONSES, ApiProblem
 from kalmetra.adapters.inbound.http_api.locales import locales_router
 from kalmetra.adapters.inbound.http_api.schemas import API_VERSION, Info
 from kalmetra.adapters.inbound.http_api.sessions import sessions_router
+from kalmetra.adapters.inbound.http_api.updates import updates_router
 from kalmetra.application.ports import HistoryReader
+from kalmetra.application.updates import UpdateChecker
 from kalmetra.i18n.translator import LocaleCatalogs, Translator
 
 LOCAL_HOST_NAMES = frozenset({"127.0.0.1", "localhost"})
@@ -24,7 +26,7 @@ _CONTENT_POLICY = (
 
 
 def create_app(history: HistoryReader, translate: Translator, version: str, locales: LocaleCatalogs,
-               dashboard_directory: Path | None) -> FastAPI:
+               dashboard_directory: Path | None, updates: UpdateChecker) -> FastAPI:
     # No /docs or /redoc: those pages load their scripts from the internet.
     app = FastAPI(title="Kalmetra", version=version, docs_url=None, redoc_url=None, responses=ERROR_RESPONSES,
                   redirect_slashes=False)
@@ -45,9 +47,9 @@ def create_app(history: HistoryReader, translate: Translator, version: str, loca
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
-    @app.exception_handler(ResourceNotFound)
-    async def resource_not_found(request: Request, problem: ResourceNotFound) -> JSONResponse:
-        return error(404, problem.code)
+    @app.exception_handler(ApiProblem)
+    async def api_problem(request: Request, problem: ApiProblem) -> JSONResponse:
+        return error(problem.status, problem.code)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, problem: RequestValidationError) -> JSONResponse:
@@ -68,6 +70,7 @@ def create_app(history: HistoryReader, translate: Translator, version: str, loca
 
     app.include_router(sessions_router(history))
     app.include_router(locales_router(locales))
+    app.include_router(updates_router(updates))
     if dashboard_directory is not None:
         # Windows reads file types from the registry, where an editor can leave .js as text/plain.
         mimetypes.add_type("text/javascript", ".js")

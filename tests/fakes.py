@@ -9,6 +9,7 @@ from kalmetra.domain.recording import (
     SessionDetails,
     SessionTimeouts,
 )
+from kalmetra.domain.updates import Release
 
 
 def fake_packet(session_id: int, ends_session: bool = False, payload: bytes = b"") -> bytes:
@@ -143,3 +144,16 @@ class BrokenListener:
 
     def recording_saved(self, session: RecordedSession) -> None:
         raise KeyError("placeholder")
+
+
+class FakeReleases:
+    def __init__(self, latest: Release | None = None, failure: Exception | None = None) -> None:
+        self._latest = latest
+        self._failure = failure
+        self.asked = 0
+
+    def latest(self) -> Release | None:
+        self.asked += 1
+        if self._failure is not None:
+            raise self._failure
+        return self._latest

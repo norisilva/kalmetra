@@ -29,7 +29,9 @@ After each session, a separate idle-priority process adds it to the history: `ka
 
 `kalmetra api` opens the history dashboard at `http://127.0.0.1:8720`: every session with your result, the results of each race, lap and sector times, and charts of lap times and top speed, comparing your car with any other. The same address serves the read-only API to other programs on this computer. It runs at idle priority and loads nothing from the internet. Programs in Python or TypeScript can read it through the Kalmetra SDK.
 
-The file format is described in [docs/en/recording-format.md](docs/en/recording-format.md), the history database in [docs/en/database.md](docs/en/database.md), the API in [docs/en/api.md](docs/en/api.md) and the SDK in [docs/en/sdk.md](docs/en/sdk.md).
+`kalmetra update`, or the dashboard's **Check for a new version** button, asks the GitHub releases page for a newer version, only when you ask, and shows how to update. It never installs anything by itself.
+
+The file format is described in [docs/en/recording-format.md](docs/en/recording-format.md), the history database in [docs/en/database.md](docs/en/database.md), the API in [docs/en/api.md](docs/en/api.md), the SDK in [docs/en/sdk.md](docs/en/sdk.md), and versions and updates in [docs/en/updates.md](docs/en/updates.md).
 
 ## Coming up
 
@@ -39,7 +41,7 @@ The file format is described in [docs/en/recording-format.md](docs/en/recording-
 ## Principles
 
 - **The race comes first.** Receiving a packet never waits for disk, compression or the database.
-- **Your data stays with you.** Everything stays on your computer. The dashboard and the API only answer on this machine. Other human drivers show up by car number, not by name.
+- **Your data stays with you.** Everything stays on your computer; only an update check you ask for reaches GitHub, and it carries none of your sessions or settings, only what any request shows: your network address and the Kalmetra version. The dashboard and the API only answer on this machine. Other human drivers show up by car number, not by name.
 
 ## License
 

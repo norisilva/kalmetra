@@ -23,6 +23,7 @@ The description of every route and field, in OpenAPI 3, is at `http://127.0.0.1:
 - The API is versioned in the path. `v1` only gains fields and routes; a change that breaks a client becomes `v2`.
 - Times are UTC in ISO 8601 with milliseconds. Durations are in milliseconds.
 - Privacy is the database's: only your name and, offline, the AI drivers' names.
+- Nothing leaves this computer, except the update check of `GET /v1/update`, made only when asked.
 
 ## Sessions
 
@@ -92,6 +93,20 @@ The session, as in the list, with `cars`: the columns of the `cars` table.
 
 `{"language": "pt-BR", "messages": {...}}`: every message of Kalmetra and of its games in that language, English filling the gaps. Messages use `{name}` placeholders. Game codes are named by keys such as `f1_25.track.jeddah`, `f1_25.session_type.race` and `f1_25.team.476`; a code without a key is shown as it is.
 
+## Updates
+
+### `GET /v1/update`
+
+Asks the Kalmetra [releases page](https://github.com/norisilva/kalmetra/releases) on GitHub for the latest version, as the dashboard's **Check for a new version** button does. The request must carry the header `X-Kalmetra-Request: check-update`, or it answers `403` without asking GitHub: a web page cannot send that header to this address, so no other site can make Kalmetra contact GitHub. Nothing but the request itself is sent; GitHub sees your network address and the Kalmetra version.
+
+```json
+{"current_version": "1.0.0", "latest_version": "1.1.0", "newer": true,
+ "release_url": "https://github.com/norisilva/kalmetra/releases/tag/v1.1.0", "notes": "...",
+ "upgrade_command": "python -m pip install --upgrade kalmetra"}
+```
+
+`latest_version`, `release_url` and `notes` are empty when nothing was released yet. More in [versions and updates](updates.md).
+
 ## Errors
 
 Every error has the same shape, with a fixed `code` for programs and a `message` in the language of `--lang`:
@@ -102,9 +117,10 @@ Every error has the same shape, with a fixed `code` for programs and a `message`
 
 | Status | `code` |
 |---|---|
-| 403 | `invalid-host` |
+| 403 | `invalid-host`, `update-check-not-asked` |
 | 404 | `session-not-found`, `language-not-found`, `not-found` |
 | 405 | `method-not-allowed` |
 | 422 | `invalid-request`; the message names the parameters to check |
 | 500 | `internal-error`; the details are in the window running `kalmetra api` |
+| 503 | `update-source-unavailable`: the releases page could not be reached |
 | other | `http-error` |

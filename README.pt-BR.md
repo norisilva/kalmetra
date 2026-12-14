@@ -29,7 +29,9 @@ Depois de cada sessão, um processo separado e de prioridade baixa põe a sessã
 
 `kalmetra api` abre o painel do histórico em `http://127.0.0.1:8720`: todas as sessões com o seu resultado, o resultado de cada corrida, tempos de volta e de setor, e gráficos de tempo de volta e de velocidade máxima, comparando o seu carro com qualquer outro. O mesmo endereço serve a API só de leitura para outros programas deste computador. Roda em prioridade baixa e não carrega nada da internet. Programas em Python ou TypeScript leem o histórico pelo kit do Kalmetra.
 
-O formato do arquivo está em [docs/pt-BR/recording-format.md](docs/pt-BR/recording-format.md), o banco do histórico em [docs/pt-BR/database.md](docs/pt-BR/database.md), a API em [docs/pt-BR/api.md](docs/pt-BR/api.md) e o kit em [docs/pt-BR/sdk.md](docs/pt-BR/sdk.md).
+`kalmetra update`, ou o botão **Procurar versão nova** do painel, pergunta à página de versões do GitHub se há versão nova, só quando você pede, e mostra como atualizar. Ele nunca instala nada sozinho.
+
+O formato do arquivo está em [docs/pt-BR/recording-format.md](docs/pt-BR/recording-format.md), o banco do histórico em [docs/pt-BR/database.md](docs/pt-BR/database.md), a API em [docs/pt-BR/api.md](docs/pt-BR/api.md), o kit em [docs/pt-BR/sdk.md](docs/pt-BR/sdk.md), e versões e atualização em [docs/pt-BR/updates.md](docs/pt-BR/updates.md).
 
 ## O que vem por aí
 
@@ -39,7 +41,7 @@ O formato do arquivo está em [docs/pt-BR/recording-format.md](docs/pt-BR/record
 ## Princípios
 
 - **A corrida vem primeiro.** Receber o pacote nunca espera por disco, compressão ou banco.
-- **Seus dados ficam com você.** Tudo fica no seu computador. Painel e API só respondem nesta máquina. Outros pilotos humanos aparecem pelo número do carro, não pelo nome.
+- **Seus dados ficam com você.** Tudo fica no seu computador; só a procura de versão nova, quando você pede, chega ao GitHub, e ela não leva suas sessões nem suas configurações, só o que todo pedido mostra: o seu endereço de rede e a versão do Kalmetra. Painel e API só respondem nesta máquina. Outros pilotos humanos aparecem pelo número do carro, não pelo nome.
 
 ## Licença
 

@@ -111,5 +111,21 @@
   "dashboard.unit.kmh": "{value} km/h",
   "dashboard.session.facts": "About the session",
   "dashboard.gap.lap": "+1 lap",
-  "dashboard.gap.laps": "+{count} laps"
+  "dashboard.gap.laps": "+{count} laps",
+  "cli.update.help": "Check the Kalmetra releases page for a newer version. Nothing is installed.",
+  "update.available": "Kalmetra {latest} is out (this one is {current}): {page}",
+  "update.how": "To update, close every Kalmetra window and run: {command}",
+  "update.newest": "Kalmetra {current} is the newest version.",
+  "update.unavailable": "Could not check for a new version: {error}. Try again later.",
+  "api.error.update_check_not_asked": "To check for a new version, send the header X-Kalmetra-Request: check-update.",
+  "api.error.update_source_unavailable": "Could not reach the Kalmetra releases page. Try again later.",
+  "dashboard.update.check": "Check for a new version",
+  "dashboard.update.privacy": "Asks the Kalmetra releases page on GitHub, only now. Nothing about you or your sessions is sent.",
+  "dashboard.update.newest": "Kalmetra {current} is the newest version.",
+  "dashboard.update.available": "Kalmetra {latest} is out. You have {current}.",
+  "dashboard.update.page": "See the release page",
+  "dashboard.update.how": "To update, close every Kalmetra window and run:",
+  "dashboard.update.unavailable": "Could not reach the Kalmetra releases page. Try again later.",
+  "dashboard.update.close": "Close",
+  "update.notes": "What is new:\n{notes}"
 }

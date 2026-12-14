@@ -1,3 +1,4 @@
+import copy
 import dataclasses
 import inspect
 import json
@@ -13,16 +14,19 @@ import kalmetra_sdk
 from kalmetra.adapters.inbound.http_api.app import create_app
 from kalmetra.adapters.inbound.http_api.schemas import API_VERSION
 from kalmetra.adapters.outbound.sqlite.history_reader import SqliteHistoryReader
+from kalmetra.application.updates import UpdateChecker
 from kalmetra.i18n.translator import CORE_CATALOG, LocaleCatalogs, load_translator
 from kalmetra_sdk.client import MAX_PAGE
+from tests.fakes import FakeReleases
 
 DESCRIPTION = Path(__file__).parents[2] / "sdk" / "openapi.json"
-SDK_MODELS = ["Info", "Player", "Session", "SessionList", "Car", "SessionWithCars", "Lap", "Languages"]
+SDK_MODELS = ["Info", "Player", "Session", "SessionList", "Car", "SessionWithCars", "Lap", "Languages", "Update"]
 
 
 def current_description() -> dict:
-    app = create_app(SqliteHistoryReader(Path("never-read.db")), load_translator("en"), version="unused", locales=LocaleCatalogs((CORE_CATALOG,), "en"),
-                     dashboard_directory=None)
+    app = create_app(SqliteHistoryReader(Path("never-read.db")), load_translator("en"), version="unused",
+                     locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
+                     updates=UpdateChecker("unused", FakeReleases(), "unused"))
     description = app.openapi()
     description["info"]["version"] = str(API_VERSION)  # the API's version, not the release's
     return description
@@ -35,9 +39,35 @@ def saved_description() -> dict:
 def test_the_saved_description_is_the_api_as_it_is():
     current = current_description()
     if os.environ.get("KALMETRA_UPDATE_DESCRIPTION"):
+        broken = broken_promises(saved_description(), current)
+        assert not broken or os.environ.get("KALMETRA_BREAKING_CHANGE"), (
+            f"this breaks programs that use the API, so it waits for a new major version: {broken}")
         DESCRIPTION.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
     assert saved_description() == current, "the API changed: run with KALMETRA_UPDATE_DESCRIPTION=1 and update both kits"
+
+
+def test_only_additions_keep_the_promise():
+    saved = saved_description()
+    added = copy.deepcopy(saved)
+    added["components"]["schemas"]["Session"]["properties"]["weather"] = {"type": "string"}
+    added["paths"]["/v1/sessions"]["get"]["parameters"].append({"name": "weather", "in": "query", "schema": {}})
+    broken = copy.deepcopy(saved)
+    del broken["components"]["schemas"]["Session"]["properties"]["track"]
+    broken["components"]["schemas"]["Player"]["properties"]["laps_completed"] = {
+        "anyOf": [{"type": "integer"}, {"type": "null"}]}
+    del broken["paths"]["/v1/locales"]
+    broken["paths"]["/v1/sessions"]["get"]["parameters"].append(
+        {"name": "car", "in": "query", "required": True, "schema": {"type": "integer"}})
+    game = next(parameter for parameter in broken["paths"]["/v1/sessions"]["get"]["parameters"]
+                if parameter["name"] == "game")
+    game["required"] = True
+
+    assert broken_promises(saved, added) == []
+    assert broken_promises(saved, broken) == [
+        "GET /v1/locales is gone", "GET /v1/sessions now requires car", "GET /v1/sessions now requires game",
+        "Player.laps_completed changed",
+        "Session.track is gone"]
 
 
 @pytest.mark.parametrize("model", SDK_MODELS)
@@ -84,3 +114,37 @@ def kit_type(hint) -> tuple[str, bool]:
     (kind,) = [kind for kind in kinds if kind is not type(None)]
     origin = typing.get_origin(kind) or kind
     return (origin.__name__ if dataclasses.is_dataclass(origin) else KIT_TYPES[origin]), len(kinds) > 1
+
+
+def broken_promises(saved: dict, current: dict) -> list[str]:
+    """What a program written for the saved description would find missing or changed."""
+    broken = []
+    for path, operations in saved["paths"].items():
+        for method, operation in operations.items():
+            now = current["paths"].get(path, {}).get(method)
+            if now is None:
+                broken.append(f"{method.upper()} {path} is gone")
+                continue
+            before = {parameter["name"]: parameter for parameter in operation.get("parameters", [])}
+            after = {parameter["name"]: parameter for parameter in now.get("parameters", [])}
+            for name, parameter in before.items():
+                if name not in after:
+                    broken.append(f"{method.upper()} {path} lost {name}")
+                elif _meaning(parameter["schema"]) != _meaning(after[name]["schema"]):
+                    broken.append(f"{method.upper()} {path} changed {name}")
+                elif after[name].get("required") and not parameter.get("required"):
+                    broken.append(f"{method.upper()} {path} now requires {name}")
+            broken += [f"{method.upper()} {path} now requires {name}" for name, parameter in after.items()
+                       if name not in before and parameter.get("required")]
+    for model, schema in saved["components"]["schemas"].items():
+        properties = current["components"]["schemas"].get(model, {}).get("properties", {})
+        for field, kind in schema.get("properties", {}).items():
+            if field not in properties:
+                broken.append(f"{model}.{field} is gone")
+            elif _meaning(kind) != _meaning(properties[field]):
+                broken.append(f"{model}.{field} changed")
+    return sorted(broken)
+
+
+def _meaning(schema: dict) -> dict:
+    return {key: value for key, value in schema.items() if key not in ("title", "description")}

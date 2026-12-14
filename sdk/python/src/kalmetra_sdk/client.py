@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import quote, urlencode
 
 from kalmetra_sdk.errors import KalmetraApiError, KalmetraUnavailable
-from kalmetra_sdk.models import Info, Json, Lap, Languages, Session, SessionList, SessionWithCars
+from kalmetra_sdk.models import Info, Json, Lap, Languages, Session, SessionList, SessionWithCars, Update
 
 DEFAULT_URL = "http://127.0.0.1:8720"
 MAX_PAGE = 500
@@ -67,12 +67,16 @@ class KalmetraClient:
     def messages(self, language: str) -> dict[str, str]:
         return dict(self._get(f"/v1/locales/{quote(language, safe='')}")["messages"])
 
-    def _get(self, path: str, query: dict[str, Any] | None = None) -> Json:
+    def check_update(self) -> Update:
+        """Has `kalmetra api` ask the Kalmetra releases page on GitHub for a newer version."""
+        return Update.from_json(self._get("/v1/update", headers={"X-Kalmetra-Request": "check-update"}))
+
+    def _get(self, path: str, query: dict[str, Any] | None = None, headers: dict[str, str] | None = None) -> Json:
         url = self._base_url + path
         parameters = {name: _text(value) for name, value in (query or {}).items() if value is not None}
         if parameters:
             url += "?" + urlencode(parameters)
-        request = urllib.request.Request(url, headers={"Accept": "application/json"})
+        request = urllib.request.Request(url, headers={"Accept": "application/json", **(headers or {})})
         try:
             with self._opener.open(request, timeout=self._timeout) as response:
                 return json.load(response)

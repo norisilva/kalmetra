@@ -2,6 +2,7 @@ import { Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import fallbackMessages from '../../kalmetra/locales/en.json'
 import { ErrorMessage } from '@/components/ErrorMessage'
+import { UpdateCheck } from '@/components/UpdateCheck'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { I18nProvider, type Messages, useI18n } from '@/lib/i18n'
@@ -81,6 +82,7 @@ function Shell({ languages, onLanguage, children }: { languages: string[]; onLan
             <span className="hidden text-sm text-muted-foreground sm:inline">{t('dashboard.subtitle')}</span>
           </a>
           <div className="flex items-center gap-2">
+            <UpdateCheck />
             {languages.length > 0 && (
               <select
                 aria-label={t('dashboard.language')}

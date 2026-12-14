@@ -16,6 +16,7 @@ from kalmetra.adapters.inbound.cli.arguments import (
     IndexOptions,
     RecordOptions,
     RecoverOptions,
+    UpdateOptions,
     parse_command,
     requested_language,
 )
@@ -39,9 +40,10 @@ from kalmetra.adapters.process.background_work import BackgroundWork, StartBackg
 from kalmetra.adapters.process.low_priority import lower_own_priority, start_low_priority
 from kalmetra.application.classification import FailSafeClassifier
 from kalmetra.application.indexing import index_recordings
-from kalmetra.application.ports import GameModule, PacketFeed
+from kalmetra.application.ports import GameModule, PacketFeed, ReleaseSourceUnavailable
 from kalmetra.application.recording_loop import run_recording_loop
 from kalmetra.application.session_recorder import SessionRecorder
+from kalmetra.application.updates import UpdateChecker
 from kalmetra.domain.recording import RecordedSession, RecordingKey
 from kalmetra.games.f1_25.game import F125Game
 from kalmetra.i18n.translator import CORE_CATALOG, LocaleCatalogs, Translator, detect_language, load_translator
@@ -58,6 +60,8 @@ class GamePlugin:
 
 GAMES = {"f1_25": GamePlugin(F125Game, "kalmetra.games.f1_25.locales")}
 LOCALE_PACKAGES = (CORE_CATALOG, *(game.locale_catalog for game in GAMES.values()))
+RELEASES_REPOSITORY = "norisilva/kalmetra"
+UPGRADE_COMMAND = "python -m pip install --upgrade kalmetra"
 
 
 def start_recording_thread(feed: PacketFeed, recorder: SessionRecorder) -> tuple[threading.Thread, list[BaseException]]:
@@ -164,10 +168,31 @@ def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, l
         _upgrade_history(database, reporter)
         history = SqliteHistoryReader(database)
         app = create_app(history, translate, version("kalmetra"), LocaleCatalogs(LOCALE_PACKAGES, language),
-                         server.built_dashboard())
+                         server.built_dashboard(), update_checker())
         reporter.api_listening(listener.getsockname()[1])
         (serve or server.serve)(app, listener)
     return 0
+
+
+def update(reporter: ConsoleReporter, checker: UpdateChecker) -> int:
+    try:
+        check = checker.check()
+    except ReleaseSourceUnavailable as error:
+        reporter.update_unavailable(error)
+        return 1
+    if check.newer:
+        reporter.update_available(check)
+    else:
+        reporter.update_not_needed(check.current)
+    return 0
+
+
+def update_checker() -> UpdateChecker:
+    # Imported here: urllib.request and http.client would add their load time to every start of the recorder.
+    from kalmetra.adapters.outbound.github.releases import GitHubReleases
+
+    current = version("kalmetra")
+    return UpdateChecker(current, GitHubReleases(RELEASES_REPOSITORY, f"kalmetra/{current}"), UPGRADE_COMMAND)
 
 
 def _upgrade_history(database: Path, reporter: ConsoleReporter) -> None:
@@ -239,4 +264,6 @@ def main(argv: list[str] | None = None) -> int:
         return index(options, reporter)
     if isinstance(options, ApiOptions):
         return api(options, reporter, translate, language)
+    if isinstance(options, UpdateOptions):
+        return update(reporter, update_checker())
     return record(options, reporter, lambda arguments: start_low_priority(["--lang", language, *arguments]))

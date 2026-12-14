@@ -4,6 +4,13 @@
   "description": "Read your Kalmetra session history from TypeScript or JavaScript, through the local Kalmetra API.",
   "license": "MIT",
   "author": "Nori Silva",
+  "homepage": "https://github.com/norisilva/kalmetra/blob/main/docs/en/sdk.md",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/norisilva/kalmetra.git",
+    "directory": "sdk/typescript"
+  },
+  "bugs": "https://github.com/norisilva/kalmetra/issues",
   "type": "module",
   "exports": {
     ".": {

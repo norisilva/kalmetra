@@ -13,7 +13,9 @@ from kalmetra.domain.history import (
     SessionPage,
     StoredSession,
 )
+from kalmetra.application.updates import UpdateChecker
 from kalmetra.i18n.translator import LocaleCatalogs, load_translator
+from tests.fakes import FakeReleases
 
 CATALOGS = LocaleCatalogs(("kalmetra.locales", "kalmetra.games.f1_25.locales"), default_language="pt-BR")
 
@@ -53,7 +55,7 @@ def history() -> FakeHistory:
 
 def client_for(history, language: str = "en", host: str = "127.0.0.1:8720", dashboard=None) -> TestClient:
     app = create_app(history, load_translator(language), version="0.2.0", locales=CATALOGS,
-                     dashboard_directory=dashboard)
+                     dashboard_directory=dashboard, updates=UpdateChecker("0.2.0", FakeReleases(), "update"))
     return TestClient(app, base_url=f"http://{host}", raise_server_exceptions=False)
 
 

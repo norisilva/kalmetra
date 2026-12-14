@@ -12,9 +12,14 @@ from kalmetra.domain.history import (
     StoredSession,
 )
 from kalmetra.domain.recording import PacketSession, RecordedSession, RecordingKey, SessionDetails, SessionTimeouts
+from kalmetra.domain.updates import Release
 
 
 class FeedClosed(Exception):
+    pass
+
+
+class ReleaseSourceUnavailable(Exception):
     pass
 
 
@@ -103,3 +108,8 @@ class HistoryReader(Protocol):
 
     def laps(self, key: SessionKey, car_index: int | None) -> tuple[LapSummary, ...] | None:
         """By car, then lap; None when the history has no such session."""
+
+
+class ReleaseSource(Protocol):
+    def latest(self) -> Release | None:
+        """None when nothing was released yet; raises ReleaseSourceUnavailable when it cannot be asked."""
