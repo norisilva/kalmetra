@@ -1,61 +1,69 @@
-# Kalmetra
+<p align="center"><img src="brand/kalmetra-mark.svg" width="96" alt=""></p>
 
-[English](README.md) | **Português (Brasil)**
+<h1 align="center">Kalmetra</h1>
 
-Gravador de telemetria do **F1 25** com o pacote da temporada 2026, por Nori Silva.
+<p align="center"><strong>Telemetria limpa, para qualquer programa e qualquer piloto.</strong></p>
 
-O Kalmetra escuta a telemetria que o jogo manda pela rede, grava cada sessão em disco sem pesar na corrida, salva sozinho quando a sessão termina e organiza o seu histórico para consulta.
+<p align="center"><a href="README.md">English</a> | <strong>Português (Brasil)</strong></p>
 
-## Como usar
+O Kalmetra é a camada aberta de telemetria para corrida virtual, de Nori Silva. Ele grava cada sessão que você corre, guarda tudo em formatos abertos e documentados e entrega para qualquer programa, ao lado das ferramentas que você já usa. Ele quase não pesa na corrida, e nada sai do seu computador.
 
-No Windows, baixe o [`Kalmetra.exe`](https://github.com/norisilva/kalmetra/releases/latest/download/Kalmetra.exe) e abra. Não há nada para instalar: é um arquivo só, portátil, com o Python dentro, que roda de qualquer pasta e sem administrador. Uma janela mostra o que o gravador está fazendo e o painel do histórico abre no navegador; feche a janela para parar, e a sessão aberta é salva. Enquanto o programa não tiver assinatura digital, o Windows pode avisar que o editor é desconhecido: escolha **Mais informações** e **Executar assim mesmo**. As gravações e o histórico ficam em `%LOCALAPPDATA%\Kalmetra`, então apagar ou trocar o `Kalmetra.exe` não mexe neles. As licenças de tudo o que vai dentro dele estão no `Kalmetra-notices.txt`, na mesma página de versões.
+Hoje ele suporta o **F1 25** com o formato de telemetria 2026. Outros jogos estão a caminho.
 
-Com Python 3.12 ou mais novo, em qualquer sistema:
+O nome vem do filtro de Kalman, que transforma medidas com ruído numa estimativa limpa. O Kalmetra faz o mesmo com a telemetria de cada jogo: entra o formato de cada jogo, sai um modelo limpo e igual para todos.
 
+## Começar
+
+1. Baixe o [`Kalmetra.exe`](https://github.com/norisilva/kalmetra/releases/latest/download/Kalmetra.exe) e abra. É um arquivo portátil só, sem nada para instalar e sem precisar de administrador. Enquanto ele não tiver assinatura digital, o Windows pode avisar de editor desconhecido: escolha **Mais informações** e **Executar assim mesmo**.
+2. No jogo, ligue a telemetria UDP, formato 2026, IP `127.0.0.1`, porta 20777, ou marque **Configurar o F1 25 para mim** nas configurações do painel.
+3. Corra. Cada sessão é salva sozinha, e o painel do histórico abre no navegador. Feche a janela para parar.
+
+O [manual](docs/pt-BR/manual.md) cobre o resto: usar o Kalmetra junto com outro programa de telemetria, jogo num console ou em outro PC, levar seus dados para outro lugar e o que fazer quando algo dá errado.
+
+Com Python 3.12 ou mais novo, em qualquer sistema: `pip install .` e depois `kalmetra`.
+
+## O que você ganha
+
+- **Cada sessão, salva.** Cada sessão vai para um arquivo `.f1pcap` próprio enquanto você corre, fechado no resultado final, quando começa outra sessão ou depois de dois minutos sem dados. Ela é classificada enquanto grava: tipo, pista, carro e online ou offline, decididos pela maioria dos pacotes da sessão. Se o gravador parar de repente, a próxima abertura recupera o que já tinha sido gravado.
+- **Um painel do histórico** em `http://127.0.0.1:8720`: todas as sessões com o seu resultado, o resultado de cada corrida, tempos de volta e de setor, e gráficos de tempo de volta e de velocidade máxima contra qualquer outro carro.
+- **Trabalha junto.** Já usa outro programa de telemetria? O Kalmetra recebe os pacotes do jogo e repassa cada um para a porta desse programa. Nada muda do lado dele.
+- **Leve na corrida.** 1,6% de um núcleo do processador sem perder nenhum pacote, medido num contra o relógio de 6 minutos tocado na velocidade do jogo. O que é pesado roda depois, em prioridade baixa.
+- **Seus dados, abertos.** Gravações num [formato documentado](docs/pt-BR/recording-format.md), o histórico num [banco SQLite](docs/pt-BR/database.md) com esquema versionado, uma [API HTTP](docs/pt-BR/api.md) local e [kits para Python e TypeScript](docs/pt-BR/sdk.md).
+
+## Para quem programa
+
+Leia sessões, voltas e setores do Kalmetra em vez de estudar os pacotes de cada jogo. O próximo jogo que o Kalmetra suportar chega na sua ferramenta pela mesma API.
+
+```python
+from kalmetra_sdk import KalmetraClient
+
+kalmetra = KalmetraClient()
+for race in kalmetra.all_sessions(category="race"):
+    print(race.game, race.track, race.started_at)
 ```
-pip install .
-kalmetra
-```
 
-`kalmetra` sozinho faz o mesmo que abrir o `Kalmetra.exe`: grava e abre o painel. `kalmetra record` só grava, só com as opções abaixo: ele não lê as configurações.
-
-No jogo, ligue a telemetria UDP, formato 2026, porta 20777, ou deixe o Kalmetra fazer isso (abaixo). O Kalmetra grava cada sessão no seu próprio arquivo `.f1pcap` enquanto ela acontece e fecha o arquivo quando a sessão termina: no resultado final, quando começa outra sessão ou depois de dois minutos sem dados. Cada sessão é classificada enquanto é gravada: tipo, pista, carro (F1 26 ou genérico) e se é online ou offline, decididos pela maioria dos pacotes da sessão, nunca pelo primeiro. O nome do arquivo e a mensagem de salvamento dizem o que ela foi, como em `..._race_jeddah_....f1pcap`. Se o gravador parar de repente, ele recupera na próxima vez o que já tinha gravado, num processo separado e de baixa prioridade, que cede a vez ao jogo.
-
-| Opção | Padrão |
-|---|---|
-| `--port` | `20777` |
-| `--bind` | `127.0.0.1`; use `0.0.0.0` quando o jogo roda em outro aparelho, como um console |
-| `--game` | `f1_25` |
-| `--forward-port` | nenhuma; repassa cada pacote para outro programa nesta porta deste computador |
-| `--data-dir` | `%LOCALAPPDATA%\Kalmetra\recordings` no Windows, `~/.local/share/kalmetra/recordings` nos outros |
-| `--lang` | idioma do sistema; `en` ou `pt-BR`, também por `KALMETRA_LANG` |
-
-Depois de cada sessão, um processo separado e de prioridade baixa põe a sessão no histórico: o `kalmetra.db`, um arquivo SQLite na pasta das gravações, com sessões, carros, voltas, tempos de setor e velocidade máxima por volta. Só ficam guardados o seu nome e, offline, os dos pilotos da IA; as outras pessoas aparecem pelo índice do carro. `kalmetra index` põe à mão as gravações que faltam.
-
-`kalmetra api` abre o painel do histórico em `http://127.0.0.1:8720`: todas as sessões com o seu resultado, o resultado de cada corrida, tempos de volta e de setor, e gráficos de tempo de volta e de velocidade máxima, comparando o seu carro com qualquer outro. O mesmo endereço serve a API para outros programas deste computador. Roda em prioridade baixa e não carrega nada da internet. Programas em Python ou TypeScript leem o histórico pelo kit do Kalmetra.
-
-`kalmetra update`, ou o botão **Procurar versão nova** do painel, pergunta à página de versões do GitHub se há versão nova, só quando você pede, e mostra como atualizar. Ele nunca instala nada sozinho.
-
-O formato do arquivo está em [docs/pt-BR/recording-format.md](docs/pt-BR/recording-format.md), o banco do histórico em [docs/pt-BR/database.md](docs/pt-BR/database.md), a API em [docs/pt-BR/api.md](docs/pt-BR/api.md), o kit em [docs/pt-BR/sdk.md](docs/pt-BR/sdk.md), e versões e atualização em [docs/pt-BR/updates.md](docs/pt-BR/updates.md).
-
-### Configurações
-
-O botão de engrenagem no alto do painel abre as configurações do Kalmetra. Elas valem na próxima vez que o `Kalmetra.exe` ou o `kalmetra` abrir e ficam guardadas em `%LOCALAPPDATA%\Kalmetra\settings.json`.
-
-- **Só o Kalmetra**: o jogo manda para a porta do Kalmetra, `20777` se você não mudar.
-- **Junto com outro programa**: quando outro programa já lê a telemetria, ele fica na porta dele e não muda nada. O jogo manda para o Kalmetra, em outra porta, como `20778`, e o Kalmetra repassa cada pacote para a porta do outro programa assim que chega. Com o Kalmetra fechado, o outro programa não recebe nada: aponte o jogo de volta para ele ou abra o Kalmetra.
-- **Configurar o F1 25 para mim**: cada vez que o Kalmetra abre com o jogo fechado, ele liga a telemetria do jogo neste computador, na porta do Kalmetra, formato 2026, 60 por segundo. Ele muda só a linha da telemetria de `Documentos\My Games\F1 25\hardwaresettings\hardware_settings_config.xml` e, da primeira vez, guarda o arquivo do jogo como estava em `hardware_settings_config.xml.kalmetra-backup`. Ele também desliga a transmissão para a rede e manda só para este computador, então um celular ou outro aparelho que lia a telemetria pela rede deixa de receber. Se o jogo estiver aberto, o Kalmetra só avisa. Vem desligado; desligado, o painel mostra o que ajustar à mão no jogo.
+A API, os kits e os formatos de arquivo têm versão: a `v1` só ganha campos e rotas. Veja a [API](docs/pt-BR/api.md), o [kit](docs/pt-BR/sdk.md) e [versões e atualização](docs/pt-BR/updates.md).
 
 ## O que vem por aí
 
-- Espaço para outros jogos de corrida virtual.
-- Telas e manual em inglês e português do Brasil, com outros idiomas por arquivos de idioma.
+- **Acessibilidade, em construção.** Um módulo de acessibilidade que transforma o que o jogo já publica em avisos que o piloto pode usar de outro jeito: bipes no ouvido esquerdo ou direito para carro ao lado, avisos de bandeira, safety car e limitador do box, cada um com som e com versão na tela, perfis de acessibilidade e lembrete de pausa. Os mesmos avisos virão pela API e pelos kits, para qualquer ferramenta oferecer acessibilidade sem escrever esse código. Só informa: o Kalmetra nunca age no jogo por ninguém.
+- **Outros jogos.** Outros simuladores, como iRacing e Assetto Corsa, cada um como um módulo separado atrás da mesma interface.
+- **Outros idiomas**, por arquivos de idioma.
 
 ## Princípios
 
-- **A corrida vem primeiro.** Receber o pacote nunca espera por disco, compressão ou banco.
-- **Seus dados ficam com você.** Tudo fica no seu computador; só a procura de versão nova, quando você pede, chega ao GitHub, e ela não leva suas sessões nem suas configurações, só o que todo pedido mostra: o seu endereço de rede e a versão do Kalmetra. Painel e API só respondem nesta máquina. Outros pilotos humanos aparecem pelo número do carro, não pelo nome.
+- **Aberto.** Licença MIT, formatos documentados, testes que você roda.
+- **Leve.** A corrida vem primeiro: receber um pacote nunca espera disco, compressão nem banco.
+- **Junto.** O Kalmetra trabalha ao lado de qualquer programa e nunca toma dele a porta do jogo.
+- **Seu.** Tudo fica no seu computador. Só a procura de versão nova, quando você pede, chega ao GitHub, sem levar nenhuma sessão nem configuração. O painel e a API só respondem nesta máquina. Os outros pilotos humanos aparecem pelo índice do carro, não pelo nome.
+- **Para todos.** Acessibilidade pensada desde o começo, agora em construção.
+
+## Contribuir
+
+O Kalmetra é código aberto e continua assim. Use, entenda como funciona, mude, construa em cima. Contribuições sérias são bem-vindas: veja o [CONTRIBUTING.pt-BR.md](CONTRIBUTING.pt-BR.md).
 
 ## Licença
 
 MIT. Veja [LICENSE](LICENSE) e [NOTICE](NOTICE).
+
+F1 é marca registrada da Formula One Licensing B.V. iRacing e Assetto Corsa são marcas dos seus donos. O Kalmetra é um projeto independente, sem ligação com eles e sem aval deles.

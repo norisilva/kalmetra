@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kalmetra: telemetria limpa, para qualquer programa e qualquer piloto</title>
+  <meta name="description" content="O Kalmetra grava a telemetria das suas corridas virtuais, guarda em formatos abertos e entrega para qualquer programa, junto com as ferramentas que você já usa. Leve, local e de código aberto.">
+  <link rel="icon" type="image/svg+xml" href="../brand/kalmetra-mark.svg">
+  <link rel="alternate" hreflang="en" href="../">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Pular para o conteúdo</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="../brand/kalmetra-mark.svg" alt="">kalmetra</a>
+      <nav aria-label="Seções">
+        <ul>
+          <li><a href="#why">Por quê</a></li>
+          <li><a href="#developers">Para quem programa</a></li>
+          <li><a href="#accessibility">Acessibilidade</a></li>
+          <li><a href="#open">Código aberto</a></li>
+          <li><a href="../" hreflang="en" lang="en">English</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap hero">
+      <div>
+        <p class="eyebrow">A camada aberta de telemetria para corrida virtual</p>
+        <h1>Telemetria limpa, para <em>qualquer programa</em> e qualquer piloto.</h1>
+        <p class="lead">O Kalmetra grava cada sessão que você corre, guarda tudo em formatos abertos e documentados e entrega para qualquer programa, ao lado das ferramentas que você já usa. Ele quase não pesa, e nada sai do seu computador.</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/norisilva/kalmetra/releases/latest/download/Kalmetra.exe">Baixar para Windows</a>
+          <a class="button" href="https://github.com/norisilva/kalmetra/blob/main/docs/pt-BR/manual.md">Ler o manual</a>
+          <a class="button" href="https://github.com/norisilva/kalmetra">Código no GitHub</a>
+        </div>
+        <p class="note">Um arquivo portátil, nada para instalar. F1 25 hoje, outros jogos a caminho.</p>
+      </div>
+      <img class="hero-art" src="../brand/kalmetra-mark.svg" alt="O símbolo do Kalmetra: pontos âmbar soltos que viram uma linha verde-água contínua, o ruído entra e o sinal sai.">
+    </div>
+
+    <section id="why" aria-labelledby="why-title">
+      <div class="wrap">
+        <h2 id="why-title">Grava tudo. Não muda nada.</h2>
+        <p class="section-lead">Abra o Kalmetra antes de correr. Ele salva cada sessão sozinho, organiza e mostra num painel no navegador, enquanto seus outros programas continuam funcionando como antes.</p>
+        <ul class="cards">
+          <li class="card">
+            <span class="figure">1 arquivo</span>
+            <h3>Cada sessão, salva</h3>
+            <p>Cada treino, classificação e corrida vai para um arquivo próprio enquanto você corre, fechado quando a sessão termina. Se algo cair, o que já foi gravado fica.</p>
+          </li>
+          <li class="card">
+            <span class="figure">1,6%</span>
+            <h3>Leve na corrida</h3>
+            <p>De um núcleo do processador, sem perder nenhum pacote, medido num contra o relógio de 6 minutos tocado na velocidade do jogo, no nosso PC de teste. O que é pesado roda depois, em prioridade baixa.</p>
+          </li>
+          <li class="card">
+            <span class="figure">Repasse</span>
+            <h3>Trabalha junto</h3>
+            <p>Já usa outro programa de telemetria? O Kalmetra recebe os dados do jogo e repassa cada pacote para ele. Nada muda do lado dele.</p>
+          </li>
+          <li class="card">
+            <span class="figure">Local</span>
+            <h3>Fica no seu PC</h3>
+            <p>Sem conta, sem nuvem. O painel e a API só respondem neste computador, e o único pedido para fora é a procura de versão nova, quando você pede. Os outros pilotos aparecem pelo índice do carro, não pelo nome.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="developers" aria-labelledby="dev-title">
+      <div class="wrap split">
+        <div>
+          <h2 id="dev-title">Uma API para todos os jogos.</h2>
+          <p class="section-lead">Fazendo uma ferramenta de análise, um overlay ou um treinador? Leia sessões, voltas e setores do Kalmetra em vez de estudar os pacotes de cada jogo. O próximo jogo que o Kalmetra suportar chega na sua ferramenta sem leitor novo.</p>
+          <ul class="ticks">
+            <li>Uma API HTTP local, com descrição OpenAPI e versão no caminho.</li>
+            <li>Kits prontos em Python e TypeScript, sem dependências.</li>
+            <li>Um formato de gravação documentado e um histórico em SQLite que qualquer programa lê direto, com esquema versionado.</li>
+            <li>Cada pacote pode ser repassado, ao vivo, para a porta do seu programa.</li>
+          </ul>
+        </div>
+        <figure class="code">
+          <pre><code><span class="k">from</span> kalmetra_sdk <span class="k">import</span> KalmetraClient
+
+kalmetra = KalmetraClient()
+<span class="k">for</span> race <span class="k">in</span> kalmetra.all_sessions(category=<span class="s">"race"</span>):
+    print(race.game, race.track, race.started_at)</code></pre>
+          <figcaption>Lendo o histórico em Python. Para instalar os kits, veja <a href="https://github.com/norisilva/kalmetra/blob/main/docs/pt-BR/sdk.md">o guia do kit</a>.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="accessibility" aria-labelledby="a11y-title">
+      <div class="wrap split">
+        <div>
+          <h2 id="a11y-title">Para todo piloto. <span class="badge soon">Em construção</span></h2>
+          <p class="section-lead">Os jogos de corrida mostram muita coisa só em imagem ou só em som. O Kalmetra está ganhando um módulo de acessibilidade que transforma o que o jogo já publica em avisos que o piloto pode usar de outro jeito.</p>
+        </div>
+        <ul class="ticks">
+          <li>Bipes no ouvido esquerdo ou direito para carro ao lado.</li>
+          <li>Avisos de bandeira, safety car e limitador do box, cada um com som e com versão na tela.</li>
+          <li>Perfis de acessibilidade e lembrete de pausa.</li>
+          <li>Os mesmos avisos pela API e pelos kits, para qualquer ferramenta oferecer acessibilidade sem escrever esse código.</li>
+          <li>Só informa: o Kalmetra nunca aperta tecla nem age no jogo por ninguém.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="games" aria-labelledby="games-title">
+      <div class="wrap">
+        <h2 id="games-title">Jogos</h2>
+        <p class="section-lead">Cada jogo é um módulo separado atrás da mesma interface. Um jogo novo é um módulo novo; a API, os kits e o painel continuam os mesmos.</p>
+        <ul class="games">
+          <li>F1 25, formato de telemetria 2026 <span class="badge now">Suportado</span></li>
+          <li>Outros simuladores, como iRacing e Assetto Corsa <span class="badge soon">Planejado</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="open" aria-labelledby="open-title">
+      <div class="wrap">
+        <h2 id="open-title">Aberto, e continua assim.</h2>
+        <p class="section-lead">O Kalmetra é código aberto, com licença MIT. Use, entenda como funciona, mude, construa em cima. Contribuições sérias são bem-vindas: jogos novos, saídas novas, idiomas novos, correções.</p>
+        <ul class="principles">
+          <li><strong>Aberto</strong><span>Licença MIT, formatos documentados, testes que você roda.</span></li>
+          <li><strong>Leve</strong><span>A corrida vem primeiro. Medido, não prometido.</span></li>
+          <li><strong>Junto</strong><span>Trabalha ao lado de qualquer programa e nunca toma a porta do jogo.</span></li>
+          <li><strong>Seu</strong><span>Local primeiro. Só o que o jogo publica; nada vai para fora além da procura de versão que você pede.</span></li>
+          <li><strong>Para todos</strong><span>Acessibilidade pensada desde o começo, agora em construção.</span></li>
+        </ul>
+        <div class="actions" style="margin-top: 36px">
+          <a class="button" href="https://github.com/norisilva/kalmetra/blob/main/CONTRIBUTING.pt-BR.md">Como contribuir</a>
+          <a class="button" href="https://github.com/norisilva/kalmetra/blob/main/docs/pt-BR/api.md">Referência da API</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Kalmetra, de Nori Silva. Código aberto com licença MIT.</p>
+      <p>F1 é marca registrada da Formula One Licensing B.V. iRacing e Assetto Corsa são marcas dos seus donos. O Kalmetra é um projeto independente, sem ligação com eles e sem aval deles.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,61 @@
+# Contribuir com o Kalmetra
+
+[English](CONTRIBUTING.md) | **Português (Brasil)**
+
+O Kalmetra é aberto para qualquer pessoa usar, entender e estender. São bem-vindas contribuições que o mantenham leve, honesto e fácil de estender: um jogo novo, um jeito novo de guardar ou repassar os dados, um idioma novo, uma correção, uma medida.
+
+## Antes de começar
+
+- Para qualquer coisa maior que uma correção pequena, abra uma issue antes e diga o que quer mudar e por quê. Isso evita trabalho que talvez não encaixe.
+- O Kalmetra roda no PC do jogador durante a corrida. Mudança que tira tempo da corrida não entra, por mais útil que seja.
+- Só é lido o que o jogo publica para programas de fora. O Kalmetra nunca lê a memória do jogo e nunca age no jogo pelo jogador.
+
+## Preparar o ambiente
+
+```
+python -m venv .venv
+.venv/Scripts/python -m pip install -e .[dev]     # .venv/bin/python no Linux e no macOS
+.venv/Scripts/python -m pytest -q
+```
+
+O painel e o kit TypeScript precisam do Node 24:
+
+```
+cd dashboard && npm ci && npm test && npm run build
+cd sdk/typescript && npm ci && npm test
+```
+
+O `npm run build` do `dashboard` grava o painel montado em `kalmetra/adapters/inbound/http_api/dashboard/`, que fica no repositório para quem instala o Kalmetra não precisar de Node. Faça commit dele junto com qualquer mudança no painel.
+
+## Como o código está organizado
+
+O Kalmetra segue portas e adaptadores (arquitetura hexagonal). As dependências apontam para dentro:
+
+| Pasta | Guarda | Pode importar |
+|---|---|---|
+| `kalmetra/domain` | O modelo: sessões, voltas, configurações | Nada do Kalmetra |
+| `kalmetra/application` | Os casos de uso e as portas (interfaces) de que precisam | `domain` |
+| `kalmetra/adapters` | Rede, arquivos, SQLite, API HTTP, linha de comando | `application`, `domain` |
+| `kalmetra/games/<jogo>` | Tudo o que um jogo precisa: pacotes, classificação, configuração, textos | `application`, `domain` |
+| `kalmetra/i18n`, `kalmetra/locales` | O tradutor e os arquivos de idioma | Nada do Kalmetra |
+| `kalmetra/main.py` | O único lugar que conhece todas as peças e liga umas nas outras | Tudo |
+
+A pergunta para toda mudança: o próximo jogo, ou a próxima saída, entra como peça nova sem editar o que já existe? Um jogo novo é uma pasta nova em `kalmetra/games/`, atrás da interface do módulo de jogo, registrada em `kalmetra/main.py`. Nada fora do `main.py` importa de `kalmetra/games/`.
+
+O laço que recebe os pacotes só recebe, anota a hora e enfileira. Comprimir, gravar, classificar e indexar acontecem em outro lugar. Mudança nesse caminho vem com medida de antes e depois feita com `benchmarks/replay.py`: pacotes perdidos, memória e processador.
+
+## Regras do código
+
+- **Teste antes.** Escreva o teste que mostra a mudança, depois o código. Todo pull request mantém verdes o `pytest`, os testes do painel e os do kit.
+- **Inglês** em nomes, comentários, mensagens de log, mensagens de commit e nomes de arquivo.
+- **Nenhum texto para o usuário no código.** Todo texto que uma pessoa lê vem de um arquivo de idioma: `kalmetra/locales/<idioma>.json`, ou `kalmetra/games/<jogo>/locales/` para os textos de um jogo. Ponha cada chave nova em `en` e em `pt-BR`.
+- **Nomes que dizem o que a coisa faz.** Comentário só quando o código não consegue dizer o porquê, em uma linha.
+- **Nenhuma dependência nova** sem conversar numa issue antes.
+- **Privacidade.** Outros pilotos humanos aparecem pelo índice do carro, nunca pelo nome. Nada é mandado para fora do computador. Nunca faça commit de gravação, banco ou dado pessoal.
+- **A API e os formatos de arquivo cumprem o que prometem.** A `v1` só ganha campos e rotas; o `tests/sdk/test_api_description.py` garante isso. Quando a API mudar, atualize o `sdk/openapi.json` e os dois kits no mesmo pull request.
+
+## Pull requests
+
+- Um assunto por pull request, com a descrição do que mudou, por quê e como você conferiu.
+- Mensagens de commit no imperativo, em inglês, dizendo o que a mudança faz.
+- Ao contribuir, você concorda que a sua contribuição fica sob a licença MIT do projeto.

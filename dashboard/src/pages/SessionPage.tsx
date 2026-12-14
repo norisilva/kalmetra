@@ -14,8 +14,9 @@ import { bestLapsByCar, bestSectors, lapChart, lapCounts, orderCars, speedChart 
 import { cn } from '@/lib/utils'
 import { useApi } from '@/lib/useApi'
 
-const PLAYER_COLOR = '#ef4444'
-const COMPARED_COLOR = '#38bdf8'
+// Brand teal and amber, readable (3:1 or more) on both the light and the dark background.
+const PLAYER_COLOR = '#0d9488'
+const COMPARED_COLOR = '#d97706'
 const seconds = (value: number) => lapTime(Math.round(value * 1000))
 
 export function SessionPage({ id }: { id: string }) {

@@ -1,0 +1,118 @@
+# Manual do Kalmetra
+
+[English](../en/manual.md) | **Português (Brasil)**
+
+Um guia curto para gravar suas sessões com o Kalmetra, usar junto com outros programas e levar seus dados para onde quiser.
+
+## 1. Começar
+
+1. Baixe o [`Kalmetra.exe`](https://github.com/norisilva/kalmetra/releases/latest/download/Kalmetra.exe). É um arquivo portátil só: ponha em qualquer pasta; não há nada para instalar e não precisa de administrador.
+2. Abra. Enquanto o programa não tiver assinatura digital, o Windows pode avisar de editor desconhecido: escolha **Mais informações** e depois **Executar assim mesmo**.
+3. Uma janela mostra o que o Kalmetra está fazendo, e o painel abre no navegador.
+4. Configure o jogo (próxima seção) e corra. Cada sessão é salva sozinha quando termina.
+5. Para parar, feche a janela. Uma sessão ainda aberta é salva antes.
+
+Gravações, histórico e configurações ficam em `%LOCALAPPDATA%\Kalmetra`, não ao lado do programa; trocar ou apagar o `Kalmetra.exe` não apaga nada disso.
+
+## 2. Configurar o jogo
+
+O jogo precisa mandar a telemetria para o Kalmetra. Escolha um jeito.
+
+**Deixe o Kalmetra fazer.** No painel, abra **Configurações** (a engrenagem no alto), marque **Configurar o F1 25 para mim** e salve. Daí em diante, cada vez que o Kalmetra abre com o jogo fechado, ele ajusta a telemetria do jogo. Da primeira vez, ele guarda uma cópia do arquivo de configurações do jogo, com o final `.kalmetra-backup`. Ele também desliga a transmissão para a rede e manda só para este computador, então um celular ou outro aparelho que lia a telemetria pela rede deixa de receber. Se o jogo estiver aberto, o Kalmetra só avisa para fechar o jogo e abrir o Kalmetra de novo.
+
+**Faça no jogo.** No F1 25, abra **Configurações**, **Configurações de telemetria**, e ajuste (entre parênteses, o nome no jogo em inglês):
+
+| Opção | Valor |
+|---|---|
+| Telemetria UDP (UDP Telemetry) | Ligada |
+| Modo de transmissão UDP (UDP Broadcast Mode) | Desligado |
+| Endereço IP UDP (UDP IP Address) | `127.0.0.1` |
+| Porta UDP (UDP Port) | `20777`, ou a porta que aparece nas configurações do Kalmetra |
+| Taxa de envio UDP (UDP Send Rate) | 60 |
+| Formato UDP (UDP Format) | 2026 |
+
+## 3. Usar junto com outro programa de telemetria
+
+O Kalmetra não toma a porta do jogo dos programas que você já usa. Ele fica na frente deles e repassa cada pacote, assim que chega.
+
+1. No painel, abra **Configurações** e escolha **Junto com outro programa**.
+2. O Kalmetra sugere a porta `20778` para ele e deixa o outro programa na `20777`, a que ele já usa. Mude se as suas forem outras e salve.
+3. Aponte o jogo para a porta do Kalmetra (ou deixe o Kalmetra fazer isso, como acima).
+4. Feche o Kalmetra e abra de novo. A janela diz que está repassando os pacotes.
+
+O outro programa não muda nada. Mas, com o Kalmetra fechado, ele não recebe nada: abra o Kalmetra, ou aponte o jogo de volta para o outro programa. Se algum pacote não chegou ao outro programa, por exemplo porque ele estava fechado, o Kalmetra diz quantos ao parar.
+
+## 4. O painel
+
+O painel fica em `http://127.0.0.1:8720` e só responde neste computador. Ele mostra:
+
+- todas as sessões, das mais novas para as mais antigas, com o seu resultado, filtradas por tipo de sessão e por online ou offline;
+- o resultado de cada sessão, tempos de volta e de setor, e gráficos de tempo de volta e de velocidade máxima, comparando o seu carro com qualquer outro;
+- botões para trocar o idioma, alternar entre claro e escuro, abrir as configurações e procurar versão nova.
+
+Os outros pilotos humanos aparecem pelo índice do carro, não pelo nome. O seu nome e, offline, os dos pilotos da IA aparecem.
+
+## 5. Levar seus dados para outro lugar
+
+A telemetria é sua, em formatos abertos e documentados. Use o que servir:
+
+| O quê | Onde | Para |
+|---|---|---|
+| A gravação completa de cada sessão | Arquivos `.f1pcap` em `%LOCALAPPDATA%\Kalmetra\recordings` ([formato](recording-format.md)) | Programas que tocam ou analisam os pacotes brutos |
+| O histórico: sessões, carros, voltas, setores, velocidade máxima | `kalmetra.db`, um arquivo SQLite na mesma pasta ([esquema](database.md)) | Planilhas, notebooks, qualquer ferramenta de SQLite |
+| O mesmo histórico por HTTP | `http://127.0.0.1:8720/v1` ([API](api.md)) | Seus programas, em qualquer linguagem |
+| Clientes prontos | `kalmetra-sdk` para Python e TypeScript ([kit](sdk.md)) | Seus programas, sem ler formato nenhum |
+| Os pacotes ao vivo | **Junto com outro programa** nas Configurações | Qualquer programa que lê a telemetria do jogo |
+
+Para fazer cópia de segurança ou mudar de computador, copie a pasta `%LOCALAPPDATA%\Kalmetra`.
+
+## 6. Jogo em outro aparelho
+
+Quando o jogo roda num console ou em outro PC, o Kalmetra precisa escutar a rede em vez de só este computador. Abra um terminal na pasta do `Kalmetra.exe` e rode:
+
+```
+Kalmetra.exe record --bind 0.0.0.0
+```
+
+No jogo, ponha no endereço IP UDP o endereço de rede deste computador. O Windows pode perguntar se o Kalmetra pode usar a rede: permita nas redes privadas. Para ver o painel ao mesmo tempo, rode `Kalmetra.exe api` num segundo terminal.
+
+## 7. Quando algo dá errado
+
+| O que aparece | O que fazer |
+|---|---|
+| Nada é gravado | Confira o jogo como na seção 2: telemetria ligada, formato 2026, a mesma porta do Kalmetra. |
+| "Não deu para escutar a porta" | Outro programa já usa essa porta. Feche-o, ou use **Junto com outro programa** (seção 3). |
+| "As configurações do jogo não foram achadas" | Abra o jogo uma vez para ele criar as configurações, ou configure o jogo à mão. |
+| "O jogo está aberto" | Feche o jogo e abra o Kalmetra de novo, antes do jogo. |
+| O navegador não abriu | Vá você mesmo a `http://127.0.0.1:8720`. |
+| Pacotes que "não chegaram" ao outro programa | O outro programa estava fechado ou usa outra porta. |
+
+Se uma gravação parou no meio, por exemplo por uma queda do programa ou falta de luz, a próxima abertura recupera o que já tinha sido gravado, em segundo plano.
+
+## 8. Atualizar e remover
+
+- **Atualizar:** no painel, **Procurar versão nova**. Ele só procura quando você pede e nunca instala nada. Para atualizar, feche o Kalmetra, baixe o novo `Kalmetra.exe` e use no lugar do antigo. Mais em [versões e atualização](updates.md).
+- **Remover:** apague o `Kalmetra.exe`. Para apagar também seus dados, apague `%LOCALAPPDATA%\Kalmetra`. Se você deixou o Kalmetra configurar o jogo, as configurações originais do jogo estão no arquivo `.kalmetra-backup` ao lado delas.
+
+## 9. Linha de comando
+
+O `Kalmetra.exe` e, com Python, o `kalmetra` aceitam os mesmos comandos. Sem comando, eles gravam e abrem o painel, com as configurações do painel.
+
+| Comando | O que faz |
+|---|---|
+| `record` | Só grava. Usa só as opções abaixo, não as configurações do painel |
+| `api` | Só serve o painel e a API |
+| `index` | Põe no histórico as gravações que faltam |
+| `recover` | Recupera gravações que pararam no meio |
+| `update` | Procura versão nova |
+
+| Opção do `record` | Padrão |
+|---|---|
+| `--port` | `20777` |
+| `--bind` | `127.0.0.1`; `0.0.0.0` quando o jogo roda em outro aparelho |
+| `--forward-port` | nenhuma; repassa cada pacote para outro programa nesta porta deste computador |
+| `--data-dir` | `%LOCALAPPDATA%\Kalmetra\recordings` no Windows, `~/.local/share/kalmetra/recordings` nos outros |
+| `--game` | `f1_25` |
+| `--lang` | o idioma do sistema; `en` ou `pt-BR`, também por `KALMETRA_LANG` |
+
+`--help` depois de qualquer comando mostra tudo o que ele aceita.

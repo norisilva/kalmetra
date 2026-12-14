@@ -1,0 +1,118 @@
+# Kalmetra manual
+
+**English** | [Português (Brasil)](../pt-BR/manual.md)
+
+A short guide to recording your sessions with Kalmetra, using it next to other programs and getting your data out.
+
+## 1. Start
+
+1. Download [`Kalmetra.exe`](https://github.com/norisilva/kalmetra/releases/latest/download/Kalmetra.exe). It is one portable file: put it in any folder; there is nothing to install and no administrator rights are needed.
+2. Open it. Until the program is digitally signed, Windows may warn about an unknown publisher: choose **More info**, then **Run anyway**.
+3. A window shows what Kalmetra is doing, and the dashboard opens in your browser.
+4. Set up the game (next section) and drive. Each session is saved on its own when it ends.
+5. To stop, close the window. A session still open is saved first.
+
+Your recordings, history and settings stay in `%LOCALAPPDATA%\Kalmetra`, not next to the program, so replacing or deleting `Kalmetra.exe` keeps them.
+
+## 2. Set up the game
+
+The game has to send its telemetry to Kalmetra. Choose one way.
+
+**Let Kalmetra do it.** In the dashboard, open **Settings** (the gear at the top) and tick **Set up F1 25 for me**, then save. From then on, each time Kalmetra opens with the game closed, it sets the game's telemetry for you. It keeps a copy of the game's settings file the first time, ending in `.kalmetra-backup`. It also turns off the game's broadcast and sends only to this computer, so a phone or another device that read the telemetry over the network stops getting it. If the game is open, Kalmetra only tells you to close it and open Kalmetra again.
+
+**Do it in the game.** In F1 25, open **Settings**, **Telemetry Settings**, and set:
+
+| Setting | Value |
+|---|---|
+| UDP Telemetry | On |
+| UDP Broadcast Mode | Off |
+| UDP IP Address | `127.0.0.1` |
+| UDP Port | `20777`, or the port shown in Kalmetra's settings |
+| UDP Send Rate | 60 |
+| UDP Format | 2026 |
+
+## 3. Use it with another telemetry program
+
+Kalmetra does not take the game's port away from the programs you already use. It sits in front of them and passes every packet on, as soon as it arrives.
+
+1. In the dashboard, open **Settings** and choose **With another program**.
+2. Kalmetra suggests its own port `20778` and leaves the other program on `20777`, the port it already uses. Change them if yours are different, then save.
+3. Point the game at Kalmetra's port (or let Kalmetra do it, as above).
+4. Close Kalmetra and open it again. The window says it is passing packets on.
+
+The other program changes nothing. While Kalmetra is closed, though, it gets nothing: open Kalmetra, or point the game back at the other program. If packets could not be passed on, for example because the other program was closed, Kalmetra says how many when it stops.
+
+## 4. The dashboard
+
+The dashboard lives at `http://127.0.0.1:8720` and only answers on this computer. It shows:
+
+- every session, newest first, with your result, filtered by kind of session and by online or offline;
+- each session's results, lap and sector times, and charts of lap times and top speed, comparing your car with any other;
+- buttons to change the language, switch between light and dark, open the settings and check for a new version.
+
+Other human drivers show up by car index, not by name. Your name and, offline, the AI drivers' names are shown.
+
+## 5. Get your data out
+
+Your telemetry is yours, in open and documented formats. Use whichever fits:
+
+| What | Where | For |
+|---|---|---|
+| The full recording of each session | `.f1pcap` files in `%LOCALAPPDATA%\Kalmetra\recordings` ([format](recording-format.md)) | Programs that replay or analyse raw packets |
+| The history: sessions, cars, laps, sectors, top speed | `kalmetra.db`, a SQLite file in the same folder ([schema](database.md)) | Spreadsheets, notebooks, any SQLite tool |
+| The same history over HTTP | `http://127.0.0.1:8720/v1` ([API](api.md)) | Your own programs, in any language |
+| Ready-made clients | `kalmetra-sdk` for Python and TypeScript ([SDK](sdk.md)) | Your own programs, with no parsing |
+| The live packets | **With another program** in Settings | Any program that reads the game's telemetry |
+
+To back up or move to another computer, copy the `%LOCALAPPDATA%\Kalmetra` folder.
+
+## 6. Game on another device
+
+When the game runs on a console or another PC, Kalmetra has to listen on the network instead of only on this computer. Open a terminal in the folder of `Kalmetra.exe` and run:
+
+```
+Kalmetra.exe record --bind 0.0.0.0
+```
+
+In the game, set the UDP IP Address to this computer's network address. Windows may ask whether Kalmetra can use the network: allow it on private networks. To see the dashboard at the same time, run `Kalmetra.exe api` in a second terminal.
+
+## 7. When something goes wrong
+
+| What you see | What to do |
+|---|---|
+| Nothing is recorded | Check the game settings of section 2: telemetry on, format 2026, the same port as Kalmetra. |
+| "Could not listen on port" | Another program already uses that port. Close it, or use **With another program** (section 3). |
+| "The game's settings were not found" | Open the game once so it creates its settings, or set the game by hand. |
+| "The game is open" | Close the game, then open Kalmetra again before the game. |
+| The browser did not open | Go to `http://127.0.0.1:8720` yourself. |
+| Packets "could not be passed on" | The other program was closed or uses another port. |
+
+If a recording stopped in the middle, for example after a crash or a power cut, the next start recovers what was already written, in the background.
+
+## 8. Update and remove
+
+- **Update:** in the dashboard, **Check for a new version**. It only looks when you ask and never installs anything. To update, close Kalmetra, download the new `Kalmetra.exe` and use it in place of the old one. More in [versions and updates](updates.md).
+- **Remove:** delete `Kalmetra.exe`. To remove your data as well, delete `%LOCALAPPDATA%\Kalmetra`. If you let Kalmetra set up the game, the game's original settings are in the `.kalmetra-backup` file next to them.
+
+## 9. Command line
+
+`Kalmetra.exe` and, with Python, `kalmetra` take the same commands. Without a command, they record and open the dashboard, using the settings of the dashboard.
+
+| Command | What it does |
+|---|---|
+| `record` | Only records. It uses only its options below, not the settings of the dashboard |
+| `api` | Only serves the dashboard and the API |
+| `index` | Adds missing recordings to the history |
+| `recover` | Recovers recordings that stopped in the middle |
+| `update` | Checks for a new version |
+
+| Option of `record` | Default |
+|---|---|
+| `--port` | `20777` |
+| `--bind` | `127.0.0.1`; `0.0.0.0` when the game runs on another device |
+| `--forward-port` | none; passes every packet on to another program on this port of this computer |
+| `--data-dir` | `%LOCALAPPDATA%\Kalmetra\recordings` on Windows, `~/.local/share/kalmetra/recordings` elsewhere |
+| `--game` | `f1_25` |
+| `--lang` | the system language; `en` or `pt-BR`, also through `KALMETRA_LANG` |
+
+`--help` after any command lists everything it takes.

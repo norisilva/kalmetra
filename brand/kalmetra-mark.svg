@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Kalmetra</title>
+  <rect width="64" height="64" rx="14" fill="#0B1020"/>
+  <rect x="14" y="11" width="9" height="42" rx="4.5" fill="#F4F6FB"/>
+  <circle cx="31" cy="23.6" r="3.9" fill="#FFB547"/>
+  <circle cx="40" cy="19.4" r="3.9" fill="#FFB547"/>
+  <circle cx="48.6" cy="11.2" r="3.9" fill="#FFB547"/>
+  <path d="M26 33C33.5 33 41 38.5 47.5 50.5" fill="none" stroke="#22D3B6" stroke-width="8.5" stroke-linecap="round"/>
+</svg>

@@ -1,61 +1,69 @@
-# Kalmetra
+<p align="center"><img src="brand/kalmetra-mark.svg" width="96" alt=""></p>
 
-**English** | [Português (Brasil)](README.pt-BR.md)
+<h1 align="center">Kalmetra</h1>
 
-Telemetry recorder for **F1 25** with the 2026 Season Pack, by Nori Silva.
+<p align="center"><strong>Clean telemetry, for every program and every driver.</strong></p>
 
-Kalmetra listens to the telemetry the game sends over the network, writes every session to disk without weighing on the race, saves on its own when the session ends and organizes your history for later.
+<p align="center"><strong>English</strong> | <a href="README.pt-BR.md">Português (Brasil)</a></p>
 
-## Usage
+Kalmetra is the open telemetry layer for sim racing, by Nori Silva. It records every session you drive, keeps it in open, documented formats and hands it to any program, right next to the tools you already use. It weighs almost nothing on the race, and nothing leaves your computer.
 
-On Windows, download [`Kalmetra.exe`](https://github.com/norisilva/kalmetra/releases/latest/download/Kalmetra.exe) and open it. There is nothing to install: it is one portable file, with Python inside, that runs from any folder without administrator rights. A window shows what the recorder is doing and the history dashboard opens in the browser; close the window to stop, and the open session is saved. Until the program is digitally signed, Windows may warn about an unknown publisher: choose **More info** and **Run anyway**. Recordings and history stay in `%LOCALAPPDATA%\Kalmetra`, so deleting or replacing `Kalmetra.exe` keeps them. The licenses of everything inside it are in `Kalmetra-notices.txt`, on the same releases page.
+Today it supports **F1 25** with the 2026 telemetry format. More games are on the way.
 
-With Python 3.12 or newer, on any system:
+The name comes from the Kalman filter, which turns noisy measurements into one clean estimate. Kalmetra does the same with each game's telemetry: every game's format goes in, one clean model comes out.
 
+## Get started
+
+1. Download [`Kalmetra.exe`](https://github.com/norisilva/kalmetra/releases/latest/download/Kalmetra.exe) and open it. It is one portable file, with nothing to install and no administrator rights needed. Until it is digitally signed, Windows may warn about an unknown publisher: choose **More info** and **Run anyway**.
+2. In the game, turn on UDP telemetry, format 2026, IP `127.0.0.1`, port 20777, or tick **Set up F1 25 for me** in the dashboard's settings.
+3. Drive. Each session is saved on its own, and the history dashboard opens in your browser. Close the window to stop.
+
+The [manual](docs/en/manual.md) covers the rest: using Kalmetra next to another telemetry program, a game on a console or another PC, getting your data out, and what to do when something goes wrong.
+
+With Python 3.12 or newer, on any system: `pip install .`, then `kalmetra`.
+
+## What you get
+
+- **Every session, saved.** Each session goes to its own `.f1pcap` file as you drive, closed on the final results, when a new session starts or after two minutes without data. It is classified while it records: type, track, car and online or offline, decided by most of the session's packets. If the recorder stops unexpectedly, the next start recovers what was already written.
+- **A history dashboard** at `http://127.0.0.1:8720`: every session with your result, the results of each race, lap and sector times, and charts of lap times and top speed against any other car.
+- **Works alongside.** Already using another telemetry program? Kalmetra takes the game's packets and passes every one on to that program's port. Nothing changes on its side.
+- **Light on the race.** 1.6% of one processor core with zero packets lost, measured on a 6-minute time trial replayed at game speed. Everything heavy runs afterwards, at idle priority.
+- **Your data, open.** Recordings in a [documented format](docs/en/recording-format.md), the history in a [SQLite database](docs/en/database.md) with a versioned schema, a local [HTTP API](docs/en/api.md), and [kits for Python and TypeScript](docs/en/sdk.md).
+
+## For developers
+
+Read sessions, laps and sectors from Kalmetra instead of learning each game's packets. The next game Kalmetra supports reaches your tool through the same API.
+
+```python
+from kalmetra_sdk import KalmetraClient
+
+kalmetra = KalmetraClient()
+for race in kalmetra.all_sessions(category="race"):
+    print(race.game, race.track, race.started_at)
 ```
-pip install .
-kalmetra
-```
 
-`kalmetra` on its own does what opening `Kalmetra.exe` does: it records and opens the dashboard. `kalmetra record` only records, with only the options below: it does not read the settings.
-
-In the game, turn on UDP telemetry, format 2026, port 20777, or let Kalmetra do it (below). Kalmetra writes each session to its own `.f1pcap` file as it happens and closes it when the session ends: on the final results, when a new session starts, or after two minutes without data. Each session is classified while it is recorded: type, track, car (F1 26 or generic) and online or offline, decided by most of the session's packets, never by the first one. The file name and the saved message say what it was, as in `..._race_jeddah_....f1pcap`. If the recorder stops unexpectedly, the next start recovers what was already written, in a separate low-priority process that gives way to the game.
-
-| Option | Default |
-|---|---|
-| `--port` | `20777` |
-| `--bind` | `127.0.0.1`; use `0.0.0.0` when the game runs on another device, such as a console |
-| `--game` | `f1_25` |
-| `--forward-port` | none; passes every packet on to another program on this port of this computer |
-| `--data-dir` | `%LOCALAPPDATA%\Kalmetra\recordings` on Windows, `~/.local/share/kalmetra/recordings` elsewhere |
-| `--lang` | system language; `en` or `pt-BR`, also through `KALMETRA_LANG` |
-
-After each session, a separate idle-priority process adds it to the history: `kalmetra.db`, a SQLite file in the recordings folder with sessions, cars, laps, sector times and top speed per lap. Only your name and, offline, the AI drivers' names are stored; other people appear by car index. `kalmetra index` adds missing recordings by hand.
-
-`kalmetra api` opens the history dashboard at `http://127.0.0.1:8720`: every session with your result, the results of each race, lap and sector times, and charts of lap times and top speed, comparing your car with any other. The same address serves the API to other programs on this computer. It runs at idle priority and loads nothing from the internet. Programs in Python or TypeScript can read it through the Kalmetra SDK.
-
-`kalmetra update`, or the dashboard's **Check for a new version** button, asks the GitHub releases page for a newer version, only when you ask, and shows how to update. It never installs anything by itself.
-
-The file format is described in [docs/en/recording-format.md](docs/en/recording-format.md), the history database in [docs/en/database.md](docs/en/database.md), the API in [docs/en/api.md](docs/en/api.md), the SDK in [docs/en/sdk.md](docs/en/sdk.md), and versions and updates in [docs/en/updates.md](docs/en/updates.md).
-
-### Settings
-
-The gear button at the top of the dashboard opens Kalmetra's settings. They apply the next time `Kalmetra.exe` or `kalmetra` opens, and they are kept in `%LOCALAPPDATA%\Kalmetra\settings.json`.
-
-- **Only Kalmetra**: the game sends to Kalmetra's port, `20777` unless you change it.
-- **With another program**: when another program already reads the telemetry, it keeps its port and changes nothing. The game sends to Kalmetra, on another port such as `20778`, and Kalmetra passes every packet on to the other program's port as soon as it arrives. While Kalmetra is closed, the other program gets nothing: point the game back at it, or open Kalmetra.
-- **Set up F1 25 for me**: each time Kalmetra opens with the game closed, it turns on the game's telemetry on this computer, on Kalmetra's port, format 2026, 60 per second. It changes only the telemetry line of `Documents\My Games\F1 25\hardwaresettings\hardware_settings_config.xml`, and keeps the game's file as it was in `hardware_settings_config.xml.kalmetra-backup` the first time. It also turns off the game's broadcast and sends only to this computer, so a phone or another device that read the telemetry over the network stops getting it. If the game is open, Kalmetra only warns. Off by default; with it off, the dashboard shows the game settings to set by hand.
+The API, the kits and the file formats are versioned: `v1` only gains fields and routes. See the [API](docs/en/api.md), the [SDK](docs/en/sdk.md) and [versions and updates](docs/en/updates.md).
 
 ## Coming up
 
-- Room for other sim racing games.
-- Interface and manual in English and Brazilian Portuguese, with more languages through language files.
+- **Accessibility, in development.** An accessibility module that turns what the game already publishes into cues a driver can use another way: beeps in the left or right ear for a car alongside, warnings for flags, safety car and pit limiter with a sound and an on-screen version each, accessibility profiles and a break reminder. The same cues will come through the API and the kits, so any tool can offer them without writing its own accessibility code. Information only: Kalmetra never acts in the game for anyone.
+- **More games.** Other sims, such as iRacing and Assetto Corsa, each as a separate module behind the same interface.
+- **More languages**, through language files.
 
 ## Principles
 
-- **The race comes first.** Receiving a packet never waits for disk, compression or the database.
-- **Your data stays with you.** Everything stays on your computer; only an update check you ask for reaches GitHub, and it carries none of your sessions or settings, only what any request shows: your network address and the Kalmetra version. The dashboard and the API only answer on this machine. Other human drivers show up by car number, not by name.
+- **Open.** MIT license, documented formats, tests you can run.
+- **Light.** The race comes first: receiving a packet never waits for disk, compression or the database.
+- **Alongside.** Kalmetra works next to any program and never takes the game's port away from it.
+- **Yours.** Everything stays on your computer. Only an update check you ask for reaches GitHub, carrying none of your sessions or settings. The dashboard and the API only answer on this machine. Other human drivers show up by car index, not by name.
+- **For everyone.** Accessibility planned from the start, now in development.
+
+## Contributing
+
+Kalmetra is open source and stays that way. Use it, read how it works, change it, build on it. Serious contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
 MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+F1 is a trademark of Formula One Licensing B.V. iRacing and Assetto Corsa are trademarks of their owners. Kalmetra is an independent project, not affiliated with or endorsed by them.

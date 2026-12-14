@@ -1,0 +1,61 @@
+# Contributing to Kalmetra
+
+**English** | [Português (Brasil)](CONTRIBUTING.pt-BR.md)
+
+Kalmetra is open so that anyone can use it, understand it and extend it. Contributions that keep it light, honest and easy to extend are welcome: a new game, a new way to store or pass on data, a new language, a fix, a measurement.
+
+## Before you start
+
+- For anything bigger than a small fix, open an issue first and say what you want to change and why. It saves you work that might not fit.
+- Kalmetra runs on the player's PC during a race. A change that costs the race time does not go in, however useful.
+- Only what the game publishes for outside programs is read. Kalmetra never reads game memory and never acts in the game for the player.
+
+## Set up
+
+```
+python -m venv .venv
+.venv/Scripts/python -m pip install -e .[dev]     # .venv/bin/python on Linux and macOS
+.venv/Scripts/python -m pytest -q
+```
+
+The dashboard and the TypeScript kit need Node 24:
+
+```
+cd dashboard && npm ci && npm test && npm run build
+cd sdk/typescript && npm ci && npm test
+```
+
+`npm run build` in `dashboard` writes the built dashboard into `kalmetra/adapters/inbound/http_api/dashboard/`, which is kept in the repository so that people who install Kalmetra need no Node. Commit it with any dashboard change.
+
+## How the code is laid out
+
+Kalmetra follows ports and adapters (hexagonal architecture). Dependencies point inward:
+
+| Folder | Holds | May import |
+|---|---|---|
+| `kalmetra/domain` | The model: sessions, laps, settings | Nothing of Kalmetra |
+| `kalmetra/application` | The use cases and the ports (interfaces) they need | `domain` |
+| `kalmetra/adapters` | Network, files, SQLite, HTTP API, command line | `application`, `domain` |
+| `kalmetra/games/<game>` | Everything one game needs: packets, classification, setup, texts | `application`, `domain` |
+| `kalmetra/i18n`, `kalmetra/locales` | The translator and the language files | Nothing of Kalmetra |
+| `kalmetra/main.py` | The only place that knows every piece and wires them together | Everything |
+
+The question for every change: does the next game, or the next output, come in as a new piece without editing what exists? A new game is a new folder under `kalmetra/games/` behind the game module interface, registered in `kalmetra/main.py`. Nothing outside `main.py` imports from `kalmetra/games/`.
+
+The loop that receives packets only receives, timestamps and queues. Compression, writing, classification and indexing happen elsewhere. A change to that path comes with a before-and-after measurement from `benchmarks/replay.py`: packets lost, memory and processor.
+
+## Rules for the code
+
+- **Tests first.** Write the test that shows the change, then the code. Every pull request keeps `pytest`, the dashboard tests and the kit tests green.
+- **English** for names, comments, log messages, commit messages and file names.
+- **No user-facing text in code.** Every text a person reads comes from a language file: `kalmetra/locales/<lang>.json`, or `kalmetra/games/<game>/locales/` for a game's own texts. Add each new key to `en` and `pt-BR`.
+- **Names that say what things do.** A comment only when the code cannot say why, in one line.
+- **No new dependency** without discussing it in an issue first.
+- **Privacy.** Other human drivers are shown by car index, never by name. Nothing is sent outside the computer. Never commit recordings, databases or personal data.
+- **The API and the file formats keep their promises.** `v1` only gains fields and routes; `tests/sdk/test_api_description.py` guards it. When the API changes, update `sdk/openapi.json` and both kits in the same pull request.
+
+## Pull requests
+
+- One subject per pull request, with a description of what changed and why, and how you checked it.
+- Commit messages in the imperative, in English, saying what the change does.
+- By contributing, you agree that your contribution is licensed under the MIT license of the project.

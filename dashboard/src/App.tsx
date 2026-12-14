@@ -77,7 +77,7 @@ function Shell({ languages, onLanguage, children }: { languages: string[]; onLan
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <a href="#/" className="flex items-baseline gap-3">
             <span className="flex items-center gap-2 text-xl font-bold tracking-tight">
-              <span aria-hidden="true" className="size-2.5 rounded-full bg-primary" />
+              <img src="/favicon.svg" alt="" className="size-7" />
               {t('dashboard.title')}
             </span>
             <span className="hidden text-sm text-muted-foreground sm:inline">{t('dashboard.subtitle')}</span>
