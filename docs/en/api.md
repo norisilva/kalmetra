@@ -19,7 +19,7 @@ The description of every route and field, in OpenAPI 3, is at `http://127.0.0.1:
 
 ## Rules
 
-- Only `GET`, except `PUT /v1/settings`. Anything else answers `405`. The history is never changed.
+- Only `GET`, except `PUT /v1/settings` and `POST /v1/recordings/folder/open`. Anything else answers `405`. The history is never changed.
 - Only the host names `127.0.0.1` and `localhost`. A request for another name answers `403`: this stops a web page from reading the history through your browser.
 - The API is versioned in the path. `v1` only gains fields and routes; a change that breaks a client becomes `v2`.
 - Times are UTC in ISO 8601 with milliseconds. Durations are in milliseconds.
@@ -138,6 +138,20 @@ The game Kalmetra records, as the settings screen needs it: `id`, the game's usu
 
 Saves the three fields of `GET /v1/settings`, all of them, and answers with what was saved. This is the only change the API makes. The request must carry the header `X-Kalmetra-Request: change-settings`, or it answers `403` and saves nothing: a web page cannot send that header to this address, so no other site can change Kalmetra's settings. Ports go from 1 to 65535, and `forward_port` cannot be `telemetry_port`; otherwise it answers `422`.
 
+## Recordings folder
+
+### `GET /v1/recordings/folder`
+
+Where the recordings and the history are kept on this computer.
+
+```json
+{"path": "C:\\Users\\you\\AppData\\Local\\Kalmetra\\recordings"}
+```
+
+### `POST /v1/recordings/folder/open`
+
+Shows that folder in the file manager of the computer running Kalmetra, as the dashboard's **Recordings** button does, and answers with the same `path`. It creates the folder if it does not exist yet, and changes nothing else. The request must carry the header `X-Kalmetra-Request: open-folder`, or it answers `403` and opens nothing: a web page cannot send that header to this address. When the folder cannot be shown, it answers `500` with `folder-not-opened`.
+
 ## Errors
 
 Every error has the same shape, with a fixed `code` for programs and a `message` in the language of `--lang`:
@@ -148,10 +162,10 @@ Every error has the same shape, with a fixed `code` for programs and a `message`
 
 | Status | `code` |
 |---|---|
-| 403 | `invalid-host`, `update-check-not-asked`, `settings-change-not-asked` |
+| 403 | `invalid-host`, `update-check-not-asked`, `settings-change-not-asked`, `folder-open-not-asked` |
 | 404 | `session-not-found`, `language-not-found`, `not-found` |
 | 405 | `method-not-allowed` |
 | 422 | `invalid-request`; the message names the parameters to check. `settings-invalid-port`, `settings-same-port` for refused settings |
-| 500 | `internal-error`; the details are in the window running `kalmetra api` |
+| 500 | `internal-error`; the details are in the window running `kalmetra api`. `folder-not-opened`: the file manager could not show the folder |
 | 503 | `update-source-unavailable`: the releases page could not be reached |
 | other | `http-error` |

@@ -48,6 +48,8 @@ O painel fica em `http://127.0.0.1:8720` e só responde neste computador. Ele mo
 
 - todas as sessões, das mais novas para as mais antigas, com o seu resultado, filtradas por tipo de sessão e por online ou offline;
 - o resultado de cada sessão, tempos de volta e de setor, e gráficos de tempo de volta e de velocidade máxima, comparando o seu carro com qualquer outro;
+- em cada sessão, **Exportar voltas (CSV)**, que salva cada volta e setor de cada carro num arquivo que planilhas e outros programas abrem;
+- **Gravações**, que abre a pasta com as suas gravações no Explorador de Arquivos;
 - botões para trocar o idioma, alternar entre claro e escuro, abrir as configurações e procurar versão nova.
 
 Os outros pilotos humanos aparecem pelo índice do carro, não pelo nome. O seu nome e, offline, os dos pilotos da IA aparecem.
@@ -62,9 +64,12 @@ A telemetria é sua, em formatos abertos e documentados. Use o que servir:
 | O histórico: sessões, carros, voltas, setores, velocidade máxima | `kalmetra.db`, um arquivo SQLite na mesma pasta ([esquema](database.md)) | Planilhas, notebooks, qualquer ferramenta de SQLite |
 | O mesmo histórico por HTTP | `http://127.0.0.1:8720/v1` ([API](api.md)) | Seus programas, em qualquer linguagem |
 | Clientes prontos | `kalmetra-sdk` para Python e TypeScript ([kit](sdk.md)) | Seus programas, sem ler formato nenhum |
+| As voltas e os setores de uma sessão | **Exportar voltas (CSV)** na página da sessão: uma linha por volta, tempos em milissegundos, separados por vírgula | Planilhas e ferramentas de análise. No Excel em português, abra por **Dados**, **De Texto/CSV** |
 | Os pacotes ao vivo | **Junto com outro programa** nas Configurações | Qualquer programa que lê a telemetria do jogo |
 
-Para fazer cópia de segurança ou mudar de computador, copie a pasta `%LOCALAPPDATA%\Kalmetra`.
+O CSV tem uma linha por volta, com estas colunas: `session_id`, `game`, `track`, `session_type`, `car_index`, `driver` (vazio para os outros pilotos humanos), `team_id`, `is_player`, `lap`, `lap_time_ms`, `sector1_ms`, `sector2_ms`, `sector3_ms`, `valid` e `top_speed_kmh`. `track`, `session_type` e `team_id` são os códigos do [histórico](database.md), não nomes; os tempos estão em milissegundos.
+
+O botão **Gravações** no alto do painel abre essa pasta. Para fazer cópia de segurança ou mudar de computador, copie a pasta `%LOCALAPPDATA%\Kalmetra`.
 
 ## 6. Jogo em outro aparelho
 

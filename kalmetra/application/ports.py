@@ -111,6 +111,13 @@ class HistoryReader(Protocol):
         """By car, then lap; None when the history has no such session."""
 
 
+class RecordingsFolder(Protocol):
+    path: Path
+
+    def open(self) -> None:
+        """Shows the folder in the file manager of this computer; raises OSError when it cannot."""
+
+
 class ReleaseSource(Protocol):
     def latest(self) -> Release | None:
         """None when nothing was released yet; raises ReleaseSourceUnavailable when it cannot be asked."""

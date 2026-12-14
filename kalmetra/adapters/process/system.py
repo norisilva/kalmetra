@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 from collections.abc import Callable
@@ -27,6 +28,23 @@ def documents_folder() -> Path:
         return Path(found.value)
     finally:
         ole32.CoTaskMemFree(found)
+
+
+def _show_in_file_manager(folder: Path) -> None:
+    if sys.platform == "win32":
+        os.startfile(folder)
+    else:
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(folder)])
+
+
+class DesktopFolder:
+    def __init__(self, path: Path, show: Callable[[Path], None] = _show_in_file_manager) -> None:
+        self.path = path
+        self._show = show
+
+    def open(self) -> None:
+        self.path.mkdir(parents=True, exist_ok=True)  # before the first recording it does not exist yet
+        self._show(self.path)
 
 
 def process_running(image_name: str, run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> bool:

@@ -5,7 +5,7 @@ from kalmetra.adapters.inbound.http_api.app import create_app
 from kalmetra.application.updates import UpdateChecker
 from kalmetra.domain.settings import Settings
 from kalmetra.i18n.translator import CORE_CATALOG, LocaleCatalogs, load_translator
-from tests.fakes import FakeReleases, FakeSettings, fake_game
+from tests.fakes import FakeFolder, FakeReleases, FakeSettings, fake_game
 from tests.unit.http_api.test_history_api import FakeHistory
 
 ASK = {"X-Kalmetra-Request": "change-settings"}
@@ -15,7 +15,7 @@ TOGETHER = {"telemetry_port": 20778, "forward_port": 20777, "configure_game": Tr
 def client_with(settings: FakeSettings, language: str = "en") -> TestClient:
     app = create_app(FakeHistory(), load_translator(language), version="1.0.0",
                      locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
-                     updates=UpdateChecker("1.0.0", FakeReleases(None), None), settings=settings, game=fake_game())
+                     updates=UpdateChecker("1.0.0", FakeReleases(None), None), settings=settings, game=fake_game(), folder=FakeFolder())
     return TestClient(app, base_url="http://127.0.0.1:8720", raise_server_exceptions=False)
 
 

@@ -6,7 +6,7 @@ from kalmetra.adapters.outbound.sqlite.history_reader import SqliteHistoryReader
 from kalmetra.adapters.outbound.sqlite.session_store import SqliteSessionStore
 from kalmetra.application.updates import UpdateChecker
 from kalmetra.i18n.translator import CORE_CATALOG, LocaleCatalogs, load_translator
-from tests.fakes import FakeReleases, FakeSettings, fake_game
+from tests.fakes import FakeFolder, FakeReleases, FakeSettings, fake_game
 from tests.history_data import key_of, session
 
 
@@ -17,7 +17,7 @@ def client(tmp_path) -> TestClient:
     app = create_app(SqliteHistoryReader(tmp_path / "kalmetra.db"), load_translator("en"), version="0.2.0",
                      locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
                      updates=UpdateChecker("0.2.0", FakeReleases(), "update"),
-                     settings=FakeSettings(), game=fake_game())
+                     settings=FakeSettings(), game=fake_game(), folder=FakeFolder())
     return TestClient(app, base_url="http://127.0.0.1:8720", raise_server_exceptions=False)
 
 

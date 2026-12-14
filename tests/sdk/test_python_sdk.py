@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from kalmetra_sdk import (
+    FolderPath,
     KalmetraApiError,
     KalmetraClient,
     KalmetraGame,
@@ -190,6 +191,13 @@ def test_the_settings_are_read_and_changed_through_the_kit(client):
     assert client.settings() == KalmetraSettings(telemetry_port=20777, forward_port=None, configure_game=False)
     assert client.change_settings(together) == together
     assert client.settings() == together
+
+
+def test_the_recordings_folder_is_told_and_opened_through_the_kit(client):
+    where = client.recordings_folder()
+
+    assert where == FolderPath(path=where.path) and where.path
+    assert client.open_recordings_folder() == where
 
 
 def test_the_recorded_game_is_read_through_the_kit(client):

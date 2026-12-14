@@ -52,4 +52,5 @@ EXE(
     name="Kalmetra",
     console=True,
     version=properties,
+    icon=str(root / "packaging" / "windows" / "kalmetra.ico"),  # the brand mark, drawn at 16 to 256 px
 )

@@ -9,11 +9,12 @@ from starlette.exceptions import HTTPException
 
 from kalmetra.adapters.inbound.http_api.errors import ERROR_RESPONSES, ApiProblem
 from kalmetra.adapters.inbound.http_api.locales import locales_router
+from kalmetra.adapters.inbound.http_api.recordings import recordings_router
 from kalmetra.adapters.inbound.http_api.schemas import API_VERSION, Info
 from kalmetra.adapters.inbound.http_api.sessions import sessions_router
 from kalmetra.adapters.inbound.http_api.settings import settings_router
 from kalmetra.adapters.inbound.http_api.updates import updates_router
-from kalmetra.application.ports import HistoryReader, SettingsStore
+from kalmetra.application.ports import HistoryReader, RecordingsFolder, SettingsStore
 from kalmetra.application.updates import UpdateChecker
 from kalmetra.domain.settings import GameProfile
 from kalmetra.i18n.translator import LocaleCatalogs, Translator
@@ -29,7 +30,7 @@ _CONTENT_POLICY = (
 
 def create_app(history: HistoryReader, translate: Translator, version: str, locales: LocaleCatalogs,
                dashboard_directory: Path | None, updates: UpdateChecker, settings: SettingsStore,
-               game: GameProfile) -> FastAPI:
+               game: GameProfile, folder: RecordingsFolder) -> FastAPI:
     # No /docs or /redoc: those pages load their scripts from the internet.
     app = FastAPI(title="Kalmetra", version=version, docs_url=None, redoc_url=None, responses=ERROR_RESPONSES,
                   redirect_slashes=False)
@@ -75,6 +76,7 @@ def create_app(history: HistoryReader, translate: Translator, version: str, loca
     app.include_router(locales_router(locales))
     app.include_router(updates_router(updates))
     app.include_router(settings_router(settings, game))
+    app.include_router(recordings_router(folder))
     if dashboard_directory is not None:
         # Windows reads file types from the registry, where an editor can leave .js as text/plain.
         mimetypes.add_type("text/javascript", ".js")

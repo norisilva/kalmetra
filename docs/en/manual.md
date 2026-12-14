@@ -48,6 +48,8 @@ The dashboard lives at `http://127.0.0.1:8720` and only answers on this computer
 
 - every session, newest first, with your result, filtered by kind of session and by online or offline;
 - each session's results, lap and sector times, and charts of lap times and top speed, comparing your car with any other;
+- in each session, **Export laps (CSV)**, which saves every lap and sector of every car to a file that spreadsheets and other programs open;
+- **Recordings**, which opens the folder with your recordings in Windows Explorer;
 - buttons to change the language, switch between light and dark, open the settings and check for a new version.
 
 Other human drivers show up by car index, not by name. Your name and, offline, the AI drivers' names are shown.
@@ -62,9 +64,12 @@ Your telemetry is yours, in open and documented formats. Use whichever fits:
 | The history: sessions, cars, laps, sectors, top speed | `kalmetra.db`, a SQLite file in the same folder ([schema](database.md)) | Spreadsheets, notebooks, any SQLite tool |
 | The same history over HTTP | `http://127.0.0.1:8720/v1` ([API](api.md)) | Your own programs, in any language |
 | Ready-made clients | `kalmetra-sdk` for Python and TypeScript ([SDK](sdk.md)) | Your own programs, with no parsing |
+| The laps and sectors of one session | **Export laps (CSV)** on the session's page: one row per lap, times in milliseconds, comma-separated | Spreadsheets and analysis tools. In Excel set to Portuguese, open it with **Data**, **From Text/CSV** |
 | The live packets | **With another program** in Settings | Any program that reads the game's telemetry |
 
-To back up or move to another computer, copy the `%LOCALAPPDATA%\Kalmetra` folder.
+The CSV has one row per lap with these columns: `session_id`, `game`, `track`, `session_type`, `car_index`, `driver` (empty for other human drivers), `team_id`, `is_player`, `lap`, `lap_time_ms`, `sector1_ms`, `sector2_ms`, `sector3_ms`, `valid` and `top_speed_kmh`. `track`, `session_type` and `team_id` are the codes of the [history](database.md), not names; times are in milliseconds.
+
+The **Recordings** button at the top of the dashboard opens that folder. To back up or move to another computer, copy the `%LOCALAPPDATA%\Kalmetra` folder.
 
 ## 6. Game on another device
 

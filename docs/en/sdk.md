@@ -63,6 +63,8 @@ Answers are the API's JSON, typed. Times are ISO 8601 text; `since` and `until` 
 | `check_update()` | `checkUpdate()` | `GET /v1/update`, with the header it needs |
 | `settings()` | `settings()` | `GET /v1/settings` |
 | `recorded_game()` | `recordedGame()` | `GET /v1/settings/game` |
+| `recordings_folder()` | `recordingsFolder()` | `GET /v1/recordings/folder` |
+| `open_recordings_folder()` | `openRecordingsFolder()` | `POST /v1/recordings/folder/open`, with the header it needs |
 | `change_settings(settings)` | `changeSettings(settings)` | `PUT /v1/settings`, with the header it needs; the only call that changes anything |
 
 The client takes the address and a timeout: `KalmetraClient("http://127.0.0.1:9000", timeout=5)` in Python, `new KalmetraClient({ baseUrl: 'http://127.0.0.1:9000', timeoutMs: 5000 })` in TypeScript, which also accepts its own `fetch`.

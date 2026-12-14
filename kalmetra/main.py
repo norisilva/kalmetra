@@ -220,7 +220,10 @@ def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, l
     # Imported here: FastAPI and pydantic would add their load time and memory to the recorder, which never serves.
     from kalmetra.adapters.inbound.http_api import server
     from kalmetra.adapters.inbound.http_api.app import create_app
+    from kalmetra.adapters.process.system import DesktopFolder
 
+    # The file manager would pass them on to a Kalmetra.exe opened from it, which would reuse this run's files.
+    PackagedEnvironment.take_from(os.environ)
     try:
         listener = server.local_listener(options.port)
     except OSError as error:
@@ -234,7 +237,8 @@ def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, l
         game = GAMES[options.game_id]
         app = create_app(history, translate, version("kalmetra"), LocaleCatalogs(LOCALE_PACKAGES, language),
                          server.built_dashboard(), update_checker(), _settings_file(options.settings_file, game),
-                         GameProfile(options.game_id, game.default_port, game.telemetry_setup is not None))
+                         GameProfile(options.game_id, game.default_port, game.telemetry_setup is not None),
+                         DesktopFolder(options.data_directory))
         reporter.api_listening(listener.getsockname()[1])
         (serve or server.serve)(app, listener)
     return 0

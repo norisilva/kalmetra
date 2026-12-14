@@ -1,8 +1,9 @@
 import { KalmetraApiError, type KalmetraGame, type KalmetraSettings } from 'kalmetra-sdk'
-import { Settings as SettingsIcon, X } from 'lucide-react'
+import { Settings as SettingsIcon } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { api } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
+import { HeaderPanel } from './HeaderPanel'
 import { Button } from './ui/button'
 
 type Status = { state: 'loading' } | { state: 'editing' } | { state: 'saving' } | { state: 'saved' }
@@ -53,17 +54,11 @@ export function Settings() {
         <span className="hidden md:inline">{t('dashboard.settings.open')}</span>
       </Button>
       {open && (
-        <div role="dialog" aria-label={t('dashboard.settings.open')}
-          className="absolute right-0 top-full z-20 mt-2 flex w-[min(30rem,92vw)] gap-2 rounded-xl border bg-card p-4 text-sm shadow-lg">
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            {status.state === 'unavailable' && <p role="status">{t('dashboard.settings.unavailable')}</p>}
-            {loaded !== null && <Form {...loaded} status={status} onChange={change} onSave={save} />}
-          </div>
-          <Button variant="ghost" size="icon" className="-mr-2 -mt-2 shrink-0" aria-label={t('dashboard.settings.close')}
-            onClick={() => setOpen(false)}>
-            <X />
-          </Button>
-        </div>
+        <HeaderPanel role="dialog" label={t('dashboard.settings.open')} closeLabel={t('dashboard.settings.close')}
+          onClose={() => setOpen(false)} className="w-[min(30rem,92vw)]">
+          {status.state === 'unavailable' && <p role="status">{t('dashboard.settings.unavailable')}</p>}
+          {loaded !== null && <Form {...loaded} status={status} onChange={change} onSave={save} />}
+        </HeaderPanel>
       )}
     </div>
   )

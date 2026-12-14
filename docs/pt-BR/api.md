@@ -19,7 +19,7 @@ A descrição de cada rota e campo, em OpenAPI 3, está em `http://127.0.0.1:872
 
 ## Regras
 
-- Só `GET`, menos o `PUT /v1/settings`. Qualquer outra coisa responde `405`. O histórico nunca é mudado.
+- Só `GET`, menos o `PUT /v1/settings` e o `POST /v1/recordings/folder/open`. Qualquer outra coisa responde `405`. O histórico nunca é mudado.
 - Só os nomes `127.0.0.1` e `localhost`. Um pedido com outro nome responde `403`: isso impede uma página da internet de ler o histórico pelo seu navegador.
 - A versão da API está no caminho. A `v1` só ganha campos e rotas; uma mudança que quebre quem usa vira `v2`.
 - Horários em UTC, no formato ISO 8601 com milissegundos. Durações em milissegundos.
@@ -138,6 +138,20 @@ O jogo que o Kalmetra grava, como a tela de configurações precisa: `id`, a por
 
 Guarda os três campos do `GET /v1/settings`, todos juntos, e responde com o que guardou. É a única mudança que a API faz. O pedido precisa levar o cabeçalho `X-Kalmetra-Request: change-settings`; sem ele, responde `403` e não guarda nada. Uma página da internet não consegue mandar esse cabeçalho para este endereço, então nenhum outro site muda as configurações do Kalmetra. As portas vão de 1 a 65535 e a `forward_port` não pode ser a `telemetry_port`; fora disso, responde `422`.
 
+## Pasta das gravações
+
+### `GET /v1/recordings/folder`
+
+Onde ficam as gravações e o histórico neste computador.
+
+```json
+{"path": "C:\\Users\\voce\\AppData\\Local\\Kalmetra\\recordings"}
+```
+
+### `POST /v1/recordings/folder/open`
+
+Mostra essa pasta no gerenciador de arquivos do computador onde o Kalmetra roda, como faz o botão **Gravações** do painel, e responde com o mesmo `path`. Cria a pasta se ela ainda não existir e não muda mais nada. O pedido precisa levar o cabeçalho `X-Kalmetra-Request: open-folder`; sem ele, responde `403` e não abre nada. Uma página da internet não consegue mandar esse cabeçalho para este endereço. Quando a pasta não pode ser mostrada, responde `500` com `folder-not-opened`.
+
 ## Erros
 
 Todo erro tem a mesma forma, com um `code` fixo para programas e uma `message` no idioma do `--lang`:
@@ -148,10 +162,10 @@ Todo erro tem a mesma forma, com um `code` fixo para programas e uma `message` n
 
 | Status | `code` |
 |---|---|
-| 403 | `invalid-host`, `update-check-not-asked`, `settings-change-not-asked` |
+| 403 | `invalid-host`, `update-check-not-asked`, `settings-change-not-asked`, `folder-open-not-asked` |
 | 404 | `session-not-found`, `language-not-found`, `not-found` |
 | 405 | `method-not-allowed` |
 | 422 | `invalid-request`; a mensagem diz quais parâmetros conferir. `settings-invalid-port`, `settings-same-port` para configurações recusadas |
-| 500 | `internal-error`; os detalhes ficam na janela onde roda o `kalmetra api` |
+| 500 | `internal-error`; os detalhes ficam na janela onde roda o `kalmetra api`. `folder-not-opened`: o gerenciador de arquivos não conseguiu mostrar a pasta |
 | 503 | `update-source-unavailable`: a página de versões não respondeu |
 | outro | `http-error` |

@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from kalmetra.domain.history import SessionSummary
 from kalmetra.domain.recording import (
@@ -157,6 +158,18 @@ class FakeReleases:
         if self._failure is not None:
             raise self._failure
         return self._latest
+
+
+class FakeFolder:
+    def __init__(self, path: Path = Path("recordings"), failure: OSError | None = None) -> None:
+        self.path = path
+        self.opened = 0
+        self._failure = failure
+
+    def open(self) -> None:
+        if self._failure is not None:
+            raise self._failure
+        self.opened += 1
 
 
 def fake_game():

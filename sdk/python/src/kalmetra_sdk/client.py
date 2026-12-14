@@ -12,6 +12,7 @@ from kalmetra_sdk.errors import KalmetraApiError, KalmetraUnavailable
 from kalmetra_sdk.models import (
     Info,
     Json,
+    FolderPath,
     KalmetraGame,
     KalmetraSettings,
     Lap,
@@ -85,6 +86,14 @@ class KalmetraClient:
 
     def settings(self) -> KalmetraSettings:
         return KalmetraSettings.from_json(self._request("/v1/settings"))
+
+    def recordings_folder(self) -> FolderPath:
+        return FolderPath.from_json(self._request("/v1/recordings/folder"))
+
+    def open_recordings_folder(self) -> FolderPath:
+        """Shows the recordings folder in the file manager of the computer running Kalmetra."""
+        headers = {"X-Kalmetra-Request": "open-folder"}
+        return FolderPath.from_json(self._request("/v1/recordings/folder/open", headers=headers, method="POST"))
 
     def recorded_game(self) -> KalmetraGame:
         """The game Kalmetra records, its usual port and whether Kalmetra can set it up."""

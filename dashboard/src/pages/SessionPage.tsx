@@ -1,12 +1,14 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Download } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { type Line, LineChart } from '@/components/LineChart'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { Car, Lap, SessionWithCars } from 'kalmetra-sdk'
 import { api } from '@/lib/api'
+import { lapsCsv, lapsFileName, saveFile } from '@/lib/export'
 import { dateTime, duration, gap, lapTime, orDash } from '@/lib/format'
 import { useI18n } from '@/lib/i18n'
 import { bestLapGap, driverName, raceTime, sessionFacts, sessionName, trackName } from '@/lib/names'
@@ -59,7 +61,7 @@ function SessionDetails({ session, laps }: { session: SessionWithCars; laps: Lap
 
   return (
     <>
-      <SessionHeading session={session} />
+      <SessionHeading session={session} laps={laps} />
       <Card>
         <CardHeader>
           <CardTitle>{t('dashboard.results.title')}</CardTitle>
@@ -80,7 +82,7 @@ function SessionDetails({ session, laps }: { session: SessionWithCars; laps: Lap
   )
 }
 
-function SessionHeading({ session }: { session: SessionWithCars }) {
+function SessionHeading({ session, laps }: { session: SessionWithCars; laps: Lap[] }) {
   const { t, language } = useI18n()
   const facts = sessionFacts(t, session)
 
@@ -92,9 +94,16 @@ function SessionHeading({ session }: { session: SessionWithCars }) {
           {sessionName(t, session)} · {dateTime(session.started_at, language)} · {duration(Date.parse(session.ended_at) - Date.parse(session.started_at))}
         </p>
       </div>
-      <ul aria-label={t('dashboard.session.facts')} className="flex flex-wrap gap-2">
-        {facts.map((fact) => <li key={fact}><Badge variant="secondary">{fact}</Badge></li>)}
-      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ul aria-label={t('dashboard.session.facts')} className="flex flex-wrap gap-2">
+          {facts.map((fact) => <li key={fact}><Badge variant="secondary">{fact}</Badge></li>)}
+        </ul>
+        <Button variant="outline" size="sm" disabled={laps.length === 0}
+          onClick={() => saveFile(lapsFileName(session), lapsCsv(session, laps), 'text/csv;charset=utf-8')}>
+          <Download />
+          {t('dashboard.export.laps')}
+        </Button>
+      </div>
     </header>
   )
 }

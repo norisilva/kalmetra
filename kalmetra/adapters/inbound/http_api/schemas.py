@@ -144,6 +144,10 @@ class Error(BaseModel):
     error: ErrorDetail
 
 
+class FolderPath(BaseModel):
+    path: str
+
+
 class KalmetraGame(BaseModel):
     id: str
     default_port: int

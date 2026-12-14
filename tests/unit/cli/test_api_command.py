@@ -1,3 +1,4 @@
+import os
 import re
 import socket
 import sqlite3
@@ -143,3 +144,14 @@ def test_the_built_dashboard_ships_with_every_file_its_page_asks_for():
     page = (dashboard / "index.html").read_text("utf-8")
     for asset in re.findall(r'(?:src|href)="/([^"]+)"', page):
         assert (dashboard / asset).is_file(), asset
+
+
+def test_programs_the_dashboard_opens_do_not_get_the_packaged_programs_variables(tmp_path, monkeypatch):
+    # The file manager would pass them on to a Kalmetra.exe opened from it, which would reuse this run's files.
+    monkeypatch.setenv("_PYI_APPLICATION_HOME_DIR", "C:/Temp/_MEI1234")
+    monkeypatch.setenv("PYINSTALLER_RESET_ENVIRONMENT", "0")  # recorded, so the test leaves it as it found it
+
+    serve_nothing(tmp_path)
+
+    assert "_PYI_APPLICATION_HOME_DIR" not in os.environ
+    assert os.environ["PYINSTALLER_RESET_ENVIRONMENT"] == "1"

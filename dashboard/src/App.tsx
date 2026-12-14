@@ -2,6 +2,7 @@ import { Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import fallbackMessages from '../../kalmetra/locales/en.json'
 import { ErrorMessage } from '@/components/ErrorMessage'
+import { RecordingsFolder } from '@/components/RecordingsFolder'
 import { Settings } from '@/components/Settings'
 import { UpdateCheck } from '@/components/UpdateCheck'
 import { Button } from '@/components/ui/button'
@@ -76,14 +77,17 @@ function Shell({ languages, onLanguage, children }: { languages: string[]; onLan
       <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <a href="#/" className="flex items-baseline gap-3">
-            <span className="flex items-center gap-2 text-xl font-bold tracking-tight">
-              <img src="/favicon.svg" alt="" className="size-7" />
+            <span className="flex items-center gap-2.5 text-[21px] font-semibold lowercase tracking-[-0.02em]">
+              {/* The mark on its own square in the light theme, as on the site in the dark one. */}
+              <img src="/favicon.svg" alt="" className="size-8 dark:hidden" />
+              <img src="/kalmetra-mark-plain.svg" alt="" className="hidden size-8 dark:block" />
               {t('dashboard.title')}
             </span>
             <span className="hidden text-sm text-muted-foreground sm:inline">{t('dashboard.subtitle')}</span>
           </a>
           <div className="flex items-center gap-2">
             <UpdateCheck />
+            <RecordingsFolder />
             <Settings />
             {languages.length > 0 && (
               <select

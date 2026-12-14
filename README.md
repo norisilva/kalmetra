@@ -28,7 +28,7 @@ With Python 3.12 or newer, on any system: `pip install .`, then `kalmetra`.
 - **A history dashboard** at `http://127.0.0.1:8720`: every session with your result, the results of each race, lap and sector times, and charts of lap times and top speed against any other car.
 - **Works alongside.** Already using another telemetry program? Kalmetra takes the game's packets and passes every one on to that program's port. Nothing changes on its side.
 - **Light on the race.** 1.6% of one processor core with zero packets lost, measured on a 6-minute time trial replayed at game speed. Everything heavy runs afterwards, at idle priority.
-- **Your data, open.** Recordings in a [documented format](docs/en/recording-format.md), the history in a [SQLite database](docs/en/database.md) with a versioned schema, a local [HTTP API](docs/en/api.md), and [kits for Python and TypeScript](docs/en/sdk.md).
+- **Your data, open.** Recordings in a [documented format](docs/en/recording-format.md), the history in a [SQLite database](docs/en/database.md) with a versioned schema, a local [HTTP API](docs/en/api.md), and [kits for Python and TypeScript](docs/en/sdk.md). Each session's laps and sectors export to CSV from the dashboard, and its **Recordings** button opens the folder with your files.
 
 ## For developers
 

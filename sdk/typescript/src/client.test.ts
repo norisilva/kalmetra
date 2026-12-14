@@ -105,6 +105,17 @@ describe('KalmetraClient', () => {
     expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:8720/v1/settings')
   })
 
+  it('opens the recordings folder with a request that says so', async () => {
+    const folder = { path: 'C:\\Kalmetra\\recordings' }
+    const fetch = answering({ body: folder })
+
+    expect(await new KalmetraClient({ fetch }).openRecordingsFolder()).toEqual(folder)
+    const [url, init] = fetch.mock.calls[0]
+    expect(url).toBe('http://127.0.0.1:8720/v1/recordings/folder/open')
+    expect(init?.method).toBe('POST')
+    expect(new Headers(init?.headers).get('X-Kalmetra-Request')).toBe('open-folder')
+  })
+
   it('reads the recorded game', async () => {
     const game = { id: 'f1_25', default_port: 20777, can_configure: true }
     const fetch = answering({ body: game })

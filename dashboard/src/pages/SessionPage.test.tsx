@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '@/lib/i18n'
 import { apiFailure, fakeApi } from '@/test-api'
 import { ENGLISH, LAPS, RACE, RACE_WITH_CARS } from '@/test-data'
@@ -86,5 +86,27 @@ describe('SessionPage', () => {
     renderPage('f1_25.missing.1')
 
     expect(await screen.findByText('That session is not in the history.')).toBeInTheDocument()
+  })
+
+  it('exports the laps of the session as a CSV file', async () => {
+    const saved: Blob[] = []
+    vi.stubGlobal('URL', class extends URL {
+      static createObjectURL(blob: Blob) { saved.push(blob); return 'blob:laps' }
+      static revokeObjectURL() {}
+    })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Export laps (CSV)' }))
+
+    expect(click).toHaveBeenCalledOnce()
+    expect(saved[0].type).toBe('text/csv;charset=utf-8')
+    expect((await saved[0].text()).split('\r\n')).toHaveLength(LAPS.length + 2)
+  })
+
+  it('offers no export for a session without laps', async () => {
+    renderPage(QUALIFYING.id)
+
+    expect(await screen.findByRole('button', { name: 'Export laps (CSV)' })).toBeDisabled()
   })
 })

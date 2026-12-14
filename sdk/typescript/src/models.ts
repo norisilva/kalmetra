@@ -93,6 +93,10 @@ export interface Update {
   upgrade_command: string | null
 }
 
+export interface FolderPath {
+  path: string
+}
+
 export interface KalmetraGame {
   id: string
   default_port: number

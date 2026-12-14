@@ -1,6 +1,6 @@
 import { KalmetraApiError, KalmetraUnavailable } from './errors.js'
 import type {
-  Info, KalmetraGame, KalmetraSettings, Lap, Languages, Session, SessionList, SessionQuery, SessionWithCars, Update,
+  FolderPath, Info, KalmetraGame, KalmetraSettings, Lap, Languages, Session, SessionList, SessionQuery, SessionWithCars, Update,
 } from './models.js'
 
 export const DEFAULT_URL = 'http://127.0.0.1:8720'
@@ -80,6 +80,15 @@ export class KalmetraClient {
     return this.#request('/v1/settings')
   }
 
+  recordingsFolder(): Promise<FolderPath> {
+    return this.#request('/v1/recordings/folder')
+  }
+
+  /** Shows the recordings folder in the file manager of the computer running Kalmetra. */
+  openRecordingsFolder(): Promise<FolderPath> {
+    return this.#request('/v1/recordings/folder/open', {}, { 'X-Kalmetra-Request': 'open-folder' }, { method: 'POST' })
+  }
+
   /** The game Kalmetra records, its usual port and whether Kalmetra can set it up. */
   recordedGame(): Promise<KalmetraGame> {
     return this.#request('/v1/settings/game')
@@ -92,7 +101,7 @@ export class KalmetraClient {
   }
 
   async #request<T>(path: string, query: object = {}, headers: Record<string, string> = {},
-    change: { method: 'PUT', body: string } | null = null): Promise<T> {
+    change: { method: 'PUT' | 'POST'; body?: string } | null = null): Promise<T> {
     const parameters = new URLSearchParams()
     for (const [name, value] of Object.entries(query)) {
       if (value !== undefined) parameters.set(name, value instanceof Date ? value.toISOString() : String(value))

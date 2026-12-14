@@ -152,6 +152,15 @@ class Update:
 
 
 @dataclass(frozen=True, slots=True)
+class FolderPath:
+    path: str
+
+    @classmethod
+    def from_json(cls, data: Json) -> "FolderPath":
+        return cls(data["path"])
+
+
+@dataclass(frozen=True, slots=True)
 class KalmetraGame:
     id: str
     default_port: int

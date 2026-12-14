@@ -1,6 +1,6 @@
 import subprocess
 
-from kalmetra.adapters.process.system import process_running
+from kalmetra.adapters.process.system import DesktopFolder, process_running
 
 NO_TASKS_IN_PORTUGUESE = "INFORMAÇÕES: Não há tarefas sendo executadas que correspondam aos critérios.\r\n".encode("cp850")
 
@@ -45,3 +45,13 @@ def test_the_list_is_asked_with_a_time_limit():
     process_running("F1_25.exe", run=run)
 
     assert asked["timeout"] > 0 and "text" not in asked
+
+
+def test_the_folder_is_made_if_needed_and_shown_in_the_file_manager(tmp_path):
+    shown = []
+    folder = DesktopFolder(tmp_path / "Kalmetra" / "recordings", show=shown.append)
+
+    folder.open()
+
+    assert folder.path.is_dir()
+    assert shown == [folder.path]

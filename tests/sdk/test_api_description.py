@@ -17,18 +17,18 @@ from kalmetra.adapters.outbound.sqlite.history_reader import SqliteHistoryReader
 from kalmetra.application.updates import UpdateChecker
 from kalmetra.i18n.translator import CORE_CATALOG, LocaleCatalogs, load_translator
 from kalmetra_sdk.client import MAX_PAGE
-from tests.fakes import FakeReleases, FakeSettings, fake_game
+from tests.fakes import FakeFolder, FakeReleases, FakeSettings, fake_game
 
 DESCRIPTION = Path(__file__).parents[2] / "sdk" / "openapi.json"
 SDK_MODELS = ["Info", "Player", "Session", "SessionList", "Car", "SessionWithCars", "Lap", "Languages", "Update",
-              "KalmetraSettings", "KalmetraGame"]
+              "KalmetraSettings", "KalmetraGame", "FolderPath"]
 
 
 def current_description() -> dict:
     app = create_app(SqliteHistoryReader(Path("never-read.db")), load_translator("en"), version="unused",
                      locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
                      updates=UpdateChecker("unused", FakeReleases(), "unused"),
-                     settings=FakeSettings(), game=fake_game())
+                     settings=FakeSettings(), game=fake_game(), folder=FakeFolder())
     description = app.openapi()
     description["info"]["version"] = str(API_VERSION)  # the API's version, not the release's
     return description
