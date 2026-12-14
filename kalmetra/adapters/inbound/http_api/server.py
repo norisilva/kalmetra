@@ -1,9 +1,16 @@
 import socket
+from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI
 
 LOOPBACK = "127.0.0.1"
+DASHBOARD_DIRECTORY = Path(__file__).with_name("dashboard")
+
+
+def built_dashboard() -> Path | None:
+    """Built from dashboard/ with Node and shipped ready; a checkout without the build serves only the API."""
+    return DASHBOARD_DIRECTORY if (DASHBOARD_DIRECTORY / "index.html").is_file() else None
 
 
 def local_listener(port: int) -> socket.socket:

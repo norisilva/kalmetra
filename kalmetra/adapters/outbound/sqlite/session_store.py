@@ -1,5 +1,6 @@
 import sqlite3
 from collections.abc import Sequence
+from contextlib import closing
 from itertools import chain
 from pathlib import Path
 
@@ -68,6 +69,10 @@ _MIGRATIONS = (
             PRIMARY KEY (session_id, car_index, lap_number)
         )""",
     ),
+    (
+        "UPDATE cars SET best_lap_ms = NULL WHERE best_lap_ms = 0",
+        "UPDATE cars SET total_time_ms = NULL WHERE result IS NOT 'finished'",
+    ),
 )
 SCHEMA_VERSION = len(_MIGRATIONS)
 DATABASE_FILE_NAME = "kalmetra.db"
@@ -80,6 +85,16 @@ class NewerSchema(Exception):
     def __init__(self, version: int) -> None:
         super().__init__(f"history schema {version} is newer than {SCHEMA_VERSION}")
         self.version = version
+
+
+def upgrade_history(database: Path) -> None:
+    """Brings an older history to the current schema; a current one is only read, so no write lock is waited for."""
+    with closing(sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True)) as reader:
+        version = reader.execute("PRAGMA user_version").fetchone()[0]
+    if version > SCHEMA_VERSION:
+        raise NewerSchema(version)
+    if version < SCHEMA_VERSION:
+        SqliteSessionStore(database, database.parent).close()
 
 
 def _sectors(times: tuple[int, ...]) -> tuple[int | None, ...]:

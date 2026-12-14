@@ -106,6 +106,22 @@ def test_the_schema_version_is_recorded(store, tmp_path):
     assert read(tmp_path, "PRAGMA user_version") == [(SCHEMA_VERSION,)]
 
 
+def test_a_version_1_history_drops_the_values_that_meant_nothing(tmp_path):
+    old = race()
+    cars = (replace(old.summary.cars[0], best_lap_ms=0, total_time_ms=47654, result="retired"), old.summary.cars[1])
+    with SqliteSessionStore(tmp_path / "kalmetra.db", tmp_path) as store:
+        store.replace(str(tmp_path / "race.f1pcap"), "v1", [replace(old, summary=replace(old.summary, cars=cars))])
+    with closing(sqlite3.connect(tmp_path / "kalmetra.db")) as database:
+        database.execute("PRAGMA user_version = 1")
+
+    SqliteSessionStore(tmp_path / "kalmetra.db", tmp_path).close()
+
+    assert read(tmp_path, "SELECT car_index, best_lap_ms, total_time_ms FROM cars ORDER BY car_index") == [
+        (0, None, None), (1, 90111, 1339000)
+    ]
+    assert read(tmp_path, "PRAGMA user_version") == [(2,)]
+
+
 def test_a_database_from_a_newer_kalmetra_is_left_alone(tmp_path):
     with closing(sqlite3.connect(tmp_path / "kalmetra.db")) as newer:
         newer.execute(f"PRAGMA user_version = {SCHEMA_VERSION + 1}")

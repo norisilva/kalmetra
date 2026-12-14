@@ -1,0 +1,103 @@
+import { Moon, Sun } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import fallbackMessages from '../../kalmetra/locales/en.json'
+import { ErrorMessage } from '@/components/ErrorMessage'
+import { Button } from '@/components/ui/button'
+import { getLanguages, getMessages } from '@/lib/api'
+import { I18nProvider, type Messages, useI18n } from '@/lib/i18n'
+import { useRoute } from '@/lib/route'
+import { useApi } from '@/lib/useApi'
+import { SessionPage } from '@/pages/SessionPage'
+import { SessionsPage } from '@/pages/SessionsPage'
+
+const LANGUAGE_KEY = 'kalmetra.language'
+const THEME_KEY = 'kalmetra.theme'
+// Bundled so the dashboard can still explain itself when the API cannot be reached.
+const FALLBACK: Messages = fallbackMessages
+
+async function loadLanguage(wanted: string | null) {
+  const offer = await getLanguages()
+  const language = wanted !== null && offer.languages.includes(wanted) ? wanted : offer.default
+  return { languages: offer.languages, language, messages: { ...FALLBACK, ...(await getMessages(language)) } }
+}
+
+function useDarkTheme(): [boolean, () => void] {
+  const [dark, setDark] = useState(() => {
+    const saved = localStorage.getItem(THEME_KEY)
+    return saved === null ? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true) : saved === 'dark'
+  })
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark)
+  }, [dark])
+  const toggle = () => setDark((current) => {
+    localStorage.setItem(THEME_KEY, current ? 'light' : 'dark')
+    return !current
+  })
+  return [dark, toggle]
+}
+
+export default function App() {
+  const [wanted, setWanted] = useState(() => localStorage.getItem(LANGUAGE_KEY))
+  const loaded = useApi(() => loadLanguage(wanted), [wanted])
+  const choose = (language: string) => {
+    localStorage.setItem(LANGUAGE_KEY, language)
+    setWanted(language)
+  }
+  const language = loaded.data?.language ?? 'en'
+
+  useEffect(() => {
+    document.documentElement.lang = language
+  }, [language])
+
+  return (
+    <I18nProvider language={language} messages={loaded.data?.messages ?? FALLBACK}>
+      <Shell languages={loaded.data?.languages ?? []} onLanguage={choose}>
+        {loaded.error ? <ErrorMessage error={loaded.error} onRetry={loaded.reload} />
+          : loaded.data === null ? null : <Page />}
+      </Shell>
+    </I18nProvider>
+  )
+}
+
+function Page() {
+  const route = useRoute()
+  return route.page === 'session' ? <SessionPage key={route.id} id={route.id} /> : <SessionsPage />
+}
+
+function Shell({ languages, onLanguage, children }: { languages: string[]; onLanguage: (language: string) => void; children: React.ReactNode }) {
+  const { t, language } = useI18n()
+  const [dark, toggleTheme] = useDarkTheme()
+  const languageName = (code: string) => new Intl.DisplayNames([language], { type: 'language' }).of(code) ?? code
+
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <a href="#/" className="flex items-baseline gap-3">
+            <span className="flex items-center gap-2 text-xl font-bold tracking-tight">
+              <span aria-hidden="true" className="size-2.5 rounded-full bg-primary" />
+              {t('dashboard.title')}
+            </span>
+            <span className="hidden text-sm text-muted-foreground sm:inline">{t('dashboard.subtitle')}</span>
+          </a>
+          <div className="flex items-center gap-2">
+            {languages.length > 0 && (
+              <select
+                aria-label={t('dashboard.language')}
+                value={language}
+                onChange={(event) => onLanguage(event.target.value)}
+                className="h-9 rounded-md border bg-card px-2 text-sm"
+              >
+                {languages.map((code) => <option key={code} value={code}>{languageName(code)}</option>)}
+              </select>
+            )}
+            <Button variant="ghost" size="icon" aria-label={t(dark ? 'dashboard.theme.light' : 'dashboard.theme.dark')} onClick={toggleTheme}>
+              {dark ? <Sun /> : <Moon />}
+            </Button>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+    </div>
+  )
+}

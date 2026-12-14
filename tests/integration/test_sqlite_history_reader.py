@@ -1,3 +1,6 @@
+import sqlite3
+from contextlib import closing
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -9,6 +12,7 @@ from kalmetra.domain.history import (
     CarSummary,
     IndexedSession,
     LapSummary,
+    PlayerResult,
     SessionFilter,
     SessionKey,
     SessionSummary,
@@ -137,9 +141,6 @@ def test_a_renamed_recording_lists_its_sessions_once_and_the_one_read_last_answe
 
 
 def test_a_history_not_yet_created_reads_as_empty(tmp_path):
-    import sqlite3
-    from contextlib import closing
-
     with closing(sqlite3.connect(tmp_path / "kalmetra.db")) as empty:
         empty.execute("PRAGMA user_version = 0")
 
@@ -152,3 +153,30 @@ def test_times_up_to_the_last_year_filter_without_failing(history):
     assert history.sessions(SessionFilter(since_ms=latest.started_at_ms), 50, 0).total == 0
     assert history.sessions(SessionFilter(until_ms=-62_135_596_800_000), 50, 0).total == 0
     assert history.session(latest) is None
+
+
+def test_each_session_tells_how_the_player_did(history):
+    stored = history.session(key_of("aa", 0))
+
+    assert stored.player == PlayerResult(car_index=0, final_position=1, best_lap_ms=91500, laps_completed=2)
+
+
+def test_the_best_lap_from_the_final_classification_wins_over_the_lap_history(tmp_path):
+    session_with_result = session("dd", 0)
+    owner = CarSummary(0, True, False, "Owner", "476", final_position=3, laps_completed=13, best_lap_ms=90000)
+    summary = session_with_result.summary
+    with SqliteSessionStore(tmp_path / "kalmetra.db", tmp_path) as store:
+        store.replace(str(tmp_path / "d.f1pcap"), "v1",
+                      [replace(session_with_result, summary=replace(summary, cars=(owner,)))])
+
+    stored = SqliteHistoryReader(tmp_path / "kalmetra.db").sessions(SessionFilter(), 50, 0).sessions[0]
+
+    assert stored.player == PlayerResult(0, final_position=3, best_lap_ms=90000, laps_completed=13)
+
+
+def test_a_session_without_the_player_car_has_no_player_result(tmp_path):
+    spectated = session("ee", 0)
+    with SqliteSessionStore(tmp_path / "kalmetra.db", tmp_path) as store:
+        store.replace(str(tmp_path / "e.f1pcap"), "v1", [replace(spectated, summary=replace(spectated.summary, cars=()))])
+
+    assert SqliteHistoryReader(tmp_path / "kalmetra.db").sessions(SessionFilter(), 50, 0).sessions[0].player is None

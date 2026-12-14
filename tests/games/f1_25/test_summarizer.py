@@ -110,6 +110,16 @@ def test_final_results_complete_the_cars_and_finish_the_session():
     assert leclerc.result == "did-not-finish"
 
 
+def test_a_car_that_did_not_finish_has_no_total_time_and_no_lap_has_no_best_lap():
+    # Measured on real captures: the game sends a best lap of 0 without a complete lap, and a partial time.
+    packets = [final_classification_packet({0: (1, 13, 1, 3, 90000, 1339.0, 0), 1: (2, 0, 2, 7, 0, 47.654, 0)})]
+
+    winner, retired = summarize(*packets).cars
+
+    assert (winner.best_lap_ms, winner.total_time_ms) == (90000, 1339000)
+    assert (retired.best_lap_ms, retired.total_time_ms, retired.result) == (None, None, "retired")
+
+
 def test_session_facts_are_decided_by_the_majority():
     default_first = session_packet(total_laps=0, game_mode=0, ai_difficulty=0)
     real = session_packet(total_laps=13, game_mode=4, ai_difficulty=95)
@@ -117,6 +127,14 @@ def test_session_facts_are_decided_by_the_majority():
     extras = dict(summarize(default_first, real, real).extras)
 
     assert extras == {"game_mode": "grand-prix-23", "ai_difficulty": "95", "total_laps": "13", "packet_format": "2026"}
+
+
+def test_facts_that_do_not_apply_are_left_out():
+    online_race = summarize(session_packet(online=True, total_laps=5, ai_difficulty=0))
+    time_trial = summarize(session_packet(game_mode=5, total_laps=0, ai_difficulty=0))
+
+    assert dict(online_race.extras).keys() == {"game_mode", "total_laps", "packet_format"}
+    assert dict(time_trial.extras).keys() == {"game_mode", "packet_format"}
 
 
 def test_a_session_without_packets_has_an_empty_summary():

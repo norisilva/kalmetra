@@ -2,7 +2,7 @@
 
 [English](../en/database.md) | **Português (Brasil)**
 
-O Kalmetra guarda o histórico das suas sessões num arquivo SQLite, `kalmetra.db`, na pasta das gravações. Qualquer programa pode ler esse arquivo direto, sem o Kalmetra rodando. Esta página descreve a versão 1 do esquema.
+O Kalmetra guarda o histórico das suas sessões num arquivo SQLite, `kalmetra.db`, na pasta das gravações. Qualquer programa pode ler esse arquivo direto, sem o Kalmetra rodando. Esta página descreve a versão 2 do esquema.
 
 ## Como ele é preenchido
 
@@ -17,6 +17,7 @@ O Kalmetra guarda o histórico das suas sessões num arquivo SQLite, `kalmetra.d
 
 - Abra o arquivo só para leitura, por exemplo `file:kalmetra.db?mode=ro`. O banco roda em modo WAL: quem lê nunca espera o Kalmetra, e o Kalmetra nunca espera quem lê.
 - A versão do esquema está em `PRAGMA user_version`. Um Kalmetra mais novo só acrescenta ao esquema: tabelas ou colunas novas. Confira a versão e ignore o que você não conhece.
+- A versão 2 não muda tabela: esvazia `cars.best_lap_ms` onde era `0` e `cars.total_time_ms` dos carros que não terminaram, valores que a versão 1 guardava como o jogo mandava.
 - As colunas `id` mudam toda vez que uma gravação é lida de novo. Para apontar uma sessão de fora, use `game`, `session_label` e `started_at`.
 - Horários em UTC, no formato ISO 8601 com milissegundos, como `2026-12-13T17:05:09.250Z`. Durações em milissegundos, números inteiros. Marcas são `0` ou `1`.
 
@@ -59,8 +60,8 @@ O que só um jogo tem, em nome e valor. Os dois são texto.
 |---|---|
 | `car` | `f1-26`, `f1-generic` e os outros códigos de carro |
 | `game_mode` | `grand-prix-23`, `time-trial`, `splitscreen`, `online-custom`, `online-weekly-event`, `story-mode-braking-point`, `my-team-career-25`, `driver-career-25`, `career-25-online`, `challenge-career-25`, `story-mode-apxgp`, `benchmark` |
-| `ai_difficulty` | 0 a 110 |
-| `total_laps` | Voltas da sessão |
+| `ai_difficulty` | 0 a 110. Não aparece online nem no contra o relógio |
+| `total_laps` | Voltas da sessão. Não aparece quando a sessão não tem número de voltas definido |
 | `packet_format` | Formato da telemetria que o jogo mandou, `2026` |
 
 Código que o jogo manda e o Kalmetra não conhece fica com o número, como em `game-mode-99`.
@@ -76,7 +77,7 @@ Uma linha por carro da sessão, identificada por `session_id` e `car_index`.
 | `driver_name` | Preenchido só no seu carro e, offline, nos pilotos da IA |
 | `team` | Número da equipe no jogo. No F1 25, a tabela "Team IDs" do documento de 2026 da EA |
 | `final_position`, `grid_position`, `laps_completed` | Da classificação final; vazios sem ela |
-| `best_lap_ms`, `total_time_ms`, `penalty_ms` | Da classificação final. `total_time_ms` não inclui as punições |
+| `best_lap_ms`, `total_time_ms`, `penalty_ms` | Da classificação final. `best_lap_ms` fica vazio sem volta completa. `total_time_ms` só fica para carro que terminou e não inclui as punições |
 | `result` | `invalid`, `inactive`, `active`, `finished`, `did-not-finish`, `disqualified`, `not-classified`, `retired` |
 
 ### `laps`

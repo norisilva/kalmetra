@@ -4,7 +4,13 @@ from importlib.resources import files
 
 import pytest
 
-from kalmetra.i18n.translator import SUPPORTED_LANGUAGES, Translator, detect_language, load_translator
+from kalmetra.i18n.translator import (
+    SUPPORTED_LANGUAGES,
+    LocaleCatalogs,
+    Translator,
+    detect_language,
+    load_translator,
+)
 from kalmetra.main import LOCALE_PACKAGES
 
 
@@ -90,3 +96,15 @@ def test_brazilian_portuguese_is_loaded_from_its_language_file():
 )
 def test_language_comes_from_option_then_environment_then_system(explicit, environment, system, expected):
     assert detect_language(explicit, environment, system) == expected
+
+
+def test_a_whole_language_comes_with_english_filling_the_gaps():
+    catalogs = LocaleCatalogs(CATALOGS, default_language="pt-BR")
+
+    portuguese = catalogs.messages("pt-BR")
+
+    assert portuguese["index.added"] == "Histórico atualizado com {file}."
+    assert portuguese["f1_25.track.jeddah"]
+    assert set(portuguese) >= set(catalogs.messages("en"))
+    assert catalogs.messages("xx") is None
+    assert (catalogs.languages, catalogs.default_language) == (SUPPORTED_LANGUAGES, "pt-BR")

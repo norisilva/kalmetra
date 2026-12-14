@@ -6,6 +6,8 @@ from kalmetra.games.f1_25.fields import FinalResult, LapRecord, Participant
 from kalmetra.games.f1_25.packets import F1PacketType
 
 _FIRST_RUNNING_STATUS = 2  # 0 invalid, 1 inactive
+_FINISHED_STATUS = 3
+_TIME_TRIAL_MODE = 5
 GAME_MODES = {
     4: "grand-prix-23", 5: "time-trial", 6: "splitscreen", 7: "online-custom", 15: "online-weekly-event",
     17: "story-mode-braking-point", 27: "my-team-career-25", 28: "driver-career-25", 29: "career-25-online",
@@ -126,7 +128,7 @@ class F125SessionSummarizer:
         player = self._player_cars.most_common(1)[0][0] if self._player_cars else None
         participants = self._participants
         # Online, an AI car may be one taken over from a person in an earlier recording of the session.
-        names_ai = not (self._online and self._online.most_common(1)[0][0])
+        names_ai = not self._is_online()
         results = {r.car: r for r in self._results}
         cars = []
         for index in sorted(participants.keys() | results.keys() | self._histories.keys()):
@@ -142,20 +144,24 @@ class F125SessionSummarizer:
                 final_position=result.position if result else None,
                 grid_position=result.grid if result else None,
                 laps_completed=result.laps if result else None,
-                best_lap_ms=result.best_lap_ms if result else None,
-                total_time_ms=result.race_time_ms if result else None,
+                best_lap_ms=(result.best_lap_ms or None) if result else None,  # 0 without a complete lap
+                # Only a finished car's time compares: the game sends a partial one for the others (measured).
+                total_time_ms=result.race_time_ms if result and result.status == _FINISHED_STATUS else None,
                 penalty_ms=result.penalty_ms if result else None,
                 result=RESULTS.get(result.status, f"result-{result.status}") if result else None,
             ))
         return tuple(cars)
 
+    def _is_online(self) -> bool:
+        return bool(self._online) and self._online.most_common(1)[0][0]
+
     def _extras(self) -> tuple[tuple[str, str], ...]:
         extras = []
         if self._facts:
             total_laps, game_mode, ai_difficulty = self._facts.most_common(1)[0][0]
-            extras += [
-                ("game_mode", GAME_MODES.get(game_mode, f"game-mode-{game_mode}")),
-                ("ai_difficulty", str(ai_difficulty)),
-                ("total_laps", str(total_laps)),
-            ]
+            extras.append(("game_mode", GAME_MODES.get(game_mode, f"game-mode-{game_mode}")))
+            if not self._is_online() and game_mode != _TIME_TRIAL_MODE:
+                extras.append(("ai_difficulty", str(ai_difficulty)))
+            if total_laps:
+                extras.append(("total_laps", str(total_laps)))
         return (*extras, ("packet_format", str(fields.PACKET_FORMAT)))

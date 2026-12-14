@@ -1,19 +1,30 @@
+import mimetypes
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
 from kalmetra.adapters.inbound.http_api.errors import ERROR_RESPONSES, ResourceNotFound
+from kalmetra.adapters.inbound.http_api.locales import locales_router
 from kalmetra.adapters.inbound.http_api.schemas import API_VERSION, Info
 from kalmetra.adapters.inbound.http_api.sessions import sessions_router
 from kalmetra.application.ports import HistoryReader
-from kalmetra.i18n.translator import Translator
+from kalmetra.i18n.translator import LocaleCatalogs, Translator
 
 LOCAL_HOST_NAMES = frozenset({"127.0.0.1", "localhost"})
 _HTTP_ERROR_CODES = {404: "not-found", 405: "method-not-allowed"}
+# Everything the dashboard needs comes from here; uPlot styles its elements inline.
+_CONTENT_POLICY = (
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none';"
+    " base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+)
 
 
-def create_app(history: HistoryReader, translate: Translator, version: str) -> FastAPI:
+def create_app(history: HistoryReader, translate: Translator, version: str, locales: LocaleCatalogs,
+               dashboard_directory: Path | None) -> FastAPI:
     # No /docs or /redoc: those pages load their scripts from the internet.
     app = FastAPI(title="Kalmetra", version=version, docs_url=None, redoc_url=None, responses=ERROR_RESPONSES,
                   redirect_slashes=False)
@@ -27,7 +38,12 @@ def create_app(history: HistoryReader, translate: Translator, version: str) -> F
         # A web page can point its own host name at 127.0.0.1 to read local services through the browser.
         if request.url.hostname not in LOCAL_HOST_NAMES:
             return error(403, "invalid-host")
-        return await call_next(request)
+        response = await call_next(request)
+        if request.url.path in ("/", "/index.html"):
+            response.headers["Cache-Control"] = "no-cache"  # its asset names change with every build
+        response.headers["Content-Security-Policy"] = _CONTENT_POLICY
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     @app.exception_handler(ResourceNotFound)
     async def resource_not_found(request: Request, problem: ResourceNotFound) -> JSONResponse:
@@ -51,4 +67,10 @@ def create_app(history: HistoryReader, translate: Translator, version: str) -> F
         return Info(name="kalmetra", version=version, api_version=API_VERSION)
 
     app.include_router(sessions_router(history))
+    app.include_router(locales_router(locales))
+    if dashboard_directory is not None:
+        # Windows reads file types from the registry, where an editor can leave .js as text/plain.
+        mimetypes.add_type("text/javascript", ".js")
+        mimetypes.add_type("text/css", ".css")
+        app.mount("/", StaticFiles(directory=dashboard_directory, html=True), name="dashboard")  # after the routes
     return app

@@ -1,14 +1,22 @@
+import re
 import socket
+import sqlite3
 import subprocess
 import sys
+import time
+from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
 from kalmetra.adapters.inbound.cli.arguments import ApiOptions, parse_command
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
 from kalmetra.i18n.translator import load_translator
+from kalmetra.adapters.outbound.sqlite.session_store import SqliteSessionStore
 from kalmetra.main import api
+from tests.integration.test_sqlite_session_store import race
 
 
 def test_api_command_takes_a_port_and_the_data_folder():
@@ -37,12 +45,71 @@ def test_the_api_listens_only_on_this_computer(tmp_path):
         served.append((app, listener.getsockname()))
 
     exit_code = api(ApiOptions(0, tmp_path), ConsoleReporter(load_translator("en"), lines.append),
-                    load_translator("en"), lower_priority=lambda: None, serve=serve)
+                    load_translator("en"), "en", lower_priority=lambda: None, serve=serve)
 
     assert exit_code == 0
     [(app, (address, port))] = served
     assert address == "127.0.0.1" and app.openapi()["info"]["title"] == "Kalmetra"
-    assert lines == [f"History API at http://127.0.0.1:{port}, read only. Press Ctrl+C to stop."]
+    assert lines == [f"History dashboard and API at http://127.0.0.1:{port}, read only. Press Ctrl+C to stop."]
+
+
+def serve_nothing(tmp_path, lines: list[str] | None = None) -> int:
+    reporter = ConsoleReporter(load_translator("en"), (lines if lines is not None else []).append)
+    return api(ApiOptions(0, tmp_path), reporter, load_translator("en"), "en", lower_priority=lambda: None,
+               serve=lambda app, listener: None)
+
+
+def test_an_older_history_is_brought_up_to_date_before_it_is_served(tmp_path):
+    old = race()
+    retired = replace(old.summary.cars[0], best_lap_ms=0, total_time_ms=47654, result="retired")
+    with SqliteSessionStore(tmp_path / "kalmetra.db", tmp_path) as store:
+        store.replace(str(tmp_path / "race.f1pcap"), "v1", [replace(old, summary=replace(old.summary, cars=(retired,)))])
+    with closing(sqlite3.connect(tmp_path / "kalmetra.db")) as database:
+        database.execute("PRAGMA user_version = 1")
+
+    assert serve_nothing(tmp_path) == 0
+
+    with closing(sqlite3.connect(tmp_path / "kalmetra.db")) as database:
+        assert database.execute("SELECT best_lap_ms, total_time_ms FROM cars").fetchall() == [(None, None)]
+
+
+def test_the_api_creates_no_history_where_there_is_none(tmp_path):
+    assert serve_nothing(tmp_path) == 0
+
+    assert not (tmp_path / "kalmetra.db").exists()
+
+
+def test_a_history_from_a_newer_kalmetra_is_reported_and_still_served(tmp_path):
+    with closing(sqlite3.connect(tmp_path / "kalmetra.db")) as database:
+        database.execute("PRAGMA user_version = 99")
+    lines: list[str] = []
+
+    assert serve_nothing(tmp_path, lines) == 0
+
+    assert len(lines) == 2 and lines[1].startswith("History dashboard and API")
+
+
+def test_a_current_history_is_served_without_waiting_for_the_indexer(tmp_path):
+    SqliteSessionStore(tmp_path / "kalmetra.db", tmp_path).close()
+    with closing(sqlite3.connect(tmp_path / "kalmetra.db", isolation_level=None)) as indexer:
+        indexer.execute("BEGIN IMMEDIATE")  # the indexer holds the write lock while it saves a session
+        started = time.monotonic()
+
+        assert serve_nothing(tmp_path) == 0
+
+        assert time.monotonic() - started < 5
+
+
+def test_a_history_that_cannot_be_brought_up_to_date_is_reported_as_such(tmp_path, monkeypatch):
+    with closing(sqlite3.connect(tmp_path / "kalmetra.db")) as database:
+        database.execute("PRAGMA user_version = 1")
+    monkeypatch.setattr("kalmetra.main.upgrade_history", Mock(side_effect=sqlite3.OperationalError("database is locked")))
+    lines: list[str] = []
+
+    assert serve_nothing(tmp_path, lines) == 0
+
+    assert lines[0] == ("Could not bring the history kalmetra.db up to date: database is locked."
+                        " The dashboard shows it as it is.")
 
 
 def test_a_port_in_use_is_reported(tmp_path):
@@ -53,7 +120,7 @@ def test_a_port_in_use_is_reported(tmp_path):
         lines: list[str] = []
 
         exit_code = api(ApiOptions(port, tmp_path), ConsoleReporter(load_translator("en"), lines.append),
-                        load_translator("en"), lower_priority=lambda: None, serve=lambda app, listener: None)
+                        load_translator("en"), "en", lower_priority=lambda: None, serve=lambda app, listener: None)
 
     assert exit_code == 1
     assert lines[0].startswith(f"Could not listen on port {port}")
@@ -65,3 +132,13 @@ def test_the_recorder_does_not_load_the_api_libraries():
                             capture_output=True, text=True, check=True).stdout.strip()
 
     assert loaded == "False"
+
+
+def test_the_built_dashboard_ships_with_every_file_its_page_asks_for():
+    from kalmetra.adapters.inbound.http_api.server import built_dashboard
+
+    dashboard = built_dashboard()
+    assert dashboard is not None, "build it with: cd dashboard && npm run build"
+    page = (dashboard / "index.html").read_text("utf-8")
+    for asset in re.findall(r'(?:src|href)="/([^"]+)"', page):
+        assert (dashboard / asset).is_file(), asset

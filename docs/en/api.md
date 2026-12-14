@@ -2,7 +2,7 @@
 
 **English** | [Português (Brasil)](../pt-BR/api.md)
 
-`kalmetra api` serves the history to other programs on this computer. It only reads, answers only at `127.0.0.1` and runs at idle priority, so it never takes time from the game. It reads the same `kalmetra.db` described in [database](database.md); it can run while the recorder runs.
+`kalmetra api` serves the history to other programs on this computer, and the history dashboard at `/`. It only reads, answers only at `127.0.0.1` and runs at idle priority, so it never takes time from the game. It reads the same `kalmetra.db` described in [database](database.md); it can run while the recorder runs. When it starts, it first brings a history written by an older Kalmetra up to the current schema version.
 
 ```
 kalmetra api
@@ -62,7 +62,8 @@ Newest first, a page at a time.
       "session_type": "race",
       "track": "jeddah",
       "online": false,
-      "extras": {"car": "f1-26", "game_mode": "grand-prix-23", "total_laps": "13"}
+      "extras": {"car": "f1-26", "game_mode": "grand-prix-23", "total_laps": "13"},
+      "player": {"car_index": 0, "final_position": 2, "best_lap_ms": 91234, "laps_completed": 13}
     }
   ],
   "total": 1,
@@ -71,6 +72,8 @@ Newest first, a page at a time.
 }
 ```
 
+`player` is your result, or `null` when the session has no car of yours: `car_index`, `final_position` (empty without the final classification), `best_lap_ms` (from the final classification, otherwise your best valid lap) and `laps_completed` (from the final classification, otherwise the laps recorded).
+
 ### `GET /v1/sessions/{id}`
 
 The session, as in the list, with `cars`: the columns of the `cars` table.
@@ -78,6 +81,16 @@ The session, as in the list, with `cars`: the columns of the `cars` table.
 ### `GET /v1/sessions/{id}/laps`
 
 `{"laps": [...]}`, by car and then by lap, with `car_index`, `lap_number`, `lap_time_ms`, `sector_times_ms` (a list), `valid` and `top_speed_kmh`. `?car=<index>` keeps one car.
+
+## Languages
+
+### `GET /v1/locales`
+
+`{"languages": ["en", "pt-BR"], "default": "pt-BR"}`: the languages on offer and the one `kalmetra api` runs in.
+
+### `GET /v1/locales/{language}`
+
+`{"language": "pt-BR", "messages": {...}}`: every message of Kalmetra and of its games in that language, English filling the gaps. Messages use `{name}` placeholders. Game codes are named by keys such as `f1_25.track.jeddah`, `f1_25.session_type.race` and `f1_25.team.476`; a code without a key is shown as it is.
 
 ## Errors
 
@@ -90,7 +103,7 @@ Every error has the same shape, with a fixed `code` for programs and a `message`
 | Status | `code` |
 |---|---|
 | 403 | `invalid-host` |
-| 404 | `session-not-found`, `not-found` |
+| 404 | `session-not-found`, `language-not-found`, `not-found` |
 | 405 | `method-not-allowed` |
 | 422 | `invalid-request`; the message names the parameters to check |
 | 500 | `internal-error`; the details are in the window running `kalmetra api` |

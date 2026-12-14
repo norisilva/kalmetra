@@ -1,14 +1,27 @@
+from dataclasses import replace
+
 import pytest
 from fastapi.testclient import TestClient
 
 from kalmetra.adapters.inbound.http_api.app import create_app
-from kalmetra.domain.history import CarSummary, LapSummary, SessionFilter, SessionKey, SessionPage, StoredSession
-from kalmetra.i18n.translator import load_translator
+from kalmetra.domain.history import (
+    CarSummary,
+    LapSummary,
+    PlayerResult,
+    SessionFilter,
+    SessionKey,
+    SessionPage,
+    StoredSession,
+)
+from kalmetra.i18n.translator import LocaleCatalogs, load_translator
+
+CATALOGS = LocaleCatalogs(("kalmetra.locales", "kalmetra.games.f1_25.locales"), default_language="pt-BR")
 
 KEY = SessionKey("f1_25", "bc669339a25c924e", 1_797_181_509_250)
 STORED = StoredSession(KEY, part=1, ended_at_ms=1_797_182_847_250, packet_count=555_266, finished=True,
                        category="race", session_type="race", track="jeddah", online=False,
-                       extras=(("car", "f1-26"), ("total_laps", "13")))
+                       extras=(("car", "f1-26"), ("total_laps", "13")),
+                       player=PlayerResult(0, final_position=2, best_lap_ms=91234, laps_completed=13))
 CARS = (CarSummary(0, True, False, "Owner", "476", 2, 5, 13, 91234, 1342500, 5000, "finished"),
         CarSummary(1, False, False, None, "477"))
 LAPS = (LapSummary(0, 1, 91500, (30100, 31200, 30200), True, 310), LapSummary(1, 1, 92000, (30000, 31000), False))
@@ -38,9 +51,10 @@ def history() -> FakeHistory:
     return FakeHistory()
 
 
-def client_for(history, language: str = "en", host: str = "127.0.0.1:8720") -> TestClient:
-    return TestClient(create_app(history, load_translator(language), version="0.2.0"), base_url=f"http://{host}",
-                      raise_server_exceptions=False)
+def client_for(history, language: str = "en", host: str = "127.0.0.1:8720", dashboard=None) -> TestClient:
+    app = create_app(history, load_translator(language), version="0.2.0", locales=CATALOGS,
+                     dashboard_directory=dashboard)
+    return TestClient(app, base_url=f"http://{host}", raise_server_exceptions=False)
 
 
 SESSION_JSON = {
@@ -48,6 +62,7 @@ SESSION_JSON = {
     "started_at": "2026-12-13T17:05:09.250Z", "ended_at": "2026-12-13T17:27:27.250Z", "packet_count": 555266,
     "finished": True, "category": "race", "session_type": "race", "track": "jeddah", "online": False,
     "extras": {"car": "f1-26", "total_laps": "13"},
+    "player": {"car_index": 0, "final_position": 2, "best_lap_ms": 91234, "laps_completed": 13},
 }
 
 
@@ -189,3 +204,90 @@ def test_an_address_ending_in_a_slash_is_not_redirected(history):
     response = client_for(history).get("/v1/sessions/", follow_redirects=False)
 
     assert (response.status_code, response.json()["error"]["code"]) == (404, "not-found")
+
+
+def test_a_session_without_the_player_says_so(history):
+    class Spectated(FakeHistory):
+        def sessions(self, session_filter, limit, offset):
+            return SessionPage((replace(STORED, player=None),), total=1)
+
+    assert client_for(Spectated()).get("/v1/sessions").json()["sessions"][0]["player"] is None
+
+
+def test_the_languages_on_offer_and_the_one_kalmetra_runs_in(history):
+    assert client_for(history).get("/v1/locales").json() == {"languages": ["en", "pt-BR"], "default": "pt-BR"}
+
+
+def test_a_language_comes_whole_for_the_dashboard(history):
+    response = client_for(history).get("/v1/locales/pt-BR")
+
+    assert response.status_code == 200
+    messages = response.json()["messages"]
+    assert messages["index.added"] == "Histórico atualizado com {file}." and "f1_25.track.jeddah" in messages
+
+
+def test_an_unknown_language_is_not_found(history):
+    response = client_for(history).get("/v1/locales/xx")
+
+    assert (response.status_code, response.json()["error"]["code"]) == (404, "language-not-found")
+
+
+@pytest.fixture
+def dashboard(tmp_path):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<!doctype html><title>Kalmetra</title>", "utf-8")
+    (tmp_path / "assets" / "app.js").write_text("console.log(1)", "utf-8")
+    return tmp_path
+
+
+def test_the_dashboard_is_served_at_the_root(history, dashboard):
+    client = client_for(history, dashboard=dashboard)
+
+    page = client.get("/")
+    assert page.status_code == 200 and "<title>Kalmetra</title>" in page.text
+    assert client.get("/assets/app.js").text == "console.log(1)"
+    assert client.get("/v1/info").status_code == 200
+
+
+def test_scripts_are_served_as_javascript_whatever_windows_says(history, dashboard, monkeypatch):
+    # Windows takes file types from the registry, where an editor can leave .js as text/plain.
+    import mimetypes
+
+    mimetypes.init()
+    monkeypatch.setitem(mimetypes.types_map, ".js", mimetypes.types_map[".js"])
+    mimetypes.add_type("text/plain", ".js")
+    response = client_for(history, dashboard=dashboard).get("/assets/app.js")
+
+    assert response.headers["content-type"].startswith("text/javascript")
+
+
+def test_the_page_is_checked_again_after_an_update(history, dashboard):
+    client = client_for(history, dashboard=dashboard)
+
+    assert client.get("/").headers["cache-control"] == "no-cache"
+    assert "cache-control" not in client.get("/assets/app.js").headers
+
+
+def test_the_dashboard_loads_nothing_from_outside(history, dashboard):
+    policy = client_for(history, dashboard=dashboard).get("/").headers["content-security-policy"]
+
+    assert "default-src 'self'" in policy and "frame-ancestors 'none'" in policy
+    assert "http" not in policy
+
+
+def test_the_dashboard_keeps_the_host_check(history, dashboard):
+    response = client_for(history, host="attacker.example", dashboard=dashboard).get("/")
+
+    assert (response.status_code, response.json()["error"]["code"]) == (403, "invalid-host")
+
+
+def test_a_missing_dashboard_file_keeps_the_error_shape(history, dashboard):
+    response = client_for(history, dashboard=dashboard).get("/assets/missing.js")
+
+    assert (response.status_code, response.json()["error"]["code"]) == (404, "not-found")
+
+
+def test_without_a_built_dashboard_the_api_still_serves(history):
+    client = client_for(history, dashboard=None)
+
+    assert client.get("/").status_code == 404 and client.get("/v1/info").status_code == 200

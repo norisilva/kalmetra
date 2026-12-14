@@ -2,7 +2,7 @@ from pydantic import BaseModel
 
 from kalmetra.adapters import iso_time
 
-from kalmetra.domain.history import CarSummary, LapSummary, StoredSession
+from kalmetra.domain.history import CarSummary, LapSummary, PlayerResult, StoredSession
 
 API_VERSION = 1
 
@@ -11,6 +11,20 @@ class Info(BaseModel):
     name: str
     version: str
     api_version: int
+
+
+class Player(BaseModel):
+    car_index: int
+    final_position: int | None
+    best_lap_ms: int | None
+    laps_completed: int
+
+    @classmethod
+    def of(cls, result: PlayerResult | None) -> "Player | None":
+        if result is None:
+            return None
+        return cls(car_index=result.car_index, final_position=result.final_position,
+                   best_lap_ms=result.best_lap_ms, laps_completed=result.laps_completed)
 
 
 class Session(BaseModel):
@@ -27,6 +41,7 @@ class Session(BaseModel):
     track: str | None
     online: bool | None
     extras: dict[str, str]
+    player: Player | None
 
     @classmethod
     def of(cls, stored: StoredSession) -> "Session":
@@ -35,6 +50,7 @@ class Session(BaseModel):
             started_at=iso_time.from_milliseconds(stored.key.started_at_ms), ended_at=iso_time.from_milliseconds(stored.ended_at_ms),
             packet_count=stored.packet_count, finished=stored.finished, category=stored.category,
             session_type=stored.session_type, track=stored.track, online=stored.online, extras=dict(stored.extras),
+            player=Player.of(stored.player),
         )
 
 
@@ -89,6 +105,16 @@ class Lap(BaseModel):
 
 class LapList(BaseModel):
     laps: list[Lap]
+
+
+class Languages(BaseModel):
+    languages: list[str]
+    default: str
+
+
+class Messages(BaseModel):
+    language: str
+    messages: dict[str, str]
 
 
 class ErrorDetail(BaseModel):

@@ -81,6 +81,14 @@ class SessionKey:
 
 
 @dataclass(frozen=True, slots=True)
+class PlayerResult:
+    car_index: int
+    final_position: int | None
+    best_lap_ms: int | None
+    laps_completed: int
+
+
+@dataclass(frozen=True, slots=True)
 class StoredSession:
     key: SessionKey
     part: int
@@ -92,6 +100,7 @@ class StoredSession:
     track: str | None
     online: bool | None
     extras: tuple[tuple[str, str], ...] = ()
+    player: PlayerResult | None = None
 
 
 @dataclass(frozen=True, slots=True)

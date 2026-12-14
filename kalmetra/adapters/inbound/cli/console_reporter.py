@@ -40,6 +40,9 @@ class ConsoleReporter:
     def index_failed(self, location: str, error: Exception) -> None:
         self._say("index.failed", file=Path(location).name, error=error)
 
+    def history_upgrade_failed(self, location: str, error: Exception) -> None:
+        self._say("api.history_upgrade_failed", file=Path(location).name, error=error)
+
     def history_newer(self) -> None:
         self._say("index.newer_schema")
 

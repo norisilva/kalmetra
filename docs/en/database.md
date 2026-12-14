@@ -2,7 +2,7 @@
 
 **English** | [Português (Brasil)](../pt-BR/database.md)
 
-Kalmetra keeps the history of your sessions in a SQLite file, `kalmetra.db`, in the recordings folder. Any program can read it directly, without Kalmetra running. This page describes schema version 1.
+Kalmetra keeps the history of your sessions in a SQLite file, `kalmetra.db`, in the recordings folder. Any program can read it directly, without Kalmetra running. This page describes schema version 2.
 
 ## How it is filled
 
@@ -17,6 +17,7 @@ Kalmetra keeps the history of your sessions in a SQLite file, `kalmetra.db`, in 
 
 - Open the file read-only, for example `file:kalmetra.db?mode=ro`. The database runs in WAL mode, so reading never waits for Kalmetra and Kalmetra never waits for a reader.
 - The schema version is in `PRAGMA user_version`. A newer Kalmetra only adds to the schema: new tables or new columns. Check the version and ignore what you do not know.
+- Version 2 changes no table: it empties `cars.best_lap_ms` where it was `0` and `cars.total_time_ms` for cars that did not finish, values that version 1 kept as the game sent them.
 - The `id` columns change every time a recording is read again. To refer to a session from outside, use `game`, `session_label` and `started_at`.
 - Times are UTC in ISO 8601 with milliseconds, as in `2026-12-13T17:05:09.250Z`. Durations are integers in milliseconds. Flags are `0` or `1`.
 
@@ -59,8 +60,8 @@ What only one game has, as name and value. Both are text.
 |---|---|
 | `car` | `f1-26`, `f1-generic` and the other car codes |
 | `game_mode` | `grand-prix-23`, `time-trial`, `splitscreen`, `online-custom`, `online-weekly-event`, `story-mode-braking-point`, `my-team-career-25`, `driver-career-25`, `career-25-online`, `challenge-career-25`, `story-mode-apxgp`, `benchmark` |
-| `ai_difficulty` | 0 to 110 |
-| `total_laps` | Laps of the session |
+| `ai_difficulty` | 0 to 110. Absent online and in time trial |
+| `total_laps` | Laps of the session. Absent when the session has no set number of laps |
 | `packet_format` | Telemetry format the game sent, `2026` |
 
 A code the game sends that Kalmetra does not know keeps its number, as in `game-mode-99`.
@@ -76,7 +77,7 @@ One row per car of the session, keyed by `session_id` and `car_index`.
 | `driver_name` | Filled only for your car and, offline, for AI drivers |
 | `team` | The game's team number. For F1 25, the "Team IDs" table of EA's 2026 document |
 | `final_position`, `grid_position`, `laps_completed` | From the final classification; empty without it |
-| `best_lap_ms`, `total_time_ms`, `penalty_ms` | From the final classification. `total_time_ms` does not include penalties |
+| `best_lap_ms`, `total_time_ms`, `penalty_ms` | From the final classification. `best_lap_ms` is empty without a complete lap. `total_time_ms` is kept only for a car that finished and does not include penalties |
 | `result` | `invalid`, `inactive`, `active`, `finished`, `did-not-finish`, `disqualified`, `not-classified`, `retired` |
 
 ### `laps`

@@ -4,13 +4,30 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 
 from kalmetra.adapters import iso_time
-from kalmetra.domain.history import CarSummary, LapSummary, SessionFilter, SessionKey, SessionPage, StoredSession
+from kalmetra.domain.history import (
+    CarSummary,
+    LapSummary,
+    PlayerResult,
+    SessionFilter,
+    SessionKey,
+    SessionPage,
+    StoredSession,
+)
 
 _SESSION_COLUMNS = ("s.id, s.game, s.session_label, s.started_at, s.part, s.ended_at, s.packet_count, s.finished,"
                     " s.category, s.session_type, s.track, s.online")
 _CAR_COLUMNS = ("car_index, is_player, is_ai, driver_name, team, final_position, grid_position, laps_completed,"
                 " best_lap_ms, total_time_ms, penalty_ms, result")
 _LAP_COLUMNS = "car_index, lap_number, lap_time_ms, sector1_ms, sector2_ms, sector3_ms, valid, top_speed_kmh"
+# The final classification knows best; without it, the player's own lap history.
+_PLAYER_RESULT = (
+    "SELECT c.session_id, c.car_index, c.final_position,"
+    " coalesce(c.best_lap_ms, (SELECT min(l.lap_time_ms) FROM laps l"
+    "  WHERE l.session_id = c.session_id AND l.car_index = c.car_index AND l.valid = 1)),"
+    " coalesce(c.laps_completed, (SELECT count(*) FROM laps l"
+    "  WHERE l.session_id = c.session_id AND l.car_index = c.car_index))"
+    " FROM cars c WHERE c.is_player = 1 AND c.session_id IN ({marks})"
+)
 
 
 # A recording renamed or moved is in the history twice: the one read last stands for the session.
@@ -101,6 +118,7 @@ class SqliteHistoryReader:
     @staticmethod
     def _stored(db: sqlite3.Connection, rows: list[tuple]) -> tuple[StoredSession, ...]:
         extras: dict[int, list[tuple[str, str]]] = {row[0]: [] for row in rows}
+        players: dict[int, PlayerResult] = {}
         if extras:
             marks = ", ".join("?" * len(extras))
             for session_id, name, value in db.execute(
@@ -108,11 +126,13 @@ class SqliteHistoryReader:
                 list(extras),
             ):
                 extras[session_id].append((name, value))
+            for session_id, *result in db.execute(_PLAYER_RESULT.format(marks=marks), list(extras)):
+                players[session_id] = PlayerResult(*result)
         return tuple(
             StoredSession(
                 SessionKey(game, label, iso_time.to_milliseconds(started)), part, iso_time.to_milliseconds(ended),
                 packets, bool(finished), category, session_type, track, _optional_bool(online),
-                tuple(extras[session_id]),
+                tuple(extras[session_id]), players.get(session_id),
             )
             for session_id, game, label, started, part, ended, packets, finished, category, session_type, track, online
             in rows

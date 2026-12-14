@@ -27,13 +27,12 @@ No jogo, ligue a telemetria UDP, formato 2026, porta 20777. O Kalmetra grava cad
 
 Depois de cada sessão, um processo separado e de prioridade baixa põe a sessão no histórico: o `kalmetra.db`, um arquivo SQLite na pasta das gravações, com sessões, carros, voltas, tempos de setor e velocidade máxima por volta. Só ficam guardados o seu nome e, offline, os dos pilotos da IA; as outras pessoas aparecem pelo índice do carro. `kalmetra index` põe à mão as gravações que faltam.
 
-`kalmetra api` serve o histórico para outros programas deste computador: só leitura, em `http://127.0.0.1:8720`, em prioridade baixa.
+`kalmetra api` abre o painel do histórico em `http://127.0.0.1:8720`: todas as sessões com o seu resultado, o resultado de cada corrida, tempos de volta e de setor, e gráficos de tempo de volta e de velocidade máxima, comparando o seu carro com qualquer outro. O mesmo endereço serve a API só de leitura para outros programas deste computador. Roda em prioridade baixa e não carrega nada da internet.
 
 O formato do arquivo está em [docs/pt-BR/recording-format.md](docs/pt-BR/recording-format.md), o banco do histórico em [docs/pt-BR/database.md](docs/pt-BR/database.md) e a API em [docs/pt-BR/api.md](docs/pt-BR/api.md).
 
 ## O que vem por aí
 
-- Painel de histórico no navegador.
 - Kit para Python e TypeScript.
 - Espaço para outros jogos de corrida virtual.
 - Telas e manual em inglês e português do Brasil, com outros idiomas por arquivos de idioma.

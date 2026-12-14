@@ -29,7 +29,12 @@ from kalmetra.adapters.outbound.f1pcap.recording_files import (
     recorded_game,
 )
 from kalmetra.adapters.outbound.sqlite.history_reader import SqliteHistoryReader
-from kalmetra.adapters.outbound.sqlite.session_store import DATABASE_FILE_NAME, NewerSchema, SqliteSessionStore
+from kalmetra.adapters.outbound.sqlite.session_store import (
+    DATABASE_FILE_NAME,
+    NewerSchema,
+    SqliteSessionStore,
+    upgrade_history,
+)
 from kalmetra.adapters.process.background_work import BackgroundWork, StartBackground
 from kalmetra.adapters.process.low_priority import lower_own_priority, start_low_priority
 from kalmetra.application.classification import FailSafeClassifier
@@ -39,7 +44,7 @@ from kalmetra.application.recording_loop import run_recording_loop
 from kalmetra.application.session_recorder import SessionRecorder
 from kalmetra.domain.recording import RecordedSession, RecordingKey
 from kalmetra.games.f1_25.game import F125Game
-from kalmetra.i18n.translator import CORE_CATALOG, Translator, detect_language, load_translator
+from kalmetra.i18n.translator import CORE_CATALOG, LocaleCatalogs, Translator, detect_language, load_translator
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -141,7 +146,7 @@ def index(options: IndexOptions, reporter: ConsoleReporter,
         return 130
 
 
-def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator,
+def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, language: str,
         lower_priority: Callable[[], None] = lower_own_priority,
         serve: "Callable[[FastAPI, socket.socket], None] | None" = None) -> int:
     # Imported here: FastAPI and pydantic would add their load time and memory to the recorder, which never serves.
@@ -155,11 +160,26 @@ def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator,
         return 1
     with listener:
         _lower(lower_priority)  # the API answers with the time the game leaves idle
-        history = SqliteHistoryReader(options.data_directory / DATABASE_FILE_NAME)
-        app = create_app(history, translate, version("kalmetra"))
+        database = options.data_directory / DATABASE_FILE_NAME
+        _upgrade_history(database, reporter)
+        history = SqliteHistoryReader(database)
+        app = create_app(history, translate, version("kalmetra"), LocaleCatalogs(LOCALE_PACKAGES, language),
+                         server.built_dashboard())
         reporter.api_listening(listener.getsockname()[1])
         (serve or server.serve)(app, listener)
     return 0
+
+
+def _upgrade_history(database: Path, reporter: ConsoleReporter) -> None:
+    # The reader opens read-only, so an older history is migrated here before anyone reads it.
+    if not database.exists():
+        return
+    try:
+        upgrade_history(database)
+    except NewerSchema:
+        reporter.history_newer()
+    except sqlite3.Error as error:
+        reporter.history_upgrade_failed(str(database), error)
 
 
 def _lower(lower_priority: Callable[[], None]) -> None:
@@ -218,5 +238,5 @@ def main(argv: list[str] | None = None) -> int:
     if isinstance(options, IndexOptions):
         return index(options, reporter)
     if isinstance(options, ApiOptions):
-        return api(options, reporter, translate)
+        return api(options, reporter, translate, language)
     return record(options, reporter, lambda arguments: start_low_priority(["--lang", language, *arguments]))

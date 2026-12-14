@@ -36,6 +36,20 @@ def load_translator(language: str, catalogs: Sequence[str] = (CORE_CATALOG,)) ->
     return Translator(messages, fallback)
 
 
+class LocaleCatalogs:
+    """Whole languages for a client that translates on its own, such as the dashboard."""
+
+    def __init__(self, catalogs: Sequence[str], default_language: str) -> None:
+        self._catalogs = catalogs
+        self.default_language = default_language
+        self.languages = SUPPORTED_LANGUAGES
+
+    def messages(self, language: str) -> dict[str, str] | None:
+        if language not in self.languages:
+            return None
+        return _read_messages(DEFAULT_LANGUAGE, self._catalogs) | _read_messages(language, self._catalogs)
+
+
 def detect_language(explicit: str | None, environment: str | None, system_locale: str | None) -> str:
     for candidate in (explicit, environment):
         if candidate in SUPPORTED_LANGUAGES:
