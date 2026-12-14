@@ -89,3 +89,21 @@ def test_the_recorder_does_not_load_what_the_update_check_needs():
                             capture_output=True, text=True, check=True).stdout.strip()
 
     assert loaded == "False"
+
+
+def test_the_installed_program_is_updated_with_the_new_installer():
+    lines: list[str] = []
+    reporter = ConsoleReporter(load_translator("en", LOCALE_PACKAGES), lines.append)
+
+    update(reporter, UpdateChecker("1.0.0", FakeReleases(Release("1.1.0", PAGE, "")), None))
+
+    assert lines[-1] == ("To update, close every Kalmetra window, then download and run the new installer "
+                         "from the release page.")
+
+
+def test_only_a_python_install_is_updated_with_a_command(monkeypatch):
+    from kalmetra.main import upgrade_command
+
+    assert upgrade_command() == UPGRADE_COMMAND
+    monkeypatch.setattr(kalmetra.main.sys, "frozen", True, raising=False)
+    assert upgrade_command() is None

@@ -141,3 +141,31 @@ def test_usage_line_is_translated_once(capsys):
 
     error = capsys.readouterr().err
     assert error.startswith("uso: kalmetra record") and "uso: uso:" not in error
+
+
+class WaitingFeed(ClosedFeed):
+    def __init__(self, port, bind_address):
+        self._closed = False
+
+    def next_packet(self, timeout):
+        if self._closed:
+            raise FeedClosed
+        return None
+
+    def close(self):
+        self._closed = True
+
+
+def test_a_stop_request_ends_the_recording_as_ctrl_c_does(monkeypatch, tmp_path):
+    import threading
+
+    monkeypatch.setattr("kalmetra.main.UdpPacketFeed", WaitingFeed)
+    console, lines = reporter()
+    stop = threading.Event()
+    stop.set()
+
+    code = record(RecordOptions(20777, "127.0.0.1", tmp_path, "f1_25"), console, lambda arguments: FakeProcess([]),
+                  stop)
+
+    assert code == 0
+    assert lines[-1].startswith("Stopped.")

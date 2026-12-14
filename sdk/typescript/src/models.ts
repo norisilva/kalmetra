@@ -90,5 +90,5 @@ export interface Update {
   newer: boolean
   release_url: string | null
   notes: string | null
-  upgrade_command: string
+  upgrade_command: string | null
 }

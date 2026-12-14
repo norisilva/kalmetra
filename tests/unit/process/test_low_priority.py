@@ -13,6 +13,14 @@ def test_command_runs_kalmetra_with_the_same_python():
     assert command == [sys.executable, "-m", "kalmetra", "recover", "a.f1pcap.part"]
 
 
+def test_the_packaged_program_runs_itself(monkeypatch):
+    monkeypatch.setattr(low_priority.sys, "frozen", True, raising=False)
+
+    command, _ = low_priority_launch(["index"])
+
+    assert command == [sys.executable, "index"]
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows priority classes")
 def test_windows_process_starts_in_the_idle_priority_class():
     _, creation_flags = low_priority_launch([])

@@ -5,7 +5,8 @@ import sys
 
 def low_priority_launch(arguments: list[str]) -> tuple[list[str], int]:
     creation_flags = subprocess.IDLE_PRIORITY_CLASS if sys.platform == "win32" else 0
-    return [sys.executable, "-m", "kalmetra", *arguments], creation_flags
+    program = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, "-m", "kalmetra"]
+    return [*program, *arguments], creation_flags
 
 
 def start_low_priority(arguments: list[str]) -> subprocess.Popen:

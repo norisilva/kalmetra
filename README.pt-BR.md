@@ -8,12 +8,16 @@ O Kalmetra escuta a telemetria que o jogo manda pela rede, grava cada sessão em
 
 ## Como usar
 
-Precisa do Python 3.12 ou mais novo.
+No Windows, baixe o `Kalmetra-Setup-<versão>.exe` na [página de versões](https://github.com/norisilva/kalmetra/releases), rode e abra o **Kalmetra** pelo menu Iniciar. Não precisa de Python nem de administrador. Uma janela mostra o que o gravador está fazendo e o painel do histórico abre no navegador; feche a janela para parar. Enquanto o instalador não tiver assinatura digital, o Windows pode avisar que o editor é desconhecido: escolha **Mais informações** e **Executar assim mesmo**. Desinstalar mantém as suas gravações e o histórico.
+
+Com Python 3.12 ou mais novo, em qualquer sistema:
 
 ```
 pip install .
-kalmetra record
+kalmetra
 ```
+
+`kalmetra` sozinho faz o mesmo que o atalho do menu Iniciar: grava e abre o painel. `kalmetra record` só grava.
 
 No jogo, ligue a telemetria UDP, formato 2026, porta 20777. O Kalmetra grava cada sessão no seu próprio arquivo `.f1pcap` enquanto ela acontece e fecha o arquivo quando a sessão termina: no resultado final, quando começa outra sessão ou depois de dois minutos sem dados. Cada sessão é classificada enquanto é gravada: tipo, pista, carro (F1 26 ou genérico) e se é online ou offline, decididos pela maioria dos pacotes da sessão, nunca pelo primeiro. O nome do arquivo e a mensagem de salvamento dizem o que ela foi, como em `..._race_jeddah_....f1pcap`. Se o gravador parar de repente, ele recupera na próxima vez o que já tinha gravado, num processo separado e de baixa prioridade, que cede a vez ao jogo.
 

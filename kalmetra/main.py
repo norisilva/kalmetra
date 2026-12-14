@@ -16,11 +16,14 @@ from kalmetra.adapters.inbound.cli.arguments import (
     IndexOptions,
     RecordOptions,
     RecoverOptions,
+    StartOptions,
     UpdateOptions,
     parse_command,
     requested_language,
 )
+from kalmetra.adapters.inbound.cli.console_output import BackgroundPrinter
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
+from kalmetra.adapters.inbound.cli.console_window import stop_when_closed
 from kalmetra.adapters.inbound.udp.packet_feed import UdpPacketFeed
 from kalmetra.adapters.outbound.f1pcap.recording_files import (
     F1pcapRecordingSink,
@@ -92,7 +95,9 @@ class _IndexAfterSave:
         self._background.run(["index", "--data-dir", str(self._data_directory), session.location])
 
 
-def record(options: RecordOptions, reporter: ConsoleReporter, start_background: StartBackground) -> int:
+def record(options: RecordOptions, reporter: ConsoleReporter, start_background: StartBackground,
+           stop: threading.Event | None = None) -> int:
+    stop = stop or threading.Event()
     try:
         feed = UdpPacketFeed(options.port, options.bind_address)
     except OSError as error:
@@ -115,8 +120,8 @@ def record(options: RecordOptions, reporter: ConsoleReporter, start_background: 
             background.run(["recover", *data_directory, *map(str, leftovers)])
         else:
             background.run(["index", *data_directory])
-        while loop.is_alive():
-            loop.join(0.5)
+        while loop.is_alive() and not stop.wait(0.25):
+            pass
     except KeyboardInterrupt:
         pass
     finally:
@@ -128,6 +133,30 @@ def record(options: RecordOptions, reporter: ConsoleReporter, start_background: 
         reporter.failed(failures[0])
         return 1
     return 0
+
+
+def start(options: StartOptions, reporter: ConsoleReporter, start_background: StartBackground,
+          open_dashboard: Callable[[str], None], wait_to_close: Callable[[], object],
+          stop: threading.Event | None = None) -> int:
+    dashboard = start_background(["api", "--port", str(options.api_port),
+                                  "--data-dir", str(options.record.data_directory)])
+    url = f"http://127.0.0.1:{options.api_port}/"
+    reporter.dashboard_address(url)
+    open_dashboard(url)
+    failure: Exception | None = None
+    try:
+        code = record(options.record, reporter, start_background, stop)
+    except Exception as error:
+        code, failure = 1, error
+    finally:
+        dashboard.terminate()
+        dashboard.wait()
+    if failure is not None:
+        reporter.start_failed(failure)
+    if code != 0:
+        reporter.press_enter_to_close()  # opened with a double click, the window would close before it is read
+        wait_to_close()
+    return code
 
 
 def recover(options: RecoverOptions, reporter: ConsoleReporter,
@@ -192,7 +221,11 @@ def update_checker() -> UpdateChecker:
     from kalmetra.adapters.outbound.github.releases import GitHubReleases
 
     current = version("kalmetra")
-    return UpdateChecker(current, GitHubReleases(RELEASES_REPOSITORY, f"kalmetra/{current}"), UPGRADE_COMMAND)
+    return UpdateChecker(current, GitHubReleases(RELEASES_REPOSITORY, f"kalmetra/{current}"), upgrade_command())
+
+
+def upgrade_command() -> str | None:
+    return None if getattr(sys, "frozen", False) else UPGRADE_COMMAND
 
 
 def _upgrade_history(database: Path, reporter: ConsoleReporter) -> None:
@@ -257,6 +290,8 @@ def main(argv: list[str] | None = None) -> int:
     language = detect_language(requested_language(argv), os.environ.get("KALMETRA_LANG"), locale.getlocale()[0])
     translate = load_translator(language, LOCALE_PACKAGES)
     options = parse_command(argv, translate, list(GAMES))
+    if isinstance(options, (RecordOptions, StartOptions)):
+        return _record_with_window(options, translate, language)
     reporter = ConsoleReporter(translate, functools.partial(print, flush=True))
     if isinstance(options, RecoverOptions):
         return recover(options, reporter)
@@ -264,6 +299,37 @@ def main(argv: list[str] | None = None) -> int:
         return index(options, reporter)
     if isinstance(options, ApiOptions):
         return api(options, reporter, translate, language)
-    if isinstance(options, UpdateOptions):
-        return update(reporter, update_checker())
-    return record(options, reporter, lambda arguments: start_low_priority(["--lang", language, *arguments]))
+    return update(reporter, update_checker())
+
+
+def _record_with_window(options: RecordOptions | StartOptions, translate: Translator, language: str) -> int:
+    printer = BackgroundPrinter()
+    reporter = ConsoleReporter(translate, printer)
+    start_background = functools.partial(_start_kalmetra, language)
+    stop, finished = threading.Event(), threading.Event()
+    stop_when_closed(stop, finished)
+    try:
+        if isinstance(options, StartOptions):
+            # Imported here: urllib.request would add its load time to the plain recorder, which opens no page.
+            from kalmetra.adapters.process.browser import open_in_background
+
+            return start(options, reporter, start_background,
+                         lambda url: open_in_background(options.api_port, url, reporter.dashboard_unavailable),
+                         functools.partial(_wait_for_enter, printer, finished), stop)
+        return record(options, reporter, start_background, stop)
+    finally:
+        finished.set()  # before the last lines: Windows gives a closed window only about 5 s
+        printer.flush(timeout=1.0)
+
+
+def _start_kalmetra(language: str, arguments: list[str]):
+    return start_low_priority(["--lang", language, *arguments])
+
+
+def _wait_for_enter(printer: BackgroundPrinter, finished: threading.Event) -> None:
+    finished.set()  # nothing left to save: closing the window now needs no wait
+    printer.flush(timeout=1.0)
+    try:
+        input()
+    except EOFError:
+        pass

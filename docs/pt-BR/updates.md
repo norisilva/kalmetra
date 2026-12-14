@@ -10,9 +10,9 @@ Clique em **Procurar versão nova**, no alto do painel, ou rode:
 kalmetra update
 ```
 
-O Kalmetra pergunta à [página de versões](https://github.com/norisilva/kalmetra/releases) no GitHub qual é a versão mais nova. Ele só faz isso quando você pede, nunca sozinho, e não manda nada além desse pedido: nem sessões, nem nomes, nem configurações. Como todo pedido na internet, o GitHub vê o seu endereço de rede, e o pedido diz qual versão do Kalmetra pergunta. Se houver versão nova, ele mostra o número, as novidades, o link da página dela e o comando que atualiza. Ele nunca instala nada sozinho.
+O Kalmetra pergunta à [página de versões](https://github.com/norisilva/kalmetra/releases) no GitHub qual é a versão mais nova. Ele só faz isso quando você pede, nunca sozinho, e não manda nada além desse pedido: nem sessões, nem nomes, nem configurações. Como todo pedido na internet, o GitHub vê o seu endereço de rede, e o pedido diz qual versão do Kalmetra pergunta. Se houver versão nova, ele mostra o número, as novidades, o link da página dela e como atualizar. Ele nunca instala nada sozinho.
 
-Para atualizar, feche todas as janelas do Kalmetra (o gravador e o `kalmetra api`) e rode:
+Para atualizar, feche todas as janelas do Kalmetra. Instalado pelo instalador do Windows, baixe o instalador novo na página da versão e rode: as gravações e o histórico ficam. Instalado pelo pip, rode:
 
 ```
 python -m pip install --upgrade kalmetra

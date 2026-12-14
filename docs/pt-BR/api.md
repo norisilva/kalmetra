@@ -105,7 +105,7 @@ Pergunta à [página de versões](https://github.com/norisilva/kalmetra/releases
  "upgrade_command": "python -m pip install --upgrade kalmetra"}
 ```
 
-`latest_version`, `release_url` e `notes` vêm vazios enquanto nada foi publicado. Mais em [versões e atualização](updates.md).
+`latest_version`, `release_url` e `notes` vêm vazios enquanto nada foi publicado. `upgrade_command` vem vazio no programa instalado pelo instalador do Windows, que se atualiza baixando o instalador novo em `release_url`. Mais em [versões e atualização](updates.md).
 
 ## Erros
 

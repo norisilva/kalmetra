@@ -124,7 +124,7 @@ class Update(BaseModel):
     newer: bool
     release_url: str | None
     notes: str | None
-    upgrade_command: str
+    upgrade_command: str | None
 
     @classmethod
     def of(cls, check: UpdateCheck) -> "Update":

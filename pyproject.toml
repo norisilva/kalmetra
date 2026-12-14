@@ -21,6 +21,7 @@ Issues = "https://github.com/norisilva/kalmetra/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "colorama", "deepdiff", "httpx2"]
+package = ["pyinstaller==6.22.3", "pyinstaller-hooks-contrib==2026.11"]  # the Windows program and installer
 
 [project.scripts]
 kalmetra = "kalmetra.main:main"

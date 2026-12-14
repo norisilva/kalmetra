@@ -34,6 +34,18 @@ class ConsoleReporter:
     def api_listening(self, port: int) -> None:
         self._say("api.listening", port=port)
 
+    def dashboard_address(self, url: str) -> None:
+        self._say("start.dashboard", url=url)
+
+    def dashboard_unavailable(self, url: str) -> None:
+        self._say("start.dashboard_unavailable", url=url)
+
+    def start_failed(self, error: Exception) -> None:
+        self._say("start.failed", error=error)
+
+    def press_enter_to_close(self) -> None:
+        self._say("start.press_enter")
+
     def port_unavailable(self, port: int, error: OSError) -> None:
         self._say("record.port_in_use", port=port, error=error.strerror or error)
 
@@ -63,7 +75,10 @@ class ConsoleReporter:
         notes = _printable(check.latest.notes).strip()
         if notes:
             self._say("update.notes", notes=notes)
-        self._say("update.how", command=check.upgrade_command)
+        if check.upgrade_command is None:
+            self._say("update.installer")
+        else:
+            self._say("update.how", command=check.upgrade_command)
 
     def update_not_needed(self, current: str) -> None:
         self._say("update.newest", current=current)

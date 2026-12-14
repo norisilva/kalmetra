@@ -8,12 +8,16 @@ Kalmetra listens to the telemetry the game sends over the network, writes every 
 
 ## Usage
 
-Requires Python 3.12 or newer.
+On Windows, download `Kalmetra-Setup-<version>.exe` from the [releases page](https://github.com/norisilva/kalmetra/releases), run it and open **Kalmetra** from the Start menu. It needs no Python and no administrator rights. A window shows what the recorder is doing and the history dashboard opens in the browser; close the window to stop. Until the installer is digitally signed, Windows may warn about an unknown publisher: choose **More info** and **Run anyway**. Uninstalling keeps your recordings and history.
+
+With Python 3.12 or newer, on any system:
 
 ```
 pip install .
-kalmetra record
+kalmetra
 ```
+
+`kalmetra` on its own does what the Start menu entry does: it records and opens the dashboard. `kalmetra record` only records.
 
 In the game, turn on UDP telemetry, format 2026, port 20777. Kalmetra writes each session to its own `.f1pcap` file as it happens and closes it when the session ends: on the final results, when a new session starts, or after two minutes without data. Each session is classified while it is recorded: type, track, car (F1 26 or generic) and online or offline, decided by most of the session's packets, never by the first one. The file name and the saved message say what it was, as in `..._race_jeddah_....f1pcap`. If the recorder stops unexpectedly, the next start recovers what was already written, in a separate low-priority process that gives way to the game.
 

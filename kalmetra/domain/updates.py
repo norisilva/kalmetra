@@ -17,7 +17,7 @@ class Release:
 class UpdateCheck:
     current: str
     latest: Release | None
-    upgrade_command: str
+    upgrade_command: str | None  # None: this install has no command that updates it
 
     @property
     def newer(self) -> bool:

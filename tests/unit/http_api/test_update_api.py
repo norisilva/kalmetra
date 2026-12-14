@@ -65,3 +65,13 @@ def test_a_web_page_is_not_allowed_to_send_the_header():
 
     assert response.status_code == 405
     assert "Access-Control-Allow-Origin" not in response.headers
+
+
+def test_the_installed_program_has_no_command_to_update():
+    app = create_app(FakeHistory(), load_translator("en"), version="1.0.0",
+                     locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
+                     updates=UpdateChecker("1.0.0", FakeReleases(Release("1.1.0", PAGE, "")), None))
+
+    response = TestClient(app, base_url="http://127.0.0.1:8720").get("/v1/update", headers=ASK)
+
+    assert response.json()["upgrade_command"] is None

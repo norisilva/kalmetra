@@ -27,7 +27,7 @@ const EXAMPLES: Record<string, object> = {
     top_speed_kmh: null } satisfies Lap,
   Languages: { languages: ['en'], default: 'en' } satisfies Languages,
   Update: { current_version: '1.0.0', latest_version: null, newer: false, release_url: null, notes: null,
-    upgrade_command: 'python -m pip install --upgrade kalmetra' } satisfies Update,
+    upgrade_command: null } satisfies Update,
 }
 
 const QUERY = {
