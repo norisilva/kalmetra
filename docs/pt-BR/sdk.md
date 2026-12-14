@@ -61,6 +61,9 @@ As respostas são o JSON da API, com tipos. As datas são texto ISO 8601; `since
 | `languages()` | `languages()` | `GET /v1/locales` |
 | `messages(language)` | `messages(language)` | `GET /v1/locales/{language}` |
 | `check_update()` | `checkUpdate()` | `GET /v1/update`, com o cabeçalho que ela pede |
+| `settings()` | `settings()` | `GET /v1/settings` |
+| `recorded_game()` | `recordedGame()` | `GET /v1/settings/game` |
+| `change_settings(settings)` | `changeSettings(settings)` | `PUT /v1/settings`, com o cabeçalho que ela pede; a única chamada que muda alguma coisa |
 
 O cliente recebe o endereço e um tempo limite: `KalmetraClient("http://127.0.0.1:9000", timeout=5)` em Python, `new KalmetraClient({ baseUrl: 'http://127.0.0.1:9000', timeoutMs: 5000 })` em TypeScript, que também aceita o seu próprio `fetch`.
 

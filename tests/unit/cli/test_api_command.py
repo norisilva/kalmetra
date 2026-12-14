@@ -11,7 +11,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from kalmetra.adapters.inbound.cli.arguments import ApiOptions, parse_command
+from kalmetra.adapters.inbound.cli.arguments import ApiOptions, default_settings_file, parse_command
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
 from kalmetra.i18n.translator import load_translator
 from kalmetra.adapters.outbound.sqlite.session_store import SqliteSessionStore
@@ -22,9 +22,10 @@ from tests.integration.test_sqlite_session_store import race
 def test_api_command_takes_a_port_and_the_data_folder():
     translate = load_translator("en")
 
-    options = parse_command(["api", "--port", "9000", "--data-dir", "here"], translate, ["f1_25"])
+    options = parse_command(["api", "--port", "9000", "--data-dir", "here", "--game", "f1_25"], translate, ["f1_25"])
 
-    assert options == ApiOptions(9000, Path("here"))
+    assert options == ApiOptions(9000, Path("here"), default_settings_file(), "f1_25")
+    assert parse_command(["api"], translate, ["f1_25"]).game_id == "f1_25"
     assert parse_command(["api"], translate, ["f1_25"]).port == 8720
 
 
@@ -44,18 +45,18 @@ def test_the_api_listens_only_on_this_computer(tmp_path):
     def serve(app, listener: socket.socket) -> None:
         served.append((app, listener.getsockname()))
 
-    exit_code = api(ApiOptions(0, tmp_path), ConsoleReporter(load_translator("en"), lines.append),
+    exit_code = api(ApiOptions(0, tmp_path, tmp_path / "settings.json", "f1_25"), ConsoleReporter(load_translator("en"), lines.append),
                     load_translator("en"), "en", lower_priority=lambda: None, serve=serve)
 
     assert exit_code == 0
     [(app, (address, port))] = served
     assert address == "127.0.0.1" and app.openapi()["info"]["title"] == "Kalmetra"
-    assert lines == [f"History dashboard and API at http://127.0.0.1:{port}, read only. Press Ctrl+C to stop."]
+    assert lines == [f"History dashboard and API at http://127.0.0.1:{port}. Press Ctrl+C to stop."]
 
 
 def serve_nothing(tmp_path, lines: list[str] | None = None) -> int:
     reporter = ConsoleReporter(load_translator("en"), (lines if lines is not None else []).append)
-    return api(ApiOptions(0, tmp_path), reporter, load_translator("en"), "en", lower_priority=lambda: None,
+    return api(ApiOptions(0, tmp_path, tmp_path / "settings.json", "f1_25"), reporter, load_translator("en"), "en", lower_priority=lambda: None,
                serve=lambda app, listener: None)
 
 
@@ -119,7 +120,7 @@ def test_a_port_in_use_is_reported(tmp_path):
         port = taken.getsockname()[1]
         lines: list[str] = []
 
-        exit_code = api(ApiOptions(port, tmp_path), ConsoleReporter(load_translator("en"), lines.append),
+        exit_code = api(ApiOptions(port, tmp_path, tmp_path / "settings.json", "f1_25"), ConsoleReporter(load_translator("en"), lines.append),
                         load_translator("en"), "en", lower_priority=lambda: None, serve=lambda app, listener: None)
 
     assert exit_code == 1

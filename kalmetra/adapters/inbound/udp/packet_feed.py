@@ -21,8 +21,12 @@ class UdpPacketFeed:
         queue_capacity: int = 60_000,
         receive_buffer_bytes: int = 8 * 1024 * 1024,
         clock: Callable[[], float] = time.time,
+        forward_port: int | None = None,
     ) -> None:
         self._socket = self._bind(bind_address, port, receive_buffer_bytes)
+        # A socket of its own: on Windows an unreachable port fails the next receive of the socket that sent to it.
+        self._forward_socket = self._forwarding_socket() if forward_port else None
+        self._forward_to = ("127.0.0.1", forward_port)
         self._queue: queue.Queue = queue.Queue(maxsize=queue_capacity)
         self._clock = clock
         self._closing = threading.Event()
@@ -32,6 +36,7 @@ class UdpPacketFeed:
         self.received = 0
         self.dropped = 0
         self.receive_errors = 0
+        self.forward_errors = 0
 
     @staticmethod
     def _bind(address: str, port: int, receive_buffer_bytes: int) -> socket.socket:
@@ -46,6 +51,12 @@ class UdpPacketFeed:
         except OSError:
             sock.close()
             raise
+        return sock
+
+    @staticmethod
+    def _forwarding_socket() -> socket.socket:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setblocking(False)  # a slow other program costs it the packet, never the recorder its time
         return sock
 
     def start(self) -> None:
@@ -68,9 +79,12 @@ class UdpPacketFeed:
             self._thread.join()
         self._stopped.set()
         self._socket.close()
+        if self._forward_socket is not None:
+            self._forward_socket.close()
 
     def _receive_loop(self) -> None:
         receive, now, enqueue = self._socket.recv, self._clock, self._queue.put_nowait
+        forward, forward_to = (self._forward_socket.sendto if self._forward_socket else None), self._forward_to
         backoff = 0.0
         while not self._closing.is_set():
             try:
@@ -85,8 +99,14 @@ class UdpPacketFeed:
                 continue
             backoff = 0.0
             self.received += 1
+            received_at = now()
+            if forward is not None:
+                try:
+                    forward(packet, forward_to)
+                except OSError:
+                    self.forward_errors += 1  # the other program closed: the recording goes on
             try:
-                enqueue((now(), packet))
+                enqueue((received_at, packet))
             except queue.Full:
                 self.dropped += 1
         self._stopped.set()

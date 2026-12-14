@@ -149,3 +149,25 @@ class Update:
     def from_json(cls, data: Json) -> "Update":
         return cls(data["current_version"], data["latest_version"], data["newer"], data["release_url"],
                    data["notes"], data["upgrade_command"])
+
+
+@dataclass(frozen=True, slots=True)
+class KalmetraGame:
+    id: str
+    default_port: int
+    can_configure: bool
+
+    @classmethod
+    def from_json(cls, data: Json) -> "KalmetraGame":
+        return cls(data["id"], data["default_port"], data["can_configure"])
+
+
+@dataclass(frozen=True, slots=True)
+class KalmetraSettings:
+    telemetry_port: int
+    forward_port: int | None
+    configure_game: bool
+
+    @classmethod
+    def from_json(cls, data: Json) -> "KalmetraSettings":
+        return cls(data["telemetry_port"], data["forward_port"], data["configure_game"])

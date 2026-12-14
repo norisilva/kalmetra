@@ -6,7 +6,7 @@ import sqlite3
 import sys
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.metadata import version
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -32,6 +32,7 @@ from kalmetra.adapters.outbound.f1pcap.recording_files import (
     finished_recordings,
     recorded_game,
 )
+from kalmetra.adapters.outbound.settings.json_file import JsonSettingsFile
 from kalmetra.adapters.outbound.sqlite.history_reader import SqliteHistoryReader
 from kalmetra.adapters.outbound.sqlite.session_store import (
     DATABASE_FILE_NAME,
@@ -48,12 +49,14 @@ from kalmetra.adapters.process.packaged_program import (
 )
 from kalmetra.application.classification import FailSafeClassifier
 from kalmetra.application.indexing import index_recordings
-from kalmetra.application.ports import GameModule, PacketFeed, ReleaseSourceUnavailable
+from kalmetra.application.ports import GameModule, GameTelemetrySetup, PacketFeed, ReleaseSourceUnavailable
 from kalmetra.application.recording_loop import run_recording_loop
 from kalmetra.application.session_recorder import SessionRecorder
 from kalmetra.application.updates import UpdateChecker
 from kalmetra.domain.recording import RecordedSession, RecordingKey
+from kalmetra.domain.settings import GameProfile, Settings
 from kalmetra.games.f1_25.game import F125Game
+from kalmetra.games.f1_25.telemetry_setup import GAME_PROCESS, F125TelemetrySetup
 from kalmetra.i18n.translator import CORE_CATALOG, LocaleCatalogs, Translator, detect_language, load_translator
 
 if TYPE_CHECKING:
@@ -64,9 +67,17 @@ if TYPE_CHECKING:
 class GamePlugin:
     build: Callable[[], GameModule]
     locale_catalog: str
+    default_port: int
+    telemetry_setup: Callable[[], GameTelemetrySetup] | None = None  # a game whose settings Kalmetra can set
 
 
-GAMES = {"f1_25": GamePlugin(F125Game, "kalmetra.games.f1_25.locales")}
+def _f1_25_telemetry_setup() -> GameTelemetrySetup:
+    from kalmetra.adapters.process.system import documents_folder, process_running
+
+    return F125TelemetrySetup.in_documents(documents_folder(), lambda: process_running(GAME_PROCESS))
+
+
+GAMES = {"f1_25": GamePlugin(F125Game, "kalmetra.games.f1_25.locales", 20777, _f1_25_telemetry_setup)}
 LOCALE_PACKAGES = (CORE_CATALOG, *(game.locale_catalog for game in GAMES.values()))
 RELEASES_REPOSITORY = "norisilva/kalmetra"
 UPGRADE_COMMAND = "python -m pip install --upgrade kalmetra"
@@ -104,7 +115,7 @@ def record(options: RecordOptions, reporter: ConsoleReporter, start_background: 
            stop: threading.Event | None = None) -> int:
     stop = stop or threading.Event()
     try:
-        feed = UdpPacketFeed(options.port, options.bind_address)
+        feed = UdpPacketFeed(options.port, options.bind_address, forward_port=options.forward_port)
     except OSError as error:
         reporter.port_unavailable(options.port, error)
         return 1
@@ -119,6 +130,8 @@ def record(options: RecordOptions, reporter: ConsoleReporter, start_background: 
     feed.start()
     loop, failures = start_recording_thread(feed, recorder)
     reporter.listening(feed.port, options.data_directory)
+    if options.forward_port is not None:
+        reporter.forwarding(options.forward_port)
     try:
         # Started once recording runs, at idle priority: recovery and indexing give way to the race.
         if leftovers:
@@ -134,6 +147,8 @@ def record(options: RecordOptions, reporter: ConsoleReporter, start_background: 
         background.stop_all()  # sessions saved on the way out are indexed on the next start
         loop.join()
     reporter.stopped(feed.received, feed.dropped, recorder.ignored_packets, feed.receive_errors)
+    if options.forward_port is not None and feed.forward_errors:
+        reporter.not_forwarded(feed.forward_errors, options.forward_port)
     if failures:
         reporter.failed(failures[0])
         return 1
@@ -141,16 +156,20 @@ def record(options: RecordOptions, reporter: ConsoleReporter, start_background: 
 
 
 def start(options: StartOptions, reporter: ConsoleReporter, start_background: StartBackground,
-          open_dashboard: Callable[[str], None], wait_to_close: Callable[[], object],
+          open_dashboard: Callable[[str], None], wait_to_close: Callable[[], object], *,
+          settings: Settings, game_setup: Callable[[], GameTelemetrySetup] | None,
           stop: threading.Event | None = None) -> int:
+    if settings.configure_game and game_setup is not None:
+        _set_game_telemetry(game_setup, settings.telemetry_port, reporter)
+    recording = replace(options.record, port=settings.telemetry_port, forward_port=settings.forward_port)
     dashboard = start_background(["api", "--port", str(options.api_port),
-                                  "--data-dir", str(options.record.data_directory)])
+                                  "--data-dir", str(options.record.data_directory), "--game", options.record.game_id])
     url = f"http://127.0.0.1:{options.api_port}/"
     reporter.dashboard_address(url)
     open_dashboard(url)
     failure: Exception | None = None
     try:
-        code = record(options.record, reporter, start_background, stop)
+        code = record(recording, reporter, start_background, stop)
     except Exception as error:
         code, failure = 1, error
     finally:
@@ -162,6 +181,17 @@ def start(options: StartOptions, reporter: ConsoleReporter, start_background: St
         reporter.press_enter_to_close()  # opened with a double click, the window would close before it is read
         wait_to_close()
     return code
+
+
+def _settings_file(path: Path, game: GamePlugin) -> JsonSettingsFile:
+    return JsonSettingsFile(path, defaults=Settings(telemetry_port=game.default_port))
+
+
+def _set_game_telemetry(game_setup: Callable[[], GameTelemetrySetup], port: int, reporter: ConsoleReporter) -> None:
+    try:
+        reporter.game_setup(game_setup().configure(port), port)
+    except Exception as error:
+        reporter.game_setup_failed(error)  # nothing in setting the game may keep the race from being recorded
 
 
 def recover(options: RecoverOptions, reporter: ConsoleReporter,
@@ -201,8 +231,10 @@ def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, l
         database = options.data_directory / DATABASE_FILE_NAME
         _upgrade_history(database, reporter)
         history = SqliteHistoryReader(database)
+        game = GAMES[options.game_id]
         app = create_app(history, translate, version("kalmetra"), LocaleCatalogs(LOCALE_PACKAGES, language),
-                         server.built_dashboard(), update_checker())
+                         server.built_dashboard(), update_checker(), _settings_file(options.settings_file, game),
+                         GameProfile(options.game_id, game.default_port, game.telemetry_setup is not None))
         reporter.api_listening(listener.getsockname()[1])
         (serve or server.serve)(app, listener)
     return 0
@@ -321,9 +353,12 @@ def _record_with_window(options: RecordOptions | StartOptions, translate: Transl
             # Imported here: urllib.request would add its load time to the plain recorder, which opens no page.
             from kalmetra.adapters.process.browser import open_in_background
 
+            game = GAMES[options.record.game_id]
             return start(options, reporter, start_background,
                          lambda url: open_in_background(options.api_port, url, reporter.dashboard_unavailable),
-                         functools.partial(_wait_for_enter, printer, finished), stop)
+                         functools.partial(_wait_for_enter, printer, finished),
+                         settings=_settings_file(options.settings_file, game).load(),
+                         game_setup=game.telemetry_setup, stop=stop)
         return record(options, reporter, start_background, stop)
     finally:
         finished.set()  # before the last lines: Windows gives a closed window only about 5 s

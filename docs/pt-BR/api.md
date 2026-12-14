@@ -2,7 +2,7 @@
 
 [English](../en/api.md) | **Português (Brasil)**
 
-`kalmetra api` serve o histórico para outros programas deste computador, e o painel do histórico em `/`. Ela só lê, só responde em `127.0.0.1` e roda em prioridade baixa, para nunca tirar tempo do jogo. Ela lê o mesmo `kalmetra.db` descrito no [banco](database.md) e pode rodar junto com o gravador. Ao começar, ela primeiro atualiza para a versão atual do esquema um histórico gravado por um Kalmetra mais antigo.
+`kalmetra api` serve o histórico para outros programas deste computador, e o painel do histórico em `/`. Ela só lê o histórico, só responde em `127.0.0.1` e roda em prioridade baixa, para nunca tirar tempo do jogo. Ela lê o mesmo `kalmetra.db` descrito no [banco](database.md) e pode rodar junto com o gravador. Ao começar, ela primeiro atualiza para a versão atual do esquema um histórico gravado por um Kalmetra mais antigo.
 
 ```
 kalmetra api
@@ -12,13 +12,14 @@ kalmetra api
 |---|---|
 | `--port` | `8720` |
 | `--data-dir` | a pasta das gravações, como no `kalmetra record` |
+| `--game` | o jogo cujas configurações o painel mostra; `f1_25` |
 | `--lang` | idioma das mensagens de erro |
 
 A descrição de cada rota e campo, em OpenAPI 3, está em `http://127.0.0.1:8720/openapi.json`.
 
 ## Regras
 
-- Só `GET`. Qualquer outra coisa responde `405`.
+- Só `GET`, menos o `PUT /v1/settings`. Qualquer outra coisa responde `405`. O histórico nunca é mudado.
 - Só os nomes `127.0.0.1` e `localhost`. Um pedido com outro nome responde `403`: isso impede uma página da internet de ler o histórico pelo seu navegador.
 - A versão da API está no caminho. A `v1` só ganha campos e rotas; uma mudança que quebre quem usa vira `v2`.
 - Horários em UTC, no formato ISO 8601 com milissegundos. Durações em milissegundos.
@@ -107,6 +108,36 @@ Pergunta à [página de versões](https://github.com/norisilva/kalmetra/releases
 
 `latest_version`, `release_url` e `notes` vêm vazios enquanto nada foi publicado. `upgrade_command` vem vazio no `Kalmetra.exe` portátil, que se atualiza baixando o novo em `release_url`. Mais em [versões e atualização](updates.md).
 
+## Configurações
+
+### `GET /v1/settings`
+
+As configurações do próprio Kalmetra, as das **Configurações** do painel. Elas valem na próxima vez que o Kalmetra abrir.
+
+```json
+{"telemetry_port": 20778, "forward_port": 20777, "configure_game": true}
+```
+
+| Campo | O que é |
+|---|---|
+| `telemetry_port` | a porta para onde o jogo manda; `20777` se não mudar |
+| `forward_port` | a porta de outro programa deste computador que recebe cada pacote, ou `null` quando o Kalmetra lê sozinho |
+| `configure_game` | se o Kalmetra liga a telemetria do jogo quando abre com o jogo fechado |
+
+Elas ficam no `settings.json`, ao lado da pasta das gravações (`%LOCALAPPDATA%\Kalmetra\settings.json` no Windows): os mesmos três campos e mais `"version": 1`, a versão do formato do arquivo. Arquivo ausente ou estragado vale como o padrão; campos desconhecidos são ignorados.
+
+### `GET /v1/settings/game`
+
+O jogo que o Kalmetra grava, como a tela de configurações precisa: `id`, a porta de telemetria de costume do jogo `default_port` e `can_configure`, se o Kalmetra sabe configurar a telemetria do jogo sozinho.
+
+```json
+{"id": "f1_25", "default_port": 20777, "can_configure": true}
+```
+
+### `PUT /v1/settings`
+
+Guarda os três campos do `GET /v1/settings`, todos juntos, e responde com o que guardou. É a única mudança que a API faz. O pedido precisa levar o cabeçalho `X-Kalmetra-Request: change-settings`; sem ele, responde `403` e não guarda nada. Uma página da internet não consegue mandar esse cabeçalho para este endereço, então nenhum outro site muda as configurações do Kalmetra. As portas vão de 1 a 65535 e a `forward_port` não pode ser a `telemetry_port`; fora disso, responde `422`.
+
 ## Erros
 
 Todo erro tem a mesma forma, com um `code` fixo para programas e uma `message` no idioma do `--lang`:
@@ -117,10 +148,10 @@ Todo erro tem a mesma forma, com um `code` fixo para programas e uma `message` n
 
 | Status | `code` |
 |---|---|
-| 403 | `invalid-host`, `update-check-not-asked` |
+| 403 | `invalid-host`, `update-check-not-asked`, `settings-change-not-asked` |
 | 404 | `session-not-found`, `language-not-found`, `not-found` |
 | 405 | `method-not-allowed` |
-| 422 | `invalid-request`; a mensagem diz quais parâmetros conferir |
+| 422 | `invalid-request`; a mensagem diz quais parâmetros conferir. `settings-invalid-port`, `settings-same-port` para configurações recusadas |
 | 500 | `internal-error`; os detalhes ficam na janela onde roda o `kalmetra api` |
 | 503 | `update-source-unavailable`: a página de versões não respondeu |
 | outro | `http-error` |

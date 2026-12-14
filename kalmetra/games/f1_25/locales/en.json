@@ -149,5 +149,7 @@
   "f1_25.extra.car": "{value}",
   "f1_25.extra.game_mode": "{value}",
   "f1_25.extra.ai_difficulty": "AI {value}",
-  "f1_25.extra.total_laps": "{value} laps"
+  "f1_25.extra.total_laps": "{value} laps",
+  "f1_25.settings.configure_game": "Set up F1 25 for me",
+  "f1_25.settings.manual": "In the game, under Settings, Telemetry Settings: UDP Telemetry on, UDP Format 2026, IP address 127.0.0.1, port {port}, send rate 60."
 }

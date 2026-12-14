@@ -8,7 +8,17 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from kalmetra_sdk import KalmetraApiError, KalmetraClient, KalmetraUnavailable, Lap, Player, SessionList, Update
+from kalmetra_sdk import (
+    KalmetraApiError,
+    KalmetraClient,
+    KalmetraGame,
+    KalmetraSettings,
+    KalmetraUnavailable,
+    Lap,
+    Player,
+    SessionList,
+    Update,
+)
 from tests.history_data import key_of
 from tests.sdk.live_api import RELEASE_PAGE, UPGRADE, live_api
 
@@ -172,3 +182,22 @@ def answering_once(answer: bytes) -> Iterator[tuple[str, list[bytes]]]:
     finally:
         thread.join(5)
         listener.close()
+
+
+def test_the_settings_are_read_and_changed_through_the_kit(client):
+    together = KalmetraSettings(telemetry_port=20778, forward_port=20777, configure_game=True)
+
+    assert client.settings() == KalmetraSettings(telemetry_port=20777, forward_port=None, configure_game=False)
+    assert client.change_settings(together) == together
+    assert client.settings() == together
+
+
+def test_the_recorded_game_is_read_through_the_kit(client):
+    assert client.recorded_game() == KalmetraGame(id="f1_25", default_port=20777, can_configure=True)
+
+
+def test_settings_that_cannot_work_come_back_as_an_api_error(client):
+    with pytest.raises(KalmetraApiError) as refused:
+        client.change_settings(KalmetraSettings(telemetry_port=20777, forward_port=20777, configure_game=False))
+
+    assert (refused.value.status, refused.value.code) == (422, "settings-same-port")

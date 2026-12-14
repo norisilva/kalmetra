@@ -157,3 +157,22 @@ class FakeReleases:
         if self._failure is not None:
             raise self._failure
         return self._latest
+
+
+def fake_game():
+    from kalmetra.domain.settings import GameProfile
+
+    return GameProfile("f1_25", default_port=20777, can_configure=True)
+
+
+class FakeSettings:
+    def __init__(self, settings: "Settings | None" = None) -> None:
+        from kalmetra.domain.settings import Settings
+
+        self.saved: Settings = settings or Settings()
+
+    def load(self):
+        return self.saved
+
+    def save(self, settings) -> None:
+        self.saved = settings

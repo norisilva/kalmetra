@@ -97,6 +97,35 @@ describe('KalmetraClient', () => {
     expect(new Headers(init?.headers).get('X-Kalmetra-Request')).toBe('check-update')
   })
 
+  it('reads the settings', async () => {
+    const settings = { telemetry_port: 20777, forward_port: null, configure_game: false }
+    const fetch = answering({ body: settings })
+
+    expect(await new KalmetraClient({ fetch }).settings()).toEqual(settings)
+    expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:8720/v1/settings')
+  })
+
+  it('reads the recorded game', async () => {
+    const game = { id: 'f1_25', default_port: 20777, can_configure: true }
+    const fetch = answering({ body: game })
+
+    expect(await new KalmetraClient({ fetch }).recordedGame()).toEqual(game)
+    expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:8720/v1/settings/game')
+  })
+
+  it('changes the settings with a request that says so', async () => {
+    const settings = { telemetry_port: 20778, forward_port: 20777, configure_game: true }
+    const fetch = answering({ body: settings })
+
+    expect(await new KalmetraClient({ fetch }).changeSettings(settings)).toEqual(settings)
+    const [url, init] = fetch.mock.calls[0]
+    expect(url).toBe('http://127.0.0.1:8720/v1/settings')
+    expect(init?.method).toBe('PUT')
+    expect(new Headers(init?.headers).get('X-Kalmetra-Request')).toBe('change-settings')
+    expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json')
+    expect(JSON.parse(String(init?.body))).toEqual(settings)
+  })
+
   it('turns an API error into one with its status and code', async () => {
     const fetch = answering({ status: 404, body: { error: { code: 'session-not-found', message: 'No such session.' } } })
 

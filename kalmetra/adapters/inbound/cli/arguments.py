@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NoReturn
 
+from kalmetra.domain.settings import DEFAULT_TELEMETRY_PORT as DEFAULT_PORT
 from kalmetra.i18n.translator import SUPPORTED_LANGUAGES, Translator
 
-DEFAULT_PORT = 20777
 DEFAULT_BIND_ADDRESS = "127.0.0.1"
 DEFAULT_API_PORT = 8720
 
@@ -21,12 +21,17 @@ def default_data_directory() -> Path:
     return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "kalmetra" / "recordings"
 
 
+def default_settings_file() -> Path:
+    return default_data_directory().parent / "settings.json"
+
+
 @dataclass(frozen=True)
 class RecordOptions:
     port: int
     bind_address: str
     data_directory: Path
     game_id: str
+    forward_port: int | None = None
 
 
 @dataclass(frozen=True)
@@ -45,6 +50,8 @@ class IndexOptions:
 class ApiOptions:
     port: int
     data_directory: Path
+    settings_file: Path
+    game_id: str
 
 
 @dataclass(frozen=True)
@@ -56,6 +63,7 @@ class UpdateOptions:
 class StartOptions:
     record: RecordOptions
     api_port: int
+    settings_file: Path
 
 
 def _port_number(translate: Translator):
@@ -112,6 +120,7 @@ def parse_command(
                         help=translate("cli.data_dir.help", default=data_directory))
     record.add_argument("--game", choices=game_ids, default=game_ids[0],
                         help=translate("cli.game.help", default=game_ids[0]))
+    record.add_argument("--forward-port", type=port_number, help=translate("cli.forward_port.help"))
     recover = commands.add_parser("recover", help=translate("cli.recover.help"))
     recover.add_argument("files", nargs="+", type=Path, help=translate("cli.recover.files.help"))
     recover.add_argument("--data-dir", type=Path, default=data_directory,
@@ -125,17 +134,21 @@ def parse_command(
                      help=translate("cli.api.port.help", default=DEFAULT_API_PORT))
     api.add_argument("--data-dir", type=Path, default=data_directory,
                      help=translate("cli.data_dir.help", default=data_directory))
+    api.add_argument("--game", choices=game_ids, default=game_ids[0],
+                     help=translate("cli.api.game.help", default=game_ids[0]))
     commands.add_parser("update", help=translate("cli.update.help"))
     args = parser.parse_args(argv)
+    if args.command == "record" and args.forward_port == args.port:
+        record.error(translate("cli.forward_port.same", port=args.port))
     if args.command is None:
         return StartOptions(RecordOptions(DEFAULT_PORT, DEFAULT_BIND_ADDRESS, data_directory, game_ids[0]),
-                            DEFAULT_API_PORT)
+                            DEFAULT_API_PORT, default_settings_file())
     if args.command == "recover":
         return RecoverOptions(args.files, args.data_dir)
     if args.command == "index":
         return IndexOptions(args.files, args.data_dir)
     if args.command == "api":
-        return ApiOptions(args.port, args.data_dir)
+        return ApiOptions(args.port, args.data_dir, default_settings_file(), args.game)
     if args.command == "update":
         return UpdateOptions()
-    return RecordOptions(args.port, args.bind, args.data_dir, args.game)
+    return RecordOptions(args.port, args.bind, args.data_dir, args.game, args.forward_port)

@@ -1,8 +1,9 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from kalmetra.adapters import iso_time
 
 from kalmetra.domain.history import CarSummary, LapSummary, PlayerResult, StoredSession
+from kalmetra.domain.settings import GameProfile, Settings
 from kalmetra.domain.updates import UpdateCheck
 
 API_VERSION = 1
@@ -141,3 +142,29 @@ class ErrorDetail(BaseModel):
 
 class Error(BaseModel):
     error: ErrorDetail
+
+
+class KalmetraGame(BaseModel):
+    id: str
+    default_port: int
+    can_configure: bool
+
+    @classmethod
+    def of(cls, game: GameProfile) -> "KalmetraGame":
+        return cls(id=game.id, default_port=game.default_port, can_configure=game.can_configure)
+
+
+class KalmetraSettings(BaseModel):
+    model_config = ConfigDict(strict=True)  # a port sent as text is a mistake, not a port
+
+    telemetry_port: int
+    forward_port: int | None
+    configure_game: bool
+
+    @classmethod
+    def of(cls, settings: Settings) -> "KalmetraSettings":
+        return cls(telemetry_port=settings.telemetry_port, forward_port=settings.forward_port,
+                   configure_game=settings.configure_game)
+
+    def to_settings(self) -> Settings:
+        return Settings(self.telemetry_port, self.forward_port, self.configure_game)

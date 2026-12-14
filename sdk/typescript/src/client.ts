@@ -1,5 +1,7 @@
 import { KalmetraApiError, KalmetraUnavailable } from './errors.js'
-import type { Info, Lap, Languages, Session, SessionList, SessionQuery, SessionWithCars, Update } from './models.js'
+import type {
+  Info, KalmetraGame, KalmetraSettings, Lap, Languages, Session, SessionList, SessionQuery, SessionWithCars, Update,
+} from './models.js'
 
 export const DEFAULT_URL = 'http://127.0.0.1:8720'
 export const MAX_PAGE = 500
@@ -27,12 +29,12 @@ export class KalmetraClient {
   }
 
   info(): Promise<Info> {
-    return this.#get('/v1/info')
+    return this.#request('/v1/info')
   }
 
   /** One page, newest first. */
   sessions(query: SessionQuery = {}): Promise<SessionList> {
-    return this.#get('/v1/sessions', query)
+    return this.#request('/v1/sessions', query)
   }
 
   /**
@@ -54,27 +56,43 @@ export class KalmetraClient {
   }
 
   session(id: string): Promise<SessionWithCars> {
-    return this.#get(`/v1/sessions/${encodeURIComponent(id)}`)
+    return this.#request(`/v1/sessions/${encodeURIComponent(id)}`)
   }
 
   async laps(id: string, car?: number): Promise<Lap[]> {
-    return (await this.#get<{ laps: Lap[] }>(`/v1/sessions/${encodeURIComponent(id)}/laps`, { car })).laps
+    return (await this.#request<{ laps: Lap[] }>(`/v1/sessions/${encodeURIComponent(id)}/laps`, { car })).laps
   }
 
   languages(): Promise<Languages> {
-    return this.#get('/v1/locales')
+    return this.#request('/v1/locales')
   }
 
   async messages(language: string): Promise<Record<string, string>> {
-    return (await this.#get<{ messages: Record<string, string> }>(`/v1/locales/${encodeURIComponent(language)}`)).messages
+    return (await this.#request<{ messages: Record<string, string> }>(`/v1/locales/${encodeURIComponent(language)}`)).messages
   }
 
   /** Has `kalmetra api` ask the Kalmetra releases page on GitHub for a newer version. */
   checkUpdate(): Promise<Update> {
-    return this.#get('/v1/update', {}, { 'X-Kalmetra-Request': 'check-update' })
+    return this.#request('/v1/update', {}, { 'X-Kalmetra-Request': 'check-update' })
   }
 
-  async #get<T>(path: string, query: object = {}, headers: Record<string, string> = {}): Promise<T> {
+  settings(): Promise<KalmetraSettings> {
+    return this.#request('/v1/settings')
+  }
+
+  /** The game Kalmetra records, its usual port and whether Kalmetra can set it up. */
+  recordedGame(): Promise<KalmetraGame> {
+    return this.#request('/v1/settings/game')
+  }
+
+  /** Saves Kalmetra's settings; a new port or forwarding applies the next time Kalmetra opens. */
+  changeSettings(settings: KalmetraSettings): Promise<KalmetraSettings> {
+    const headers = { 'X-Kalmetra-Request': 'change-settings', 'Content-Type': 'application/json' }
+    return this.#request('/v1/settings', {}, headers, { method: 'PUT', body: JSON.stringify(settings) })
+  }
+
+  async #request<T>(path: string, query: object = {}, headers: Record<string, string> = {},
+    change: { method: 'PUT', body: string } | null = null): Promise<T> {
     const parameters = new URLSearchParams()
     for (const [name, value] of Object.entries(query)) {
       if (value !== undefined) parameters.set(name, value instanceof Date ? value.toISOString() : String(value))
@@ -84,7 +102,9 @@ export class KalmetraClient {
     const fetcher: Fetch = this.#fetch ?? globalThis.fetch  // looked up on each call, so a page or a test can replace it
     let response: Response
     try {
-      response = await fetcher(url, { headers: { Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(this.#timeoutMs) })
+      response = await fetcher(url, {
+        ...change, headers: { Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(this.#timeoutMs),
+      })
       if (response.ok) return await response.json() as T
     } catch (failure) {
       throw new KalmetraUnavailable(`no Kalmetra API at ${this.#baseUrl || 'this page'}: ${String(failure)}`, { cause: failure })

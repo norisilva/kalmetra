@@ -92,3 +92,15 @@ export interface Update {
   notes: string | null
   upgrade_command: string | null
 }
+
+export interface KalmetraGame {
+  id: string
+  default_port: number
+  can_configure: boolean
+}
+
+export interface KalmetraSettings {
+  telemetry_port: number
+  forward_port: number | null
+  configure_game: boolean
+}

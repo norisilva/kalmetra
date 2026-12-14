@@ -149,5 +149,7 @@
   "f1_25.extra.car": "{value}",
   "f1_25.extra.game_mode": "{value}",
   "f1_25.extra.ai_difficulty": "IA {value}",
-  "f1_25.extra.total_laps": "{value} voltas"
+  "f1_25.extra.total_laps": "{value} voltas",
+  "f1_25.settings.configure_game": "Configurar o F1 25 para mim",
+  "f1_25.settings.manual": "No jogo, em Configurações, Configurações de telemetria: telemetria UDP ligada, formato UDP 2026, endereço IP 127.0.0.1, porta {port}, taxa de envio 60."
 }

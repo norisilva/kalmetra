@@ -63,8 +63,9 @@ class SavedCounter:
         self.files.append(Path(session.location))
 
 
-def record_with_kalmetra(output: Path, ready, stop: threading.Event, leftover: Path | None) -> dict:
-    feed = UdpPacketFeed(port=0, bind_address="127.0.0.1")
+def record_with_kalmetra(output: Path, ready, stop: threading.Event, leftover: Path | None,
+                         forward_port: int | None = None) -> dict:
+    feed = UdpPacketFeed(port=0, bind_address="127.0.0.1", forward_port=forward_port)
     saved = SavedCounter()
     sink = F1pcapRecordingSink(output)
     if leftover is not None:
@@ -128,16 +129,35 @@ def record_like_previous_recorder(output: Path, ready, stop: threading.Event, le
             "save_seconds": time.perf_counter() - saving}
 
 
+class ForwardedCounter:
+    """Another program on this computer, receiving what Kalmetra passes on."""
+
+    def __init__(self) -> None:
+        self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8 * 1024 * 1024)
+        self._socket.bind(("127.0.0.1", 0))
+        self.port = self._socket.getsockname()[1]
+        self.received = 0
+        threading.Thread(target=self._count, daemon=True).start()
+
+    def _count(self) -> None:
+        while True:
+            self._socket.recv(2048)
+            self.received += 1
+
+
 MODES = {"kalmetra": record_with_kalmetra, "previous": record_like_previous_recorder}
 
 
-def recorder_process(mode: str, leftover: Path | None, port_queue, stop_event, results_queue) -> None:
+def recorder_process(mode: str, leftover: Path | None, port_queue, stop_event, results_queue,
+                     forward_port: int | None = None) -> None:
     baseline = peak_memory_bytes()
     cpu_start, wall_start = os.times(), time.perf_counter()
     stop = threading.Event()
     threading.Thread(target=lambda: (stop_event.wait(), stop.set()), daemon=True).start()
     with tempfile.TemporaryDirectory() as output:
-        result = MODES[mode](Path(output), port_queue.put, stop, leftover)
+        extra = {"forward_port": forward_port} if forward_port else {}
+        result = MODES[mode](Path(output), port_queue.put, stop, leftover, **extra)
     cpu_end = os.times()
     result.update(
         cpu_seconds=(cpu_end.user - cpu_start.user) + (cpu_end.system - cpu_start.system),
@@ -182,11 +202,15 @@ def main() -> None:
     parser.add_argument("--max-seconds", type=float)
     parser.add_argument("--recover-while-recording", type=Path, metavar="RECORDING",
                         help="kalmetra mode: recover a copy of RECORDING as a crash leftover during the replay")
+    parser.add_argument("--forward", action="store_true",
+                        help="kalmetra mode: pass every packet on to another program, as when used alongside one")
     args = parser.parse_args()
+    other_program = ForwardedCounter() if args.forward else None
 
     port_queue, results_queue, stop_event = mp.Queue(), mp.Queue(), mp.Event()
     child = mp.Process(target=recorder_process,
-                       args=(args.mode, args.recover_while_recording, port_queue, stop_event, results_queue))
+                       args=(args.mode, args.recover_while_recording, port_queue, stop_event, results_queue,
+                             other_program.port if other_program else None))
     child.start()
     sent, game_seconds = replay(args.recording, port_queue.get(timeout=30), args.speed, args.max_seconds)
     time.sleep(2.0)
@@ -203,6 +227,8 @@ def main() -> None:
     print(f"  cpu: {result['cpu_seconds']:.1f}s over {result['wall_seconds']:.1f}s wall "
           f"({100 * result['cpu_seconds'] / result['wall_seconds']:.1f}% of one core), "
           f"save after session {result['save_seconds']:.1f}s")
+    if other_program:
+        print(f"  forwarded: other program received {other_program.received} of {sent}")
     print(f"  memory: peak {result['peak_memory'] / mib:.0f} MiB, growth {growth:.0f} MiB")
     print(f"  file: {result['file_bytes'] / mib:.1f} MiB "
           f"({result['file_bytes'] / mib / (game_seconds / 3600):.0f} MiB per game hour)")

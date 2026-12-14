@@ -4,6 +4,8 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import pytest
+
 from kalmetra.adapters.inbound.cli.arguments import (
     DEFAULT_API_PORT,
     DEFAULT_BIND_ADDRESS,
@@ -11,9 +13,11 @@ from kalmetra.adapters.inbound.cli.arguments import (
     RecordOptions,
     StartOptions,
     default_data_directory,
+    default_settings_file,
     parse_command,
 )
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
+from kalmetra.domain.settings import GameSetupFailed, GameSetupOutcome, Settings
 from kalmetra.i18n.translator import load_translator
 from kalmetra.main import start
 from tests.unit.cli.test_record_command import ClosedFeed, FakeProcess
@@ -24,11 +28,13 @@ def test_no_command_opens_the_recorder_with_the_dashboard():
 
     for argv in ([], ["--lang", "pt-BR"]):
         recording = RecordOptions(DEFAULT_PORT, DEFAULT_BIND_ADDRESS, default_data_directory(), "f1_25")
-        assert parse_command(argv, translate, ["f1_25"]) == StartOptions(recording, DEFAULT_API_PORT)
+        assert parse_command(argv, translate, ["f1_25"]) == StartOptions(recording, DEFAULT_API_PORT,
+                                                                       default_settings_file())
 
 
 def options(directory: Path) -> StartOptions:
-    return StartOptions(RecordOptions(DEFAULT_PORT, DEFAULT_BIND_ADDRESS, directory, "f1_25"), 8721)
+    return StartOptions(RecordOptions(DEFAULT_PORT, DEFAULT_BIND_ADDRESS, directory, "f1_25"), 8721,
+                        directory / "settings.json")
 
 
 class Opened:
@@ -39,7 +45,8 @@ class Opened:
         self.events.append(f"open {url}")
 
 
-def start_with(monkeypatch, tmp_path: Path, feed=ClosedFeed) -> tuple[int, list[str]]:
+def start_with(monkeypatch, tmp_path: Path, feed=ClosedFeed, settings: Settings = Settings(),
+               game_setup=None) -> tuple[int, list[str]]:
     monkeypatch.setattr("kalmetra.main.UdpPacketFeed", feed)
     events: list[str] = []
     console = ConsoleReporter(load_translator("en"), lambda line: events.append(line.split(" ")[0]))
@@ -49,7 +56,7 @@ def start_with(monkeypatch, tmp_path: Path, feed=ClosedFeed) -> tuple[int, list[
         return FakeProcess(events)
 
     code = start(options(tmp_path), console, start_background, Opened(events),
-                 wait_to_close=lambda: events.append("wait"))
+                 wait_to_close=lambda: events.append("wait"), settings=settings, game_setup=game_setup)
     return code, events
 
 
@@ -69,13 +76,13 @@ def test_the_dashboard_is_started_on_its_port_with_the_same_recordings(monkeypat
     console = ConsoleReporter(load_translator("en"), lambda line: None)
 
     start(options(tmp_path), console, lambda arguments: started.append(arguments) or FakeProcess([]),
-          lambda url: None, wait_to_close=lambda: None)
+          lambda url: None, wait_to_close=lambda: None, settings=Settings(), game_setup=None)
 
-    assert started[0] == ["api", "--port", "8721", "--data-dir", str(tmp_path)]
+    assert started[0] == ["api", "--port", "8721", "--data-dir", str(tmp_path), "--game", "f1_25"]
 
 
 class BusyFeed:
-    def __init__(self, port, bind_address):
+    def __init__(self, port, bind_address, forward_port=None):
         raise OSError(10048, "address in use")
 
 
@@ -180,3 +187,89 @@ def test_the_browser_does_not_open_another_program_on_the_dashboard_port():
         assert not open_when_listening(other.getsockname()[1], "http://127.0.0.1/", opened.append, timeout=1.0)
 
     assert opened == []
+
+
+class RecordedFeed(ClosedFeed):
+    made: list[tuple[int, int | None]] = []
+
+    def __init__(self, port, bind_address, forward_port=None):
+        RecordedFeed.made.append((port, forward_port))
+
+
+def test_kalmetra_listens_and_passes_packets_on_as_the_settings_say(monkeypatch, tmp_path):
+    RecordedFeed.made = []
+
+    _, events = start_with(monkeypatch, tmp_path, RecordedFeed, Settings(telemetry_port=20778, forward_port=20777))
+
+    assert RecordedFeed.made == [(20778, 20777)]
+    assert "Passing" in events
+
+
+class FakeGame:
+    def __init__(self, outcome: GameSetupOutcome = GameSetupOutcome.CHANGED, failure: Exception | None = None):
+        self.asked: list[int] = []
+        self._outcome = outcome
+        self._failure = failure
+
+    def configure(self, port: int) -> GameSetupOutcome:
+        self.asked.append(port)
+        if self._failure is not None:
+            raise self._failure
+        return self._outcome
+
+
+def test_the_game_is_left_alone_unless_the_settings_ask_for_it(monkeypatch, tmp_path):
+    made: list[FakeGame] = []
+
+    start_with(monkeypatch, tmp_path, settings=Settings(), game_setup=lambda: made.append(FakeGame()) or made[-1])
+
+    assert made == []
+
+
+def test_a_failure_getting_ready_to_set_the_game_is_told_and_the_race_is_still_recorded(monkeypatch, tmp_path):
+    def no_documents_folder():
+        raise OSError("no Documents folder")
+
+    code, events = start_with(monkeypatch, tmp_path, settings=Settings(configure_game=True),
+                              game_setup=no_documents_folder)
+
+    assert code == 0
+    assert "Could" in events and "Listening" in events
+
+
+@pytest.mark.parametrize(("game", "said"), [
+    (FakeGame(GameSetupOutcome.CHANGED), "Game telemetry set to port 20778."),
+    (FakeGame(GameSetupOutcome.ALREADY_SET), "Game telemetry already set to port 20778."),
+    (FakeGame(GameSetupOutcome.GAME_RUNNING), "The game is open"),
+    (FakeGame(GameSetupOutcome.NOT_FOUND), "The game's settings were not found"),
+    (FakeGame(GameSetupOutcome.UNEXPECTED_FILE), "The game's settings file is not as expected"),
+    (FakeGame(failure=GameSetupFailed("file is read only")), "Could not set the game's telemetry: file is read only."),
+    (FakeGame(failure=RuntimeError("no Documents folder")), "Could not set the game's telemetry: no Documents folder."),
+], ids=["changed", "already-set", "game-running", "not-found", "unexpected-file", "failed", "crashed"])
+def test_when_asked_the_game_is_set_before_recording_and_the_outcome_told(monkeypatch, tmp_path, game, said):
+    monkeypatch.setattr("kalmetra.main.UdpPacketFeed", ClosedFeed)
+    lines: list[str] = []
+    console = ConsoleReporter(load_translator("en"), lines.append)
+
+    code = start(options(tmp_path), console, lambda arguments: FakeProcess([]), lambda url: None,
+                 wait_to_close=lambda: None, settings=Settings(telemetry_port=20778, configure_game=True),
+                 game_setup=lambda: game)
+
+    assert code == 0
+    assert game.asked == [20778]
+    told = next(index for index, line in enumerate(lines) if line.startswith(said))
+    assert told < next(index for index, line in enumerate(lines) if line.startswith("Listening"))
+
+
+def test_the_recorder_cannot_pass_packets_on_to_the_port_it_listens_on(capsys):
+    # The packets would come straight back to it, over and over.
+    with pytest.raises(SystemExit):
+        parse_command(["record", "--port", "20778", "--forward-port", "20778"], load_translator("en"), ["f1_25"])
+
+    assert "cannot be the port Kalmetra listens on" in capsys.readouterr().err
+
+
+def test_the_recorder_alone_can_pass_packets_on_too():
+    options = parse_command(["record", "--forward-port", "20777", "--port", "20778"], load_translator("en"), ["f1_25"])
+
+    assert (options.port, options.forward_port) == (20778, 20777)

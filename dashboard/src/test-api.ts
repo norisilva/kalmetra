@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-type Answer = unknown | ((url: URL) => unknown)
+type Answer = unknown | ((url: URL, init?: RequestInit) => unknown)
 
 const FAILURE = Symbol('failure')
 
@@ -10,16 +10,16 @@ export function apiFailure(status: number, code: string) {
 
 /** Answers fetch from a table of paths; a path missing from it answers like the API's 404. */
 export function fakeApi(answers: Record<string, Answer>) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), 'http://127.0.0.1:8720')
     const answer = answers[url.pathname]
     if (answer === undefined) {
       return new Response(JSON.stringify({ error: { code: 'not-found', message: 'not found' } }), { status: 404 })
     }
-    const body = typeof answer === 'function' ? answer(url) : answer
+    const body = typeof answer === 'function' ? answer(url, init) : answer
     if (body !== null && typeof body === 'object' && FAILURE in body) {
       const { status, code } = body as unknown as { status: number; code: string }
-      return new Response(JSON.stringify({ error: { code, message: code } }), { status })
+      return new Response(JSON.stringify({ error: { code, message: `message of ${code}` } }), { status })
     }
     return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
   })

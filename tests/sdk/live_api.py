@@ -8,13 +8,14 @@ import uvicorn
 
 from kalmetra.adapters.inbound.http_api.app import create_app
 from kalmetra.adapters.inbound.http_api.server import local_listener
+from kalmetra.adapters.outbound.settings.json_file import JsonSettingsFile
 from kalmetra.adapters.outbound.sqlite.history_reader import SqliteHistoryReader
 from kalmetra.adapters.outbound.sqlite.session_store import SqliteSessionStore
 from kalmetra.domain.recording import SessionCategory
 from kalmetra.application.updates import UpdateChecker
 from kalmetra.domain.updates import Release
 from kalmetra.i18n.translator import CORE_CATALOG, LocaleCatalogs, load_translator
-from tests.fakes import FakeReleases
+from tests.fakes import FakeReleases, fake_game
 from tests.history_data import session
 
 RELEASE_PAGE = "https://github.com/norisilva/kalmetra/releases/tag/v0.3.0"
@@ -30,7 +31,8 @@ def live_api(directory: Path) -> Iterator[str]:
                       [session("cc", 60, finished=False, category=SessionCategory.QUALIFYING)])
     app = create_app(SqliteHistoryReader(directory / "kalmetra.db"), load_translator("en"), version="0.2.0",
                      locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
-                     updates=UpdateChecker("0.2.0", FakeReleases(Release("0.3.0", RELEASE_PAGE, "Faster.")), UPGRADE))
+                     updates=UpdateChecker("0.2.0", FakeReleases(Release("0.3.0", RELEASE_PAGE, "Faster.")), UPGRADE),
+                     settings=JsonSettingsFile(directory / "settings.json"), game=fake_game())
     listener = local_listener(0)
     server = uvicorn.Server(uvicorn.Config(app, log_level="warning", access_log=False))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)

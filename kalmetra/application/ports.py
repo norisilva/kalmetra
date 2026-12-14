@@ -12,6 +12,7 @@ from kalmetra.domain.history import (
     StoredSession,
 )
 from kalmetra.domain.recording import PacketSession, RecordedSession, RecordingKey, SessionDetails, SessionTimeouts
+from kalmetra.domain.settings import GameSetupOutcome, Settings
 from kalmetra.domain.updates import Release
 
 
@@ -113,3 +114,15 @@ class HistoryReader(Protocol):
 class ReleaseSource(Protocol):
     def latest(self) -> Release | None:
         """None when nothing was released yet; raises ReleaseSourceUnavailable when it cannot be asked."""
+
+
+class SettingsStore(Protocol):
+    def load(self) -> Settings:
+        """The saved settings; the defaults when none were saved or the saved ones cannot be read."""
+
+    def save(self, settings: Settings) -> None: ...
+
+
+class GameTelemetrySetup(Protocol):
+    def configure(self, port: int) -> GameSetupOutcome:
+        """Makes the game send its telemetry to this computer on the port; raises GameSetupFailed when it cannot."""

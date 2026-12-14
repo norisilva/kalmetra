@@ -3,6 +3,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from kalmetra.domain.recording import RecordedSession, RecordingKey, SessionDetails
+from kalmetra.domain.settings import GameSetupOutcome
 from kalmetra.domain.updates import UpdateCheck
 from kalmetra.i18n.translator import Translator
 
@@ -30,6 +31,18 @@ class ConsoleReporter:
 
     def listening(self, port: int, directory: Path) -> None:
         self._say("record.listening", port=port, directory=directory)
+
+    def forwarding(self, port: int) -> None:
+        self._say("record.forwarding", port=port)
+
+    def not_forwarded(self, count: int, port: int) -> None:
+        self._say("record.not_forwarded", count=self._number(count), port=port)
+
+    def game_setup(self, outcome: GameSetupOutcome, port: int) -> None:
+        self._say(f"game_setup.{outcome.value.replace('-', '_')}", port=port)
+
+    def game_setup_failed(self, error: Exception) -> None:
+        self._say("game_setup.failed", error=error)
 
     def api_listening(self, port: int) -> None:
         self._say("api.listening", port=port)

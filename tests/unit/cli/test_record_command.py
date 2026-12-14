@@ -27,9 +27,9 @@ def test_port_in_use_is_reported_and_exits_with_failure(tmp_path: Path):
 
 class ClosedFeed:
     port = 20777
-    received = dropped = receive_errors = 0
+    received = dropped = receive_errors = forward_errors = 0
 
-    def __init__(self, port, bind_address):
+    def __init__(self, port, bind_address, forward_port=None):
         pass
 
     def start(self):
@@ -40,6 +40,29 @@ class ClosedFeed:
 
     def close(self):
         pass
+
+
+def test_packets_the_other_program_did_not_get_are_told_at_the_end(monkeypatch, tmp_path):
+    class OtherProgramClosed(ClosedFeed):
+        forward_errors = 3
+
+    monkeypatch.setattr("kalmetra.main.UdpPacketFeed", OtherProgramClosed)
+    console, lines = reporter()
+
+    record(RecordOptions(20778, "127.0.0.1", tmp_path, "f1_25", forward_port=20777), console,
+           start_background=lambda arguments: FakeProcess([]))
+
+    assert "3 packets could not be passed on to port 20777: is the other program open?" in lines
+
+
+def test_with_every_packet_passed_on_nothing_more_is_told(monkeypatch, tmp_path):
+    monkeypatch.setattr("kalmetra.main.UdpPacketFeed", ClosedFeed)
+    console, lines = reporter()
+
+    record(RecordOptions(20778, "127.0.0.1", tmp_path, "f1_25", forward_port=20777), console,
+           start_background=lambda arguments: FakeProcess([]))
+
+    assert not any("could not be passed on" in line for line in lines)
 
 
 class FakeProcess:
@@ -144,7 +167,7 @@ def test_usage_line_is_translated_once(capsys):
 
 
 class WaitingFeed(ClosedFeed):
-    def __init__(self, port, bind_address):
+    def __init__(self, port, bind_address, forward_port=None):
         self._closed = False
 
     def next_packet(self, timeout):

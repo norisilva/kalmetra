@@ -121,3 +121,34 @@ def test_receive_errors_are_counted_and_receiving_goes_on():
 
     assert item[1] == b"after-errors"
     assert udp_feed.receive_errors == 5
+
+
+def test_every_packet_is_passed_on_to_the_other_program_as_received():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other_program:
+        other_program.bind(("127.0.0.1", 0))
+        other_program.settimeout(2.0)
+        forwarding = UdpPacketFeed(port=0, bind_address="127.0.0.1", forward_port=other_program.getsockname()[1])
+        forwarding.start()
+        try:
+            payloads = [bytes([i]) * 200 for i in range(20)]
+            send(forwarding.port, payloads)
+
+            assert [other_program.recv(2048) for _ in payloads] == payloads
+            assert [packet for _, packet in collect(forwarding, 20)] == payloads
+        finally:
+            forwarding.close()
+
+
+def test_a_closed_other_program_does_not_stop_the_recording():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as closed:
+        closed.bind(("127.0.0.1", 0))
+        gone = closed.getsockname()[1]
+    forwarding = UdpPacketFeed(port=0, bind_address="127.0.0.1", forward_port=gone)
+    forwarding.start()
+    try:
+        send(forwarding.port, [b"a", b"b", b"c"])
+
+        assert [packet for _, packet in collect(forwarding, 3)] == [b"a", b"b", b"c"]
+        assert forwarding.receive_errors == 0
+    finally:
+        forwarding.close()
