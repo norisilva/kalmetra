@@ -6,11 +6,11 @@
 
 <p align="center"><strong>English</strong> | <a href="README.pt-BR.md">Português (Brasil)</a></p>
 
-Kalmetra is the open telemetry layer for sim racing, by Nori Silva. It records every session you drive, keeps it in open, documented formats and hands it to any program, right next to the tools you already use. It weighs almost nothing on the race, and nothing leaves your computer.
+Kalmetra is an open telemetry engineering layer, by Nori Silva. It takes the raw, noisy telemetry each source publishes, keeps it in open, documented formats and hands one clean model to any program, right next to the tools you already use. It weighs almost nothing on what it records, and nothing leaves your computer.
 
-Today it supports **F1 25** with the 2026 telemetry format. More games are on the way.
+It starts with sim racing: today it supports **F1 25** with the 2026 telemetry format. More games are on the way, and later telemetry from software in general.
 
-The name comes from the Kalman filter, which turns noisy measurements into one clean estimate. Kalmetra does the same with each game's telemetry: every game's format goes in, one clean model comes out.
+The name comes from the Kalman filter, which turns noisy measurements into one clean estimate. Kalmetra follows the same idea: each source's format goes in, one clean model comes out.
 
 ## Get started
 
@@ -20,7 +20,7 @@ The name comes from the Kalman filter, which turns noisy measurements into one c
 
 The [manual](docs/en/manual.md) covers the rest: using Kalmetra next to another telemetry program, a game on a console or another PC, getting your data out, and what to do when something goes wrong.
 
-With Python 3.12 or newer, on any system: `pip install .`, then `kalmetra`.
+**Windows, Linux and macOS.** Kalmetra runs on any of them with Python 3.12 or newer: `pip install .`, then `kalmetra`. The ready-to-run `Kalmetra.exe` is Windows only for now, because the only source it reads today, F1 25, runs on Windows. A ready-to-run build for another system comes with the first source that runs there.
 
 ## What you get
 

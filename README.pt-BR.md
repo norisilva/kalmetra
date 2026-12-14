@@ -6,11 +6,11 @@
 
 <p align="center"><a href="README.md">English</a> | <strong>Português (Brasil)</strong></p>
 
-O Kalmetra é a camada aberta de telemetria para corrida virtual, de Nori Silva. Ele grava cada sessão que você corre, guarda tudo em formatos abertos e documentados e entrega para qualquer programa, ao lado das ferramentas que você já usa. Ele quase não pesa na corrida, e nada sai do seu computador.
+O Kalmetra é uma camada aberta de engenharia de telemetria, de Nori Silva. Ele recebe a telemetria crua e com ruído que cada fonte publica, guarda tudo em formatos abertos e documentados e entrega um modelo limpo para qualquer programa, ao lado das ferramentas que você já usa. Ele quase não pesa no que grava, e nada sai do seu computador.
 
-Hoje ele suporta o **F1 25** com o formato de telemetria 2026. Outros jogos estão a caminho.
+Ele começa pela corrida virtual: hoje suporta o **F1 25** com o formato de telemetria 2026. Outros jogos estão a caminho e, depois, telemetria de software em geral.
 
-O nome vem do filtro de Kalman, que transforma medidas com ruído numa estimativa limpa. O Kalmetra faz o mesmo com a telemetria de cada jogo: entra o formato de cada jogo, sai um modelo limpo e igual para todos.
+O nome vem do filtro de Kalman, que transforma medidas com ruído numa estimativa limpa. O Kalmetra segue a mesma ideia: entra o formato de cada fonte, sai um modelo limpo e igual para todos.
 
 ## Começar
 
@@ -20,7 +20,7 @@ O nome vem do filtro de Kalman, que transforma medidas com ruído numa estimativ
 
 O [manual](docs/pt-BR/manual.md) cobre o resto: usar o Kalmetra junto com outro programa de telemetria, jogo num console ou em outro PC, levar seus dados para outro lugar e o que fazer quando algo dá errado.
 
-Com Python 3.12 ou mais novo, em qualquer sistema: `pip install .` e depois `kalmetra`.
+**Windows, Linux e macOS.** O Kalmetra roda em qualquer um deles com Python 3.12 ou mais novo: `pip install .` e depois `kalmetra`. O `Kalmetra.exe`, pronto para usar, por enquanto é só para Windows, porque a única fonte que ele lê hoje, o F1 25, roda no Windows. A versão pronta para outro sistema chega junto com a primeira fonte que rode nele.
 
 ## O que você ganha
 
