@@ -11,12 +11,19 @@ permissions:
 
 jobs:
   python:
-    name: Python ${{ matrix.python }}
-    runs-on: windows-latest
+    name: Python ${{ matrix.python }} on ${{ matrix.system }}
+    runs-on: ${{ matrix.system }}
     strategy:
       fail-fast: false
       matrix:
+        system: [windows-latest]
         python: ["3.12", "3.x"]
+        include:
+          # The README promises Linux and macOS through pip.
+          - system: ubuntu-latest
+            python: "3.12"
+          - system: macos-latest
+            python: "3.12"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
