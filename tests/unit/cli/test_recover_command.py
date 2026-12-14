@@ -67,7 +67,7 @@ def test_a_recording_in_use_is_skipped_and_kept(tmp_path):
 
 def test_a_recording_that_cannot_be_read_fails_the_command_and_the_rest_still_runs(tmp_path):
     unreadable = tmp_path / "broken.f1pcap.part"
-    unreadable.mkdir()
+    unreadable.write_bytes(b"not a recording" * 10)
     leftover = make_leftover(tmp_path / "good")
 
     exit_code, lines = run_recover([unreadable, leftover])
@@ -130,3 +130,13 @@ def test_recovery_ends_by_bringing_the_history_up_to_date(tmp_path):
     assert lines[-1].startswith("History updated with ")
     assert lines[-1].endswith("_f1_25_race_jeddah_0000000000000001_interrupted.f1pcap.")
     assert (tmp_path / "kalmetra.db").exists()
+
+
+def test_a_file_that_does_not_exist_is_reported_and_fails_the_command(tmp_path):
+    leftover = make_leftover(tmp_path)
+
+    exit_code, lines = run_recover([tmp_path / "missing.f1pcap.part", leftover])
+
+    assert exit_code == 1
+    assert lines[0] == "There is no file missing.f1pcap.part."
+    assert lines[1].startswith("Recovered")

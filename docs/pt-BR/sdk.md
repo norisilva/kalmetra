@@ -6,19 +6,15 @@ Dois kits pequenos leem o histórico a partir de outro programa, pela `kalmetra 
 
 ## Instalar
 
-Os kits ainda não estão no PyPI nem no npm. Até lá, instale a partir deste repositório:
-
 ```
-pip install "kalmetra-sdk @ git+https://github.com/norisilva/kalmetra#subdirectory=sdk/python"
+pip install kalmetra-sdk
 ```
 
 ```
-git clone https://github.com/norisilva/kalmetra
-cd kalmetra/sdk/typescript && npm install && npm run build
-cd seu-projeto && npm install caminho/para/kalmetra/sdk/typescript
+npm install kalmetra-sdk
 ```
 
-Python 3.11 ou mais novo. Node 18 ou mais novo, ou qualquer navegador atual.
+Python 3.11 ou mais novo. Node 18 ou mais novo. No navegador, só numa página servida pelo próprio Kalmetra: a API recusa páginas de qualquer outro lugar.
 
 ## Python
 

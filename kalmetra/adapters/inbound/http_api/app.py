@@ -1,5 +1,6 @@
 import mimetypes
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -28,6 +29,13 @@ _CONTENT_POLICY = (
 )
 
 
+def _origin_host(origin: str) -> str | None:
+    try:
+        return urlsplit(origin).hostname
+    except ValueError:
+        return None
+
+
 def create_app(history: HistoryReader, translate: Translator, version: str, locales: LocaleCatalogs,
                dashboard_directory: Path | None, updates: UpdateChecker, settings: SettingsStore,
                game: GameProfile, folder: RecordingsFolder) -> FastAPI:
@@ -40,10 +48,13 @@ def create_app(history: HistoryReader, translate: Translator, version: str, loca
         return JSONResponse({"error": {"code": code, "message": message}}, status, headers)
 
     @app.middleware("http")
-    async def only_local_host_names(request: Request, call_next):
+    async def only_local_callers(request: Request, call_next):
         # A web page can point its own host name at 127.0.0.1 to read local services through the browser.
         if request.url.hostname not in LOCAL_HOST_NAMES:
             return error(403, "invalid-host")
+        origin = request.headers.get("origin")
+        if origin is not None and _origin_host(origin) not in LOCAL_HOST_NAMES:
+            return error(403, "invalid-origin")
         response = await call_next(request)
         if request.url.path in ("/", "/index.html"):
             response.headers["Cache-Control"] = "no-cache"  # its asset names change with every build

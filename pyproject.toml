@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kalmetra"
-version = "0.1.0"
+version = "1.0.0"
 description = "Telemetry engineering, named after the Kalman filter: noisy raw data in, one clean, source-independent model out. Lossless capture, SQLite history, local API and dashboard. Hexagonal architecture. Starts with sim racing: F1 25 supported today."
 readme = "README.md"
 license = "MIT"

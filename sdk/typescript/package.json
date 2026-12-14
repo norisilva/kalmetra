@@ -1,6 +1,6 @@
 {
   "name": "kalmetra-sdk",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Read your Kalmetra session history from TypeScript or JavaScript, through the local Kalmetra API.",
   "license": "MIT",
   "author": "Nori Silva",

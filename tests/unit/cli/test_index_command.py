@@ -100,3 +100,22 @@ def test_ctrl_c_stops_indexing_quietly(tmp_path):
     exit_code = index(IndexOptions([], tmp_path), ConsoleReporter(load_translator("en"), lines.append), interrupted)
 
     assert exit_code == 130 and lines == []
+
+
+def test_a_file_that_does_not_exist_is_reported_and_fails_the_command(tmp_path):
+    recording = saved_race(tmp_path)
+
+    exit_code, lines = run_index(tmp_path, [tmp_path / "missing.f1pcap", recording])
+
+    assert exit_code == 1
+    assert lines[0] == "There is no file missing.f1pcap."
+    assert query(tmp_path, "SELECT count(*) FROM sessions") == [(1,)]
+
+
+def test_a_folder_given_as_a_file_is_reported_as_missing(tmp_path):
+    folder = tmp_path / "folder"
+    folder.mkdir()
+
+    exit_code, lines = run_index(tmp_path, [folder])
+
+    assert (exit_code, lines) == (1, ["There is no file folder."])

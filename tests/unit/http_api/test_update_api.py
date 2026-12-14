@@ -64,7 +64,7 @@ def test_a_web_page_is_not_allowed_to_send_the_header():
         "Origin": "https://example.com", "Access-Control-Request-Method": "GET",
         "Access-Control-Request-Headers": "x-kalmetra-request"})
 
-    assert response.status_code == 405
+    assert (response.status_code, response.json()["error"]["code"]) == (403, "invalid-origin")
     assert "Access-Control-Allow-Origin" not in response.headers
 
 

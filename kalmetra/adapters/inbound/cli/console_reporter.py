@@ -62,6 +62,9 @@ class ConsoleReporter:
     def port_unavailable(self, port: int, error: OSError) -> None:
         self._say("record.port_in_use", port=port, error=error.strerror or error)
 
+    def file_missing(self, path: Path) -> None:
+        self._say("cli.file_missing", file=path.name)
+
     def recovered(self, path: Path) -> None:
         self._say("record.recovered", file=path.name)
 

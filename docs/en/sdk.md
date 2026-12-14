@@ -6,19 +6,15 @@ Two small kits read the history from another program, through `kalmetra api`: on
 
 ## Install
 
-The kits are not on PyPI or npm yet. Until then, install them from this repository:
-
 ```
-pip install "kalmetra-sdk @ git+https://github.com/norisilva/kalmetra#subdirectory=sdk/python"
+pip install kalmetra-sdk
 ```
 
 ```
-git clone https://github.com/norisilva/kalmetra
-cd kalmetra/sdk/typescript && npm install && npm run build
-cd your-project && npm install path/to/kalmetra/sdk/typescript
+npm install kalmetra-sdk
 ```
 
-Python 3.11 or newer. Node 18 or newer, or any current browser.
+Python 3.11 or newer. Node 18 or newer. In a browser, only on a page served by Kalmetra itself: the API refuses pages from anywhere else.
 
 ## Python
 

@@ -40,7 +40,7 @@ O Kalmetra não toma a porta do jogo dos programas que você já usa. Ele fica n
 3. Aponte o jogo para a porta do Kalmetra (ou deixe o Kalmetra fazer isso, como acima).
 4. Feche o Kalmetra e abra de novo. A janela diz que está repassando os pacotes.
 
-O outro programa não muda nada. Mas, com o Kalmetra fechado, ele não recebe nada: abra o Kalmetra, ou aponte o jogo de volta para o outro programa. Se algum pacote não chegou ao outro programa, por exemplo porque ele estava fechado, o Kalmetra diz quantos ao parar.
+O outro programa não muda nada. Mas, com o Kalmetra fechado, ele não recebe nada: abra o Kalmetra, ou aponte o jogo de volta para o outro programa. O Kalmetra não tem como saber se o outro programa está aberto: se ele não receber nada, confira se está aberto e escutando nessa porta. Se o computador não conseguiu mandar algum pacote adiante, o Kalmetra diz quantos ao parar.
 
 ## 4. O painel
 
@@ -90,7 +90,7 @@ No jogo, ponha no endereço IP UDP o endereço de rede deste computador. O Windo
 | "As configurações do jogo não foram achadas" | Abra o jogo uma vez para ele criar as configurações, ou configure o jogo à mão. |
 | "O jogo está aberto" | Feche o jogo e abra o Kalmetra de novo, antes do jogo. |
 | O navegador não abriu | Vá você mesmo a `http://127.0.0.1:8720`. |
-| Pacotes que "não chegaram" ao outro programa | O outro programa estava fechado ou usa outra porta. |
+| O outro programa não recebe nada | Ele está fechado, ou escuta numa porta diferente da que está nas configurações do Kalmetra. |
 
 Se uma gravação parou no meio, por exemplo por uma queda do programa ou falta de luz, a próxima abertura recupera o que já tinha sido gravado, em segundo plano.
 
@@ -101,7 +101,7 @@ Se uma gravação parou no meio, por exemplo por uma queda do programa ou falta 
 
 ## 9. Linha de comando
 
-O `Kalmetra.exe` e, com Python, o `kalmetra` aceitam os mesmos comandos. Sem comando, eles gravam e abrem o painel, com as configurações do painel.
+O `Kalmetra.exe` e, com Python, o `kalmetra` (`pip install kalmetra`) aceitam os mesmos comandos. Sem comando, eles gravam e abrem o painel, com as configurações do painel.
 
 | Comando | O que faz |
 |---|---|

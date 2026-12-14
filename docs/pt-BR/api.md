@@ -19,8 +19,9 @@ A descrição de cada rota e campo, em OpenAPI 3, está em `http://127.0.0.1:872
 
 ## Regras
 
-- Só `GET`, menos o `PUT /v1/settings` e o `POST /v1/recordings/folder/open`. Qualquer outra coisa responde `405`. O histórico nunca é mudado.
+- Só `GET`, menos o `PUT /v1/settings` e o `POST /v1/recordings/folder/open`. Qualquer outro método é recusado, com `405` ou `404`. O histórico nunca é mudado.
 - Só os nomes `127.0.0.1` e `localhost`. Um pedido com outro nome responde `403`: isso impede uma página da internet de ler o histórico pelo seu navegador.
+- Um pedido mandado por uma página que não venha de `127.0.0.1` nem de `localhost` (o cabeçalho `Origin` dela) responde `403`.
 - A versão da API está no caminho. A `v1` só ganha campos e rotas; uma mudança que quebre quem usa vira `v2`.
 - Horários em UTC, no formato ISO 8601 com milissegundos. Durações em milissegundos.
 - A privacidade é a do banco: só o seu nome e, offline, os dos pilotos da IA.
@@ -33,7 +34,7 @@ Uma sessão é identificada pelo `id`, `<jogo>.<session_label>.<início em milis
 ### `GET /v1/info`
 
 ```json
-{"name": "kalmetra", "version": "0.1.0", "api_version": 1}
+{"name": "kalmetra", "version": "1.0.0", "api_version": 1}
 ```
 
 ### `GET /v1/sessions`
@@ -136,7 +137,7 @@ O jogo que o Kalmetra grava, como a tela de configurações precisa: `id`, a por
 
 ### `PUT /v1/settings`
 
-Guarda os três campos do `GET /v1/settings`, todos juntos, e responde com o que guardou. É a única mudança que a API faz. O pedido precisa levar o cabeçalho `X-Kalmetra-Request: change-settings`; sem ele, responde `403` e não guarda nada. Uma página da internet não consegue mandar esse cabeçalho para este endereço, então nenhum outro site muda as configurações do Kalmetra. As portas vão de 1 a 65535 e a `forward_port` não pode ser a `telemetry_port`; fora disso, responde `422`.
+Guarda os três campos do `GET /v1/settings`, todos juntos, e responde com o que guardou. Com a abertura da pasta das gravações, é a única mudança que a API faz. O pedido precisa levar o cabeçalho `X-Kalmetra-Request: change-settings`; sem ele, responde `403` e não guarda nada. Uma página da internet não consegue mandar esse cabeçalho para este endereço, então nenhum outro site muda as configurações do Kalmetra. As portas vão de 1 a 65535 e a `forward_port` não pode ser a `telemetry_port`; fora disso, responde `422`. Um corpo inválido responde `422` antes de o cabeçalho ser conferido; nos dois casos, nada é guardado.
 
 ## Pasta das gravações
 
@@ -162,7 +163,7 @@ Todo erro tem a mesma forma, com um `code` fixo para programas e uma `message` n
 
 | Status | `code` |
 |---|---|
-| 403 | `invalid-host`, `update-check-not-asked`, `settings-change-not-asked`, `folder-open-not-asked` |
+| 403 | `invalid-host`, `invalid-origin`, `update-check-not-asked`, `settings-change-not-asked`, `folder-open-not-asked` |
 | 404 | `session-not-found`, `language-not-found`, `not-found` |
 | 405 | `method-not-allowed` |
 | 422 | `invalid-request`; a mensagem diz quais parâmetros conferir. `settings-invalid-port`, `settings-same-port` para configurações recusadas |

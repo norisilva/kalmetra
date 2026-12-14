@@ -289,6 +289,9 @@ def _lower(lower_priority: Callable[[], None]) -> None:
 
 
 def _recover_one(leftover: Path, reporter: ConsoleReporter) -> bool:
+    if not leftover.is_file():
+        reporter.file_missing(leftover)
+        return False
     game_id = recorded_game(leftover, GAMES)
     classifier = None if game_id is None else FailSafeClassifier(GAMES[game_id].build().new_classifier(), leftover.name)
     try:
@@ -316,9 +319,12 @@ def _index_all(options: IndexOptions, reporter: ConsoleReporter) -> bool:
     except sqlite3.Error as error:
         reporter.index_failed(str(database), error)
         return False
+    missing = [path for path in options.files if not path.is_file()]
+    for path in missing:
+        reporter.file_missing(path)
     with store:
-        recordings = [str(path) for path in options.files or finished_recordings(directory)]
-        return index_recordings(recordings, _game_of, F1pcapRecordingSource(), store, reporter)
+        recordings = [str(path) for path in options.files or finished_recordings(directory) if path not in missing]
+        return index_recordings(recordings, _game_of, F1pcapRecordingSource(), store, reporter) and not missing
 
 
 def _game_of(location: str) -> GameModule | None:
@@ -327,6 +333,7 @@ def _game_of(location: str) -> GameModule | None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _write_utf8()
     argv = sys.argv[1:] if argv is None else argv
     language = detect_language(requested_language(argv), os.environ.get("KALMETRA_LANG"), locale.getlocale()[0])
     translate = load_translator(language, LOCALE_PACKAGES)
@@ -341,6 +348,13 @@ def main(argv: list[str] | None = None) -> int:
     if isinstance(options, ApiOptions):
         return api(options, reporter, translate, language)
     return update(reporter, update_checker())
+
+
+def _write_utf8() -> None:
+    # Before Python 3.15, Windows writes to a file or another program in its legacy code page.
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
 
 
 def _record_with_window(options: RecordOptions | StartOptions, translate: Translator, language: str) -> int:

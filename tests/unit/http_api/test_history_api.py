@@ -167,6 +167,19 @@ def test_a_request_for_another_host_name_is_refused(history):
     assert history.asked == []
 
 
+@pytest.mark.parametrize("origin", ["https://attacker.example", "http://127.0.0.1.attacker.example:8720", "null", "http://[::1"])
+def test_a_request_sent_by_another_site_is_refused(history, origin):
+    response = client_for(history).get("/v1/sessions", headers={"Origin": origin})
+
+    assert (response.status_code, response.json()["error"]["code"]) == (403, "invalid-origin")
+    assert history.asked == []
+
+
+@pytest.mark.parametrize("origin", ["http://127.0.0.1:8720", "http://localhost:5173"])
+def test_a_request_sent_by_a_local_page_is_served(history, origin):
+    assert client_for(history).get("/v1/info", headers={"Origin": origin}).status_code == 200
+
+
 def test_the_api_description_is_served_without_pages_that_load_scripts_from_outside(history):
     client = client_for(history)
 

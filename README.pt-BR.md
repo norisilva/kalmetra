@@ -2,7 +2,7 @@
 
 <h1 align="center">Kalmetra</h1>
 
-<p align="center"><strong>Telemetria limpa, para qualquer programa e qualquer piloto.</strong></p>
+<p align="center"><strong>Telemetria limpa, para qualquer programa e qualquer fonte.</strong></p>
 
 <p align="center"><a href="README.md">English</a> | <strong>Português (Brasil)</strong></p>
 
@@ -20,7 +20,7 @@ O nome vem do filtro de Kalman, que transforma medidas com ruído numa estimativ
 
 O [manual](docs/pt-BR/manual.md) cobre o resto: usar o Kalmetra junto com outro programa de telemetria, jogo num console ou em outro PC, levar seus dados para outro lugar e o que fazer quando algo dá errado.
 
-**Windows, Linux e macOS.** O Kalmetra roda em qualquer um deles com Python 3.12 ou mais novo: `pip install .` e depois `kalmetra`. O `Kalmetra.exe`, pronto para usar, por enquanto é só para Windows, porque a única fonte que ele lê hoje, o F1 25, roda no Windows. A versão pronta para outro sistema chega junto com a primeira fonte que rode nele.
+**Windows, Linux e macOS.** O Kalmetra roda em qualquer um deles com Python 3.12 ou mais novo: `pip install kalmetra` e depois `kalmetra`. O `Kalmetra.exe`, pronto para usar, por enquanto é só para Windows, porque a única fonte que ele lê hoje, o F1 25, roda no Windows. A versão pronta para outro sistema chega junto com a primeira fonte que rode nele.
 
 ## O que você ganha
 

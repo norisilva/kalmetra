@@ -80,10 +80,10 @@ def test_every_setting_must_be_sent_with_its_own_type(body):
 
 
 def test_no_other_web_site_can_send_the_change():
-    # Changing needs the header, and a page can send it here only after a CORS preflight, which is refused.
+    # Changing needs the header, which a page can send here only after a CORS preflight, which is refused.
     response = client_with(FakeSettings()).options("/v1/settings", headers={
         "Origin": "https://example.com", "Access-Control-Request-Method": "PUT",
         "Access-Control-Request-Headers": "x-kalmetra-request, content-type"})
 
-    assert response.status_code == 405
+    assert (response.status_code, response.json()["error"]["code"]) == (403, "invalid-origin")
     assert "access-control-allow-origin" not in response.headers

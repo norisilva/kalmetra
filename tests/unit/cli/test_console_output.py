@@ -1,3 +1,6 @@
+import os
+import subprocess
+import sys
 import threading
 import time
 
@@ -44,3 +47,11 @@ def test_a_paused_console_never_holds_up_the_caller():
     assert elapsed < 0.5
     assert not printer.flush(timeout=0.1)
     paused.set()
+
+
+def test_messages_sent_to_a_file_or_another_program_are_utf8():
+    environment = {name: value for name, value in os.environ.items() if name not in ("PYTHONUTF8", "PYTHONIOENCODING")}
+    finished = subprocess.run([sys.executable, "-m", "kalmetra", "--lang", "pt-BR", "--help"], capture_output=True,
+                              env=environment, timeout=60)
+
+    assert "opções" in finished.stdout.decode("utf-8")

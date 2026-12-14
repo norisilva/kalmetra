@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kalmetra-sdk"
-version = "0.1.0"
+version = "1.0.0"
 description = "Read your Kalmetra session history from Python, through the local Kalmetra API."
 readme = "README.md"
 license = "MIT"

@@ -104,11 +104,14 @@ class _TranslatedParser(argparse.ArgumentParser):
 def parse_command(
     argv: list[str], translate: Translator, game_ids: Sequence[str]
 ) -> RecordOptions | RecoverOptions | IndexOptions | ApiOptions | UpdateOptions | StartOptions:
-    parser = _TranslatedParser(translate, prog="kalmetra", description=translate("cli.description"))
-    parser.add_argument("--lang", choices=SUPPORTED_LANGUAGES,
-                        help=translate("cli.language.help", choices=", ".join(SUPPORTED_LANGUAGES)))
-    commands = parser.add_subparsers(dest="command", title=translate("cli.commands"),
-                                     parser_class=lambda **kwargs: _TranslatedParser(translate, **kwargs))
+    # Read here only to be checked and listed in every help: requested_language picks it up wherever it is.
+    language = argparse.ArgumentParser(add_help=False)
+    language.add_argument("--lang", choices=SUPPORTED_LANGUAGES,
+                          help=translate("cli.language.help", choices=", ".join(SUPPORTED_LANGUAGES)))
+    parser = _TranslatedParser(translate, prog="kalmetra", description=translate("cli.description"), parents=[language])
+    commands = parser.add_subparsers(
+        dest="command", title=translate("cli.commands"),
+        parser_class=lambda **kwargs: _TranslatedParser(translate, parents=[language], **kwargs))
     record = commands.add_parser("record", help=translate("cli.record.help"))
     data_directory = default_data_directory()
     port_number = _port_number(translate)

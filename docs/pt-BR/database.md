@@ -6,7 +6,7 @@ O Kalmetra guarda o histórico das suas sessões num arquivo SQLite, `kalmetra.d
 
 ## Como ele é preenchido
 
-- Depois de salvar cada sessão, o gravador roda `kalmetra index` para o arquivo dela, num processo separado e de prioridade baixa.
+- Depois de salvar cada sessão, o gravador roda `kalmetra index` para o arquivo dela, num processo separado e de prioridade baixa. Uma sessão salva porque o Kalmetra estava fechando entra no histórico na próxima vez que o Kalmetra abrir.
 - Quando o gravador começa, ele põe no histórico toda gravação que ainda falta. Se o gravador tinha parado de repente, as gravações recuperadas entram primeiro.
 - `kalmetra index` põe à mão as gravações que faltam. Cada gravação é lida inteira, e as sessões dela substituem o que o histórico tinha dela, numa transação só.
 - Uma gravação com mais de uma sessão do jogo dá uma linha por sessão.

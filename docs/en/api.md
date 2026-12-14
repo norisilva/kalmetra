@@ -19,8 +19,9 @@ The description of every route and field, in OpenAPI 3, is at `http://127.0.0.1:
 
 ## Rules
 
-- Only `GET`, except `PUT /v1/settings` and `POST /v1/recordings/folder/open`. Anything else answers `405`. The history is never changed.
+- Only `GET`, except `PUT /v1/settings` and `POST /v1/recordings/folder/open`. Any other method is refused, with `405` or `404`. The history is never changed.
 - Only the host names `127.0.0.1` and `localhost`. A request for another name answers `403`: this stops a web page from reading the history through your browser.
+- A request sent by a page from anywhere but `127.0.0.1` or `localhost` (its `Origin` header) answers `403`.
 - The API is versioned in the path. `v1` only gains fields and routes; a change that breaks a client becomes `v2`.
 - Times are UTC in ISO 8601 with milliseconds. Durations are in milliseconds.
 - Privacy is the database's: only your name and, offline, the AI drivers' names.
@@ -33,7 +34,7 @@ A session is named by its `id`, `<game>.<session_label>.<start in milliseconds s
 ### `GET /v1/info`
 
 ```json
-{"name": "kalmetra", "version": "0.1.0", "api_version": 1}
+{"name": "kalmetra", "version": "1.0.0", "api_version": 1}
 ```
 
 ### `GET /v1/sessions`
@@ -136,7 +137,7 @@ The game Kalmetra records, as the settings screen needs it: `id`, the game's usu
 
 ### `PUT /v1/settings`
 
-Saves the three fields of `GET /v1/settings`, all of them, and answers with what was saved. This is the only change the API makes. The request must carry the header `X-Kalmetra-Request: change-settings`, or it answers `403` and saves nothing: a web page cannot send that header to this address, so no other site can change Kalmetra's settings. Ports go from 1 to 65535, and `forward_port` cannot be `telemetry_port`; otherwise it answers `422`.
+Saves the three fields of `GET /v1/settings`, all of them, and answers with what was saved. With opening the recordings folder, this is the only change the API makes. The request must carry the header `X-Kalmetra-Request: change-settings`, or it answers `403` and saves nothing: a web page cannot send that header to this address, so no other site can change Kalmetra's settings. Ports go from 1 to 65535, and `forward_port` cannot be `telemetry_port`; otherwise it answers `422`. A body that is not valid answers `422` before the header is checked; either way, nothing is saved.
 
 ## Recordings folder
 
@@ -162,7 +163,7 @@ Every error has the same shape, with a fixed `code` for programs and a `message`
 
 | Status | `code` |
 |---|---|
-| 403 | `invalid-host`, `update-check-not-asked`, `settings-change-not-asked`, `folder-open-not-asked` |
+| 403 | `invalid-host`, `invalid-origin`, `update-check-not-asked`, `settings-change-not-asked`, `folder-open-not-asked` |
 | 404 | `session-not-found`, `language-not-found`, `not-found` |
 | 405 | `method-not-allowed` |
 | 422 | `invalid-request`; the message names the parameters to check. `settings-invalid-port`, `settings-same-port` for refused settings |

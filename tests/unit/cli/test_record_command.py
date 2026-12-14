@@ -1,7 +1,9 @@
 import socket
 from pathlib import Path
 
-from kalmetra.adapters.inbound.cli.arguments import RecordOptions
+import pytest
+
+from kalmetra.adapters.inbound.cli.arguments import RecordOptions, parse_command, requested_language
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
 from kalmetra.i18n.translator import load_translator
 from kalmetra.application.ports import FeedClosed
@@ -52,7 +54,7 @@ def test_packets_the_other_program_did_not_get_are_told_at_the_end(monkeypatch, 
     record(RecordOptions(20778, "127.0.0.1", tmp_path, "f1_25", forward_port=20777), console,
            start_background=lambda arguments: FakeProcess([]))
 
-    assert "3 packets could not be passed on to port 20777: is the other program open?" in lines
+    assert "3 packets could not be passed on to port 20777." in lines
 
 
 def test_with_every_packet_passed_on_nothing_more_is_told(monkeypatch, tmp_path):
@@ -192,3 +194,20 @@ def test_a_stop_request_ends_the_recording_as_ctrl_c_does(monkeypatch, tmp_path)
 
     assert code == 0
     assert lines[-1].startswith("Stopped.")
+
+
+@pytest.mark.parametrize("command", ["record", "recover", "index", "api", "update"])
+def test_every_command_takes_and_lists_the_language(command, capsys):
+    translate = load_translator("en")
+    files = ["a.f1pcap"] if command == "recover" else []
+
+    parse_command([command, *files, "--lang", "pt-BR"], translate, ["f1_25"])
+    with pytest.raises(SystemExit):
+        parse_command([command, "--help"], translate, ["f1_25"])
+
+    assert "--lang" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("argv", [["--lang", "pt-BR", "record"], ["record", "--lang", "pt-BR"]])
+def test_the_language_counts_before_or_after_the_command(argv):
+    assert requested_language(argv) == "pt-BR"

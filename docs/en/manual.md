@@ -40,7 +40,7 @@ Kalmetra does not take the game's port away from the programs you already use. I
 3. Point the game at Kalmetra's port (or let Kalmetra do it, as above).
 4. Close Kalmetra and open it again. The window says it is passing packets on.
 
-The other program changes nothing. While Kalmetra is closed, though, it gets nothing: open Kalmetra, or point the game back at the other program. If packets could not be passed on, for example because the other program was closed, Kalmetra says how many when it stops.
+The other program changes nothing. While Kalmetra is closed, though, it gets nothing: open Kalmetra, or point the game back at the other program. Kalmetra cannot tell whether the other program is open: if it gets nothing, check that it is open and listens on that port. If the computer could not send some packets on, Kalmetra says how many when it stops.
 
 ## 4. The dashboard
 
@@ -90,7 +90,7 @@ In the game, set the UDP IP Address to this computer's network address. Windows 
 | "The game's settings were not found" | Open the game once so it creates its settings, or set the game by hand. |
 | "The game is open" | Close the game, then open Kalmetra again before the game. |
 | The browser did not open | Go to `http://127.0.0.1:8720` yourself. |
-| Packets "could not be passed on" | The other program was closed or uses another port. |
+| The other program gets nothing | It is closed, or listens on another port than the one in Kalmetra's settings. |
 
 If a recording stopped in the middle, for example after a crash or a power cut, the next start recovers what was already written, in the background.
 
@@ -101,7 +101,7 @@ If a recording stopped in the middle, for example after a crash or a power cut, 
 
 ## 9. Command line
 
-`Kalmetra.exe` and, with Python, `kalmetra` take the same commands. Without a command, they record and open the dashboard, using the settings of the dashboard.
+`Kalmetra.exe` and, with Python, `kalmetra` (`pip install kalmetra`) take the same commands. Without a command, they record and open the dashboard, using the settings of the dashboard.
 
 | Command | What it does |
 |---|---|

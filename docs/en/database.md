@@ -6,7 +6,7 @@ Kalmetra keeps the history of your sessions in a SQLite file, `kalmetra.db`, in 
 
 ## How it is filled
 
-- After each session is saved, the recorder starts `kalmetra index` for that file in a separate idle-priority process.
+- After each session is saved, the recorder starts `kalmetra index` for that file in a separate idle-priority process. A session saved because Kalmetra was closing enters the history the next time Kalmetra starts.
 - When the recorder starts, it adds every recording still missing from the history. If the recorder had stopped unexpectedly, the recovered recordings are added first.
 - `kalmetra index` adds the missing recordings by hand. Each recording is read in full and its sessions replace what the history had for it, in one transaction.
 - A recording that holds more than one game session gives one row per session.
