@@ -1,6 +1,9 @@
 from kalmetra.adapters.inbound.http_api.schemas import Error
 
-ERROR_RESPONSES = {status: {"model": Error} for status in (403, 404, 405, 422, 500, 503)}
+# Fixed here: FastAPI would take them from the running Python, which renamed 422 in 3.13.
+_STATUS_LABELS = {403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed", 422: "Unprocessable Content",
+                  500: "Internal Server Error", 503: "Service Unavailable"}
+ERROR_RESPONSES = {status: {"model": Error, "description": label} for status, label in _STATUS_LABELS.items()}
 
 
 class ApiProblem(Exception):
