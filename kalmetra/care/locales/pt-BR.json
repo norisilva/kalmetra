@@ -1,0 +1,15 @@
+{
+  "care.alert.start_light": "Luz da largada {count}",
+  "care.alert.lights_out": "Apagou, largou",
+  "care.alert.red_flag": "Bandeira vermelha",
+  "care.alert.safety_car": "Safety car",
+  "care.alert.virtual_safety_car": "Safety car virtual",
+  "care.alert.yellow_flag": "Bandeira amarela",
+  "care.alert.blue_flag": "Bandeira azul",
+  "care.alert.pit_speeding": "Acima do limite do box",
+  "care.alert.pit_limiter_on": "Desligue o limitador",
+  "care.alert.overtake_aid": "Ultrapassagem liberada",
+  "care.alert.penalty_pending": "Punição a cumprir no box",
+  "care.alert.track_limit_warning": "Aviso de corte de curva {count}",
+  "care.alert.lap_invalidated": "Volta invalidada"
+}

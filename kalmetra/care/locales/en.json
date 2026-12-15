@@ -1,0 +1,15 @@
+{
+  "care.alert.start_light": "Start light {count}",
+  "care.alert.lights_out": "Lights out, go",
+  "care.alert.red_flag": "Red flag",
+  "care.alert.safety_car": "Safety car",
+  "care.alert.virtual_safety_car": "Virtual safety car",
+  "care.alert.yellow_flag": "Yellow flag",
+  "care.alert.blue_flag": "Blue flag",
+  "care.alert.pit_speeding": "Over the pit lane speed limit",
+  "care.alert.pit_limiter_on": "Turn off the pit limiter",
+  "care.alert.overtake_aid": "Overtake aid available",
+  "care.alert.penalty_pending": "Penalty to serve in the pits",
+  "care.alert.track_limit_warning": "Track limits warning {count}",
+  "care.alert.lap_invalidated": "Lap invalidated"
+}

@@ -152,3 +152,51 @@ def test_a_closed_other_program_does_not_stop_the_recording():
         assert forwarding.receive_errors == 0
     finally:
         forwarding.close()
+
+
+def test_tap_sees_every_packet_in_order_with_the_receive_time_and_recording_still_gets_them():
+    seen = []
+    tapped = UdpPacketFeed(port=0, bind_address="127.0.0.1", tap=lambda at, packet: seen.append((at, packet)))
+    tapped.start()
+    try:
+        payloads = [bytes([i]) * 20 for i in range(30)]
+        send(tapped.port, payloads)
+
+        recorded = collect(tapped, 30)
+
+        assert [packet for _, packet in seen] == payloads
+        assert seen == recorded
+    finally:
+        tapped.close()
+
+
+def test_a_tap_that_fails_costs_the_recording_nothing_and_is_counted():
+    def broken(at, packet):
+        raise RuntimeError("care bug")
+
+    tapped = UdpPacketFeed(port=0, bind_address="127.0.0.1", tap=broken)
+    tapped.start()
+    try:
+        send(tapped.port, [b"a", b"b", b"c"])
+
+        assert [packet for _, packet in collect(tapped, 3)] == [b"a", b"b", b"c"]
+        assert tapped.tap_errors == 3
+        assert tapped.receive_errors == 0
+    finally:
+        tapped.close()
+
+
+def test_a_packet_is_queued_for_recording_before_the_tap_sees_it():
+    queued_when_tapped = []
+    tapped = UdpPacketFeed(port=0, bind_address="127.0.0.1",
+                           tap=lambda at, packet: queued_when_tapped.append(tapped.next_packet(0)))
+    tapped.start()
+    try:
+        send(tapped.port, [b"a"])
+        deadline = time.monotonic() + 2.0
+        while not queued_when_tapped and time.monotonic() < deadline:
+            time.sleep(0.01)
+
+        assert queued_when_tapped[0][1] == b"a"
+    finally:
+        tapped.close()

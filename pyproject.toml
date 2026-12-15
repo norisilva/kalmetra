@@ -30,7 +30,7 @@ kalmetra = "kalmetra.main:main"
 include = ["kalmetra*"]
 
 [tool.setuptools.package-data]
-kalmetra = ["locales/*.json", "games/*/locales/*.json", "adapters/inbound/http_api/dashboard/**/*"]
+kalmetra = ["locales/*.json", "games/*/locales/*.json", "care/locales/*.json", "adapters/inbound/http_api/dashboard/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

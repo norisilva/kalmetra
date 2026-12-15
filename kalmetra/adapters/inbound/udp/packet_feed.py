@@ -12,7 +12,10 @@ _MAX_BACKOFF_SECONDS = 0.05
 
 
 class UdpPacketFeed:
-    """Receives on its own thread and only timestamps and queues, so the game's packets are never left waiting."""
+    """Receives on its own thread and only timestamps and queues, so the game's packets are never left waiting.
+
+    The tap gets every packet on that same thread, after it is queued for recording: it must return at once.
+    """
 
     def __init__(
         self,
@@ -22,6 +25,7 @@ class UdpPacketFeed:
         receive_buffer_bytes: int = 8 * 1024 * 1024,
         clock: Callable[[], float] = time.time,
         forward_port: int | None = None,
+        tap: Callable[[float, bytes], None] | None = None,
     ) -> None:
         self._socket = self._bind(bind_address, port, receive_buffer_bytes)
         # A socket of its own: on Windows an unreachable port fails the next receive of the socket that sent to it.
@@ -37,6 +41,8 @@ class UdpPacketFeed:
         self.dropped = 0
         self.receive_errors = 0
         self.forward_errors = 0
+        self.tap_errors = 0
+        self._tap = tap
 
     @staticmethod
     def _bind(address: str, port: int, receive_buffer_bytes: int) -> socket.socket:
@@ -84,6 +90,7 @@ class UdpPacketFeed:
 
     def _receive_loop(self) -> None:
         receive, now, enqueue = self._socket.recv, self._clock, self._queue.put_nowait
+        tap = self._tap
         forward, forward_to = (self._forward_socket.sendto if self._forward_socket else None), self._forward_to
         backoff = 0.0
         while not self._closing.is_set():
@@ -109,4 +116,9 @@ class UdpPacketFeed:
                 enqueue((received_at, packet))
             except queue.Full:
                 self.dropped += 1
+            if tap is not None:
+                try:
+                    tap(received_at, packet)
+                except Exception:
+                    self.tap_errors += 1  # whoever listens in must never cost the recording a packet
         self._stopped.set()

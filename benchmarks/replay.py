@@ -2,6 +2,10 @@
 
     python benchmarks/replay.py RECORDING.f1pcap --speed 10 --mode kalmetra
     python benchmarks/replay.py RECORDING.f1pcap --speed 10 --mode previous
+    python benchmarks/replay.py RECORDING.f1pcap --care [--switch-interval 0.0005]
+
+`--care` adds the Kalmetra Care alerts line to the recorder and reports the time from a packet reaching the
+receiver to the alert rules having seen it (the software part of the time to a sound), with a silent sink.
 
 `previous` reproduces the recorder Kalmetra replaces: an asyncio receiver that keeps every packet in RAM
 and compresses only when the user saves.
@@ -26,6 +30,11 @@ from kalmetra.adapters.outbound.f1pcap.capture_format import F1PacketCapture
 from kalmetra.adapters.outbound.f1pcap.recording_files import F1pcapRecordingSink, read_packets
 from kalmetra.application.session_recorder import SessionRecorder
 from kalmetra.adapters.process.low_priority import start_low_priority
+from kalmetra.care.application.alert_announcer import AlertAnnouncer
+from kalmetra.care.application.alert_rules import AlertRules
+from kalmetra.care.application.care_loop import run_care_loop
+from kalmetra.care.application.packet_queue import PacketQueue
+from kalmetra.games.f1_25.care_signals import F125SignalTranslator
 from kalmetra.main import GAMES, start_recording_thread
 
 
@@ -63,9 +72,49 @@ class SavedCounter:
         self.files.append(Path(session.location))
 
 
+class CountingSink:
+    def __init__(self) -> None:
+        self.alerts = 0
+
+    def announce(self, alert) -> None:
+        self.alerts += 1
+
+    def end(self, topic) -> None:
+        pass
+
+
+class TimedAnnouncer:
+    """The Care line as it runs in the recorder, noting how long each packet waited for it."""
+
+    def __init__(self) -> None:
+        self.sink = CountingSink()
+        self.waits: list[float] = []
+        self._announcer = AlertAnnouncer(F125SignalTranslator(), AlertRules(self.sink))
+
+    def handle(self, received_at: float, packet: bytes) -> None:
+        self._announcer.handle(received_at, packet)
+        self.waits.append(time.time() - received_at)
+
+    def tick(self) -> None:
+        self._announcer.tick()
+
+
+def care_report(announcer: TimedAnnouncer, queue: PacketQueue) -> dict:
+    waits = sorted(announcer.waits) or [0.0]
+    pick = lambda share: waits[min(len(waits) - 1, int(share * len(waits)))] * 1000  # noqa: E731
+    return {"care_handled": len(waits), "care_dropped": queue.dropped, "care_alerts": announcer.sink.alerts,
+            "care_ms": {"p50": pick(0.50), "p95": pick(0.95), "p99": pick(0.99), "max": waits[-1] * 1000}}
+
+
 def record_with_kalmetra(output: Path, ready, stop: threading.Event, leftover: Path | None,
-                         forward_port: int | None = None) -> dict:
-    feed = UdpPacketFeed(port=0, bind_address="127.0.0.1", forward_port=forward_port)
+                         forward_port: int | None = None, care: bool = False,
+                         switch_interval: float | None = None) -> dict:
+    care_queue, care_stop, care_announcer = PacketQueue(), threading.Event(), TimedAnnouncer()
+    if switch_interval is not None:
+        sys.setswitchinterval(switch_interval)
+    feed = UdpPacketFeed(port=0, bind_address="127.0.0.1", forward_port=forward_port,
+                         tap=care_queue.offer if care else None)
+    care_thread = threading.Thread(target=run_care_loop, args=(care_queue, care_announcer, care_stop), daemon=True)
     saved = SavedCounter()
     sink = F1pcapRecordingSink(output)
     if leftover is not None:
@@ -74,6 +123,8 @@ def record_with_kalmetra(output: Path, ready, stop: threading.Event, leftover: P
     recorder = SessionRecorder(GAMES["f1_25"].build(), sink, saved)
     feed.start()
     loop, failures = start_recording_thread(feed, recorder)
+    if care:
+        care_thread.start()
     ready(feed.port)
     recovery = start_low_priority(["recover", *map(str, leftovers)]) if leftovers else None
     stop.wait()
@@ -82,9 +133,12 @@ def record_with_kalmetra(output: Path, ready, stop: threading.Event, leftover: P
     closing = time.perf_counter()
     feed.close()
     loop.join()
+    care_stop.set()
+    if care:
+        care_thread.join()
     if failures:
         raise failures[0]
-    return {
+    return {**(care_report(care_announcer, care_queue) if care else {}), "tap_errors": feed.tap_errors,
         "received": feed.received,
         "dropped": feed.dropped,
         "recorded": saved.packets,
@@ -150,13 +204,16 @@ MODES = {"kalmetra": record_with_kalmetra, "previous": record_like_previous_reco
 
 
 def recorder_process(mode: str, leftover: Path | None, port_queue, stop_event, results_queue,
-                     forward_port: int | None = None) -> None:
+                     forward_port: int | None = None, care: bool = False,
+                     switch_interval: float | None = None) -> None:
     baseline = peak_memory_bytes()
     cpu_start, wall_start = os.times(), time.perf_counter()
     stop = threading.Event()
     threading.Thread(target=lambda: (stop_event.wait(), stop.set()), daemon=True).start()
     with tempfile.TemporaryDirectory() as output:
         extra = {"forward_port": forward_port} if forward_port else {}
+        if care:
+            extra.update(care=True, switch_interval=switch_interval)
         result = MODES[mode](Path(output), port_queue.put, stop, leftover, **extra)
     cpu_end = os.times()
     result.update(
@@ -204,13 +261,16 @@ def main() -> None:
                         help="kalmetra mode: recover a copy of RECORDING as a crash leftover during the replay")
     parser.add_argument("--forward", action="store_true",
                         help="kalmetra mode: pass every packet on to another program, as when used alongside one")
+    parser.add_argument("--care", action="store_true", help="kalmetra mode: also run the Kalmetra Care alerts line")
+    parser.add_argument("--switch-interval", type=float, metavar="SECONDS",
+                        help="with --care: Python's thread switch interval in the recorder (default 0.005)")
     args = parser.parse_args()
     other_program = ForwardedCounter() if args.forward else None
 
     port_queue, results_queue, stop_event = mp.Queue(), mp.Queue(), mp.Event()
     child = mp.Process(target=recorder_process,
                        args=(args.mode, args.recover_while_recording, port_queue, stop_event, results_queue,
-                             other_program.port if other_program else None))
+                             other_program.port if other_program else None, args.care, args.switch_interval))
     child.start()
     sent, game_seconds = replay(args.recording, port_queue.get(timeout=30), args.speed, args.max_seconds)
     time.sleep(2.0)
@@ -229,6 +289,12 @@ def main() -> None:
           f"save after session {result['save_seconds']:.1f}s")
     if other_program:
         print(f"  forwarded: other program received {other_program.received} of {sent}")
+    if args.care:
+        ms = result["care_ms"]
+        print(f"  care: handled={result['care_handled']} queue_dropped={result['care_dropped']} "
+              f"alerts={result['care_alerts']} tap_errors={result['tap_errors']}")
+        print(f"  care packet to rules (ms): p50={ms['p50']:.2f} p95={ms['p95']:.2f} "
+              f"p99={ms['p99']:.2f} max={ms['max']:.2f}")
     print(f"  memory: peak {result['peak_memory'] / mib:.0f} MiB, growth {growth:.0f} MiB")
     print(f"  file: {result['file_bytes'] / mib:.1f} MiB "
           f"({result['file_bytes'] / mib / (game_seconds / 3600):.0f} MiB per game hour)")
