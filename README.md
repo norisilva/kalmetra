@@ -20,7 +20,7 @@ The name comes from the Kalman filter, which turns noisy measurements into one c
 
 The [manual](https://github.com/norisilva/kalmetra/blob/main/docs/en/manual.md) covers the rest: using Kalmetra next to another telemetry program, a game on a console or another PC, getting your data out, and what to do when something goes wrong.
 
-**Windows, Linux and macOS.** Kalmetra runs on any of them with Python 3.12 or newer: `pip install "kalmetra[dashboard]"`, then `kalmetra`. Plain `pip install kalmetra` leaves the dashboard out: you still get the recorder and the API. The ready-to-run `Kalmetra.exe` is Windows only for now, because F1 25, the only game it reads today, runs on Windows. A ready-to-run build for another system comes with the first game that runs there.
+**Windows, Linux and macOS.** Kalmetra runs on any of them with Python 3.12 or newer: `pip install "kalmetra[dashboard]"`, then `kalmetra`. Plain `pip install kalmetra` leaves the dashboard out: you still get the recorder and the API.
 
 ## Integrate your program
 
