@@ -53,6 +53,16 @@ for race in kalmetra.all_sessions(category="race"):
 
 A API, os kits e os formatos de arquivo têm versão: a `v1` só ganha campos e rotas. Veja a [API](docs/pt-BR/api.md), o [kit](docs/pt-BR/sdk.md) e [versões e atualização](docs/pt-BR/updates.md).
 
+## Por que ele existe
+
+Eu era mais um cara que jogava de vez em quando, corria por hobby e tinha necessidades que nenhum jogo nem programa de telemetria atendia. Testei todos os que encontrei, pagos e gratuitos, e comecei a escrever o meu. Aí olhei o cenário inteiro: overlays, treinamento, apoio a coaches e ligas, tudo boa ideia, e todos escrevendo de novo o mesmo adaptador para cada jogo.
+
+Nós não precisamos disso. YAGNI. Lembrei do meu professor Franklin Nascimento, em 2008, contando a história do Hibernate: uma camada no meio, para cada sistema não ter mais que falar o dialeto de cada banco de dados. Troque "banco de dados" por "jogo", e esse é o Kalmetra.
+
+Se você desenvolve software para jogos de corrida: **integre** o seu programa, **contribua** se algo não estiver bom ou apenas **[abra uma issue](https://github.com/norisilva/kalmetra/issues/new)** contando o que precisa. Leia [a história inteira](https://norisilva.github.io/kalmetra/pt-BR/story/).
+
+Nori Silva
+
 ## O que você ganha
 
 - **Cada sessão, salva.** Cada sessão vai para um arquivo `.f1pcap` próprio enquanto você corre, fechado no resultado final, quando começa outra sessão ou depois de dois minutos sem dados. Ela é classificada enquanto grava: tipo, pista, carro e online ou offline, decididos pela maioria dos pacotes da sessão. Se o gravador parar de repente, a próxima abertura recupera o que já tinha sido gravado.

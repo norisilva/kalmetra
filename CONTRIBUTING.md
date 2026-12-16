@@ -4,6 +4,14 @@
 
 Kalmetra is open so that anyone can use it, understand it and extend it. Contributions that keep it light, honest and easy to extend are welcome: a new game, a new way to store or pass on data, a new language, a fix, a measurement.
 
+## Three ways to take part
+
+- **Integrate.** Use Kalmetra in your program, through the [API](docs/en/api.md), the [kits](docs/en/sdk.md) or the files, and tell us how it went.
+- **Contribute.** If something could be better, improve it. The rest of this page shows how.
+- **Open an issue.** No code needed. Say which game or which data your program needs, or what got in your way.
+
+Why this matters: [the story of Kalmetra](https://norisilva.github.io/kalmetra/story/).
+
 ## Before you start
 
 - For anything bigger than a small fix, open an issue first and say what you want to change and why. It saves you work that might not fit.

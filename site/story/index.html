@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why Kalmetra exists</title>
+  <meta name="description" content="Every telemetry tool rewrites the same adapter for every game. The story of how Kalmetra started, and an invitation to developers of racing game software.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Why Kalmetra exists">
+  <meta property="og:description" content="Every telemetry tool rewrites the same adapter for every game. The story of how Kalmetra started, and an invitation to developers of racing game software.">
+  <meta property="og:url" content="https://norisilva.github.io/kalmetra/story/">
+  <meta property="og:image" content="https://norisilva.github.io/kalmetra/brand/story-card.en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../brand/kalmetra-mark.svg">
+  <link rel="alternate" hreflang="pt-BR" href="../pt-BR/story/">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="../"><img src="../brand/kalmetra-mark.svg" alt="">kalmetra</a>
+      <nav aria-label="Sections">
+        <ul>
+          <li><a href="#story">Story</a></li>
+          <li><a href="#yagni">YAGNI</a></li>
+          <li><a href="#join">Join in</a></li>
+          <li><a href="https://github.com/norisilva/kalmetra">GitHub</a></li>
+          <li><a href="../pt-BR/story/" hreflang="pt-BR" lang="pt-BR">Português</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap story-hero">
+      <p class="eyebrow">Why Kalmetra exists</p>
+      <h1>Nobody needs to write <em>one more</em> telemetry parser.</h1>
+      <p class="lead">Kalmetra started when I noticed that every telemetry program does the same work again. This is the story, and an invitation to anyone who builds software for racing games.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/norisilva/kalmetra/blob/main/docs/en/sdk.md">Integrate your program</a>
+        <a class="button" href="https://github.com/norisilva/kalmetra/issues/new">Open an issue</a>
+      </div>
+      <p class="note">Nori Silva, creator of Kalmetra</p>
+    </div>
+
+    <section aria-labelledby="video-title">
+      <div class="wrap">
+        <h2 id="video-title">The idea in a minute and a half</h2>
+        <video class="story-video" controls playsinline preload="none" width="1920" height="1080" poster="../brand/video/kalmetra-story.en.jpg" aria-label="Narrated video, 1 minute and 35 seconds: the cost of each tool reading each game on its own, the YAGNI principle, the comparison with Hibernate and the three ways to take part in Kalmetra.">
+          <source src="../brand/video/kalmetra-story.en.mp4" type="video/mp4">
+        </video>
+      </div>
+    </section>
+
+    <section id="story">
+      <div class="wrap split">
+        <div class="prose">
+          <h2>Just another hobby racer</h2>
+          <p>I was just another person who played now and then and raced in a few competitions as a hobby. I had needs that the games did not meet, and neither did the telemetry programs. I tried every one I could find, paid and free.</p>
+          <p>So I did what a software engineer does at that point: I started writing my own.</p>
+        </div>
+        <div class="prose">
+          <h2>A colleague's father</h2>
+          <p>Along the way I met, online, the father of a colleague, who had made a telemetry program himself. My first thought was to help him, and to build my ideas into his project instead of keeping one more program alive.</p>
+          <p>We talked, and I stopped to look at the whole scene.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="same-title">
+      <div class="wrap">
+        <h2 id="same-title">The same work, everywhere</h2>
+        <p class="section-lead">There are countless tools out there, and new ones keep arriving: overlays, training, support for coaches, leagues and drivers. They are good ideas, made by people who love this. And they all start in the same place: writing an adapter for each game's telemetry, and learning extremely technical details that have little to do with what the tool wants to offer.</p>
+        <div class="split">
+          <figure class="card wiring">
+            <h3>Today: each tool with each game</h3>
+            <svg viewBox="0 0 480 320" role="img" aria-label="Diagram: five tools, each one connected to each of four games. Twenty crossing lines.">
+            <path class="noisy" d="M130 30L350 46"/>
+            <path class="noisy" d="M130 30L350 120"/>
+            <path class="noisy" d="M130 30L350 194"/>
+            <path class="noisy" d="M130 30L350 268"/>
+            <path class="noisy" d="M130 95L350 46"/>
+            <path class="noisy" d="M130 95L350 120"/>
+            <path class="noisy" d="M130 95L350 194"/>
+            <path class="noisy" d="M130 95L350 268"/>
+            <path class="noisy" d="M130 160L350 46"/>
+            <path class="noisy" d="M130 160L350 120"/>
+            <path class="noisy" d="M130 160L350 194"/>
+            <path class="noisy" d="M130 160L350 268"/>
+            <path class="noisy" d="M130 225L350 46"/>
+            <path class="noisy" d="M130 225L350 120"/>
+            <path class="noisy" d="M130 225L350 194"/>
+            <path class="noisy" d="M130 225L350 268"/>
+            <path class="noisy" d="M130 290L350 46"/>
+            <path class="noisy" d="M130 290L350 120"/>
+            <path class="noisy" d="M130 290L350 194"/>
+            <path class="noisy" d="M130 290L350 268"/>
+            <rect class="tool" x="10" y="10" width="120" height="40" rx="8"/><text x="70" y="36">Overlay</text>
+            <rect class="tool" x="10" y="75" width="120" height="40" rx="8"/><text x="70" y="101">Training</text>
+            <rect class="tool" x="10" y="140" width="120" height="40" rx="8"/><text x="70" y="166">Coaching</text>
+            <rect class="tool" x="10" y="205" width="120" height="40" rx="8"/><text x="70" y="231">League</text>
+            <rect class="tool" x="10" y="270" width="120" height="40" rx="8"/><text x="70" y="296">Analysis</text>
+            <rect class="game" x="350" y="26" width="120" height="40" rx="8"/><text x="410" y="52">Game A</text>
+            <rect class="game" x="350" y="100" width="120" height="40" rx="8"/><text x="410" y="126">Game B</text>
+            <rect class="game" x="350" y="174" width="120" height="40" rx="8"/><text x="410" y="200">Game C</text>
+            <rect class="game" x="350" y="248" width="120" height="40" rx="8"/><text x="410" y="274">Game D</text>
+          </svg>
+            <figcaption><strong class="many">20</strong> adapters, for 5 tools and 4 games</figcaption>
+          </figure>
+          <figure class="card wiring">
+            <h3>With a layer in between</h3>
+            <svg viewBox="0 0 480 320" role="img" aria-label="Diagram: the same five tools and four games, all connected to Kalmetra in the middle. Nine lines.">
+            <path class="clean" d="M130 30C170 30 170 160 200 160"/>
+            <path class="clean" d="M130 95C170 95 170 160 200 160"/>
+            <path class="clean" d="M130 160C170 160 170 160 200 160"/>
+            <path class="clean" d="M130 225C170 225 170 160 200 160"/>
+            <path class="clean" d="M130 290C170 290 170 160 200 160"/>
+            <path class="noisy" d="M280 160C310 160 310 46 350 46"/>
+            <path class="noisy" d="M280 160C310 160 310 120 350 120"/>
+            <path class="noisy" d="M280 160C310 160 310 194 350 194"/>
+            <path class="noisy" d="M280 160C310 160 310 268 350 268"/>
+            <rect class="tool" x="10" y="10" width="120" height="40" rx="8"/><text x="70" y="36">Overlay</text>
+            <rect class="tool" x="10" y="75" width="120" height="40" rx="8"/><text x="70" y="101">Training</text>
+            <rect class="tool" x="10" y="140" width="120" height="40" rx="8"/><text x="70" y="166">Coaching</text>
+            <rect class="tool" x="10" y="205" width="120" height="40" rx="8"/><text x="70" y="231">League</text>
+            <rect class="tool" x="10" y="270" width="120" height="40" rx="8"/><text x="70" y="296">Analysis</text>
+            <rect class="game" x="350" y="26" width="120" height="40" rx="8"/><text x="410" y="52">Game A</text>
+            <rect class="game" x="350" y="100" width="120" height="40" rx="8"/><text x="410" y="126">Game B</text>
+            <rect class="game" x="350" y="174" width="120" height="40" rx="8"/><text x="410" y="200">Game C</text>
+            <rect class="game" x="350" y="248" width="120" height="40" rx="8"/><text x="410" y="274">Game D</text>
+            <rect class="layer" x="192" y="112" width="96" height="96" rx="14"/><text class="name" x="240" y="166">kalmetra</text>
+          </svg>
+            <figcaption><strong>9</strong> connections, for the same 5 tools and 4 games</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="yagni" class="shout" aria-labelledby="yagni-title">
+      <div class="wrap">
+        <h2 id="yagni-title">We do not need this.</h2>
+        <p class="eyebrow">YAGNI: you aren't gonna need it.</p>
+        <p class="section-lead">For a software engineer, the conclusion is almost a reflex. Whoever makes an overlay needs a great overlay. Whoever makes a training app needs to help people drive better. Neither one needs a packet parser of their own.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="class-title">
+      <div class="wrap split">
+        <div class="prose">
+          <h2 id="class-title">2008, a class about Hibernate</h2>
+          <p>I remembered at once my teacher Franklin Nascimento, back in 2008, at Squadra Training Center, telling the story of Hibernate.</p>
+          <p>Many systems wrote and maintained their own database access code, and each database spoke its own dialect. Hibernate put a layer in between: the program works with objects, and the layer handles the dialect.</p>
+          <p>Replace "database" with "game". That is how Kalmetra was born.</p>
+        </div>
+        <ul class="cards">
+          <li class="card">
+            <h3>Hibernate</h3>
+            <ol class="stack"><li>Your system</li><li class="mid">Objects</li><li>A dialect for each database</li></ol>
+          </li>
+          <li class="card">
+            <h3>Kalmetra</h3>
+            <ol class="stack"><li>Your program</li><li class="mid">Sessions, laps and sectors</li><li>A module for each game</li></ol>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="join" aria-labelledby="join-title">
+      <div class="wrap">
+        <h2 id="join-title">If you love technology and games, in whichever order, this is for you.</h2>
+        <p class="section-lead">Kalmetra is open source, under the MIT license. There are three ways in, and all of them count.</p>
+        <ul class="cards">
+          <li class="card way">
+            <span class="figure">1</span>
+            <h3>Integrate</h3>
+            <p>Read sessions, laps and sectors through the API, the Python and TypeScript kits or the files. Spend your time on what only your program does.</p>
+            <a href="https://github.com/norisilva/kalmetra/blob/main/docs/en/sdk.md">Kit guide</a>
+          </li>
+          <li class="card way">
+            <span class="figure">2</span>
+            <h3>Contribute</h3>
+            <p>Something could be better? Improve it. A new game is a separate module, and so is a new output or a new language.</p>
+            <a href="https://github.com/norisilva/kalmetra/blob/main/CONTRIBUTING.md">How to contribute</a>
+          </li>
+          <li class="card way">
+            <span class="figure">3</span>
+            <h3>Open an issue</h3>
+            <p>No time to code? Tell us what your program needs or what got in your way. An issue is already a contribution.</p>
+            <a href="https://github.com/norisilva/kalmetra/issues/new">Open an issue</a>
+          </li>
+        </ul>
+        <div class="split examples">
+          <div>
+            <h3>What is ready today</h3>
+            <ul class="ticks">
+              <li>F1 25, with the 2026 telemetry format.</li>
+              <li>The history of sessions, laps and sectors, clean and organized, through the API, the kits, SQLite and CSV.</li>
+              <li>Live, every packet passed on to your program's port as the game sent it.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>What I want to hear from you</h3>
+            <ul class="ticks">
+              <li>Which game should come next?</li>
+              <li>What does your program need to receive live, already organized?</li>
+              <li>What would make you replace your own adapter?</li>
+            </ul>
+          </div>
+        </div>
+        <figure class="code">
+          <pre><code><span class="k">from</span> kalmetra_sdk <span class="k">import</span> KalmetraClient
+
+<span class="k">for</span> race <span class="k">in</span> KalmetraClient().all_sessions(category=<span class="s">"race"</span>):
+    print(race.game, race.track, race.started_at)</code></pre>
+          <figcaption>All it takes to read your races, in Python.</figcaption>
+        </figure>
+        <p class="closing">Shall we?</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/norisilva/kalmetra">GitHub</a>
+          <a class="button" href="https://github.com/norisilva/kalmetra/issues/new">Open an issue</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Kalmetra, by Nori Silva. Open source under the MIT license.</p>
+      <p>F1 is a trademark of Formula One Licensing B.V. Hibernate is a trademark of its owners. Kalmetra is an independent project, not affiliated with or endorsed by them.</p>
+    </div>
+  </footer>
+</body>
+</html>
