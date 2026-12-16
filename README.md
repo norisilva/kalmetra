@@ -58,7 +58,6 @@ Kalmetra Care is the accessibility module of Kalmetra. Racing games show much of
 
 - **Sound and words.** Beeps in the headset and an **Alerts** page for a second screen: start lights, flags, safety car, pit limiter, overtake aid, penalties and invalidated laps. Each alert has its own symbol, never only a colour.
 - **Set by each person.** Alerts, sound, volume and each single alert, in the dashboard. On by default.
-- **Informs, never acts.** It presses no key and shows only what the game already gives every driver. It is an aid, not a safety system.
 
 See the [Kalmetra Care guide](https://github.com/norisilva/kalmetra/blob/main/docs/en/care.md).
 

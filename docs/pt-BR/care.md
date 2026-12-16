@@ -2,7 +2,7 @@
 
 [English](../en/care.md) | **Português (Brasil)**
 
-O Kalmetra Care transforma o que o jogo já mostra ao piloto em avisos que você ouve e lê: um bipe para uma bandeira, o safety car, o limitador do box, as luzes da largada. Ajuda quem perde os sinais pequenos da tela, e vem ligado de fábrica. Ele só lê a telemetria que o jogo publica. Nunca age no jogo, e é informação, não um sistema de segurança.
+O Kalmetra Care transforma o que o jogo já mostra ao piloto em avisos que você ouve e lê: um bipe para uma bandeira, o safety car, o limitador do box, as luzes da largada. Ajuda quem perde os sinais pequenos da tela, e vem ligado de fábrica.
 
 ## O que ele avisa
 
@@ -29,10 +29,6 @@ Rode `kalmetra care sound-test --all` para ouvir cada som no fone, um de cada ve
 ## Som
 
 O som toca na saída padrão do Windows e acompanha quando você liga ou desliga um fone. Precisa da biblioteca `sounddevice`: o `Kalmetra.exe` já a traz; com Python, instale `pip install "kalmetra[care]"`. Sem ela o Kalmetra grava como sempre e diz uma vez como ter o som.
-
-## Privacidade
-
-O Care não guarda dado de saúde, diagnóstico nem deficiência. Só as suas escolhas ficam guardadas, em `care.db`. Nada sai do seu computador: o som nunca passa pela rede.
 
 ## O arquivo `care.db`
 

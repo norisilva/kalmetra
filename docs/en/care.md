@@ -2,7 +2,7 @@
 
 **English** | [Português (Brasil)](../pt-BR/care.md)
 
-Kalmetra Care turns what the game already shows the driver into alerts you can hear and read: a beep for a flag, the safety car, the pit limiter, the start lights. It helps anyone who misses the small signals on the screen, and it is on by default. It only reads the telemetry the game publishes. It never acts in the game, and it is information, not a safety system.
+Kalmetra Care turns what the game already shows the driver into alerts you can hear and read: a beep for a flag, the safety car, the pit limiter, the start lights. It helps anyone who misses the small signals on the screen, and it is on by default.
 
 ## What it tells
 
@@ -29,10 +29,6 @@ Run `kalmetra care sound-test --all` to hear every sound in the headset, one at 
 ## Sound
 
 The sound plays on the default output of Windows and follows it when you plug a headset in or out. It needs the `sounddevice` library: `Kalmetra.exe` already includes it; with Python, install `pip install "kalmetra[care]"`. Without it Kalmetra records as always and says once how to get the sound.
-
-## Privacy
-
-Care stores no health, diagnosis or disability data. Only your choices are kept, in `care.db`. Nothing leaves your computer: the sound never goes through the network.
 
 ## The `care.db` file
 

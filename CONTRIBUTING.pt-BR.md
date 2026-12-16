@@ -8,7 +8,7 @@ O Kalmetra é aberto para qualquer pessoa usar, entender e estender. São bem-vi
 
 - Para qualquer coisa maior que uma correção pequena, abra uma issue antes e diga o que quer mudar e por quê. Isso evita trabalho que talvez não encaixe.
 - O Kalmetra roda no PC do jogador durante a corrida. Mudança que tira tempo da corrida não entra, por mais útil que seja.
-- Só é lido o que o jogo publica para programas de fora. O Kalmetra nunca lê a memória do jogo e nunca age no jogo pelo jogador.
+- Os dados vêm da telemetria que cada jogo publica para outros programas, e saem para pessoas e programas.
 
 ## Preparar o ambiente
 
