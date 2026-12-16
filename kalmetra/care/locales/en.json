@@ -36,5 +36,13 @@
   "care.console.sound_opened": "Alerts play on: {device}",
   "care.console.sound_lost": "The alerts have no sound now: {error}. Kalmetra keeps trying, and the recording goes on.",
   "care.console.alerts_failed": "An alert failed: {error}. The recording goes on.",
-  "care.console.alerts_stopped": "The alerts stopped: {error}. Open Kalmetra again to try to bring them back. The recording goes on."
+  "care.console.alerts_stopped": "The alerts stopped: {error}. Open Kalmetra again to try to bring them back. The recording goes on.",
+  "care.cli.volume_once.help": "Volume of the alerts for this run, from 0 to 100 (default: the one saved in the dashboard).",
+  "care.console.alerts_off": "Kalmetra Care is off, as saved in the dashboard: no alerts. Once turned on there, open Kalmetra again.",
+  "care.error.change_not_asked": "Changing the preferences of Kalmetra Care needs the header X-Kalmetra-Request: change-care-preferences.",
+  "care.error.invalid_volume": "The volume goes from 0 to 100.",
+  "care.error.unknown_alert": "There is no alert with that name.",
+  "care.error.preferences_unavailable": "The preferences of Kalmetra Care could not be read or saved now. Try again, or update Kalmetra.",
+  "care.console.alerts_silent": "Kalmetra Care is on, with its sound off as saved in the dashboard: no alert plays until it is turned on there.",
+  "care.console.alerts_turned_off": "Kalmetra Care is off now, as saved in the dashboard: no alerts until it is turned on there."
 }

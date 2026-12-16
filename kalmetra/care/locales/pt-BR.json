@@ -36,5 +36,13 @@
   "care.console.sound_opened": "Os avisos tocam em: {device}",
   "care.console.sound_lost": "Os avisos estão sem som agora: {error}. O Kalmetra continua tentando, e a gravação segue.",
   "care.console.alerts_failed": "Um aviso falhou: {error}. A gravação segue.",
-  "care.console.alerts_stopped": "Os avisos pararam: {error}. Abra o Kalmetra de novo para tentar trazê-los de volta. A gravação segue."
+  "care.console.alerts_stopped": "Os avisos pararam: {error}. Abra o Kalmetra de novo para tentar trazê-los de volta. A gravação segue.",
+  "care.cli.volume_once.help": "Volume dos avisos só desta vez, de 0 a 100 (padrão: o salvo no painel).",
+  "care.console.alerts_off": "Kalmetra Care desligado, como salvo no painel: nenhum aviso. Depois de ligar lá, abra o Kalmetra de novo.",
+  "care.error.change_not_asked": "Para mudar as preferências do Kalmetra Care é preciso o cabeçalho X-Kalmetra-Request: change-care-preferences.",
+  "care.error.invalid_volume": "O volume vai de 0 a 100.",
+  "care.error.unknown_alert": "Não existe aviso com esse nome.",
+  "care.error.preferences_unavailable": "Não deu para ler ou salvar as preferências do Kalmetra Care agora. Tente de novo ou atualize o Kalmetra.",
+  "care.console.alerts_silent": "Kalmetra Care ligado, com o som desligado como salvo no painel: nenhum aviso toca até ligar lá.",
+  "care.console.alerts_turned_off": "Kalmetra Care desligado agora, como salvo no painel: nenhum aviso até ligar lá."
 }

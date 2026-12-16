@@ -1,6 +1,22 @@
 from typing import Protocol
 
 from kalmetra.care.domain.alerts import Alert, Signal, Topic
+from kalmetra.care.domain.preferences import CarePreferences
+
+
+class PreferencesUnavailable(Exception):
+    """They cannot be read or written now."""
+
+
+class PreferencesDamaged(PreferencesUnavailable):
+    """What was saved makes no sense. Saving again repairs it."""
+
+
+class PreferenceStore(Protocol):
+    def load(self, wait: float = 2.0) -> CarePreferences | None:
+        """None when nothing was saved. `wait` is how many seconds another program may keep it waiting."""
+
+    def save(self, preferences: CarePreferences) -> None: ...
 
 
 class SignalTranslator(Protocol):

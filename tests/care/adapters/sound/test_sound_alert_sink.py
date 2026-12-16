@@ -24,6 +24,14 @@ def test_an_alert_plays_its_sound_on_its_side_at_the_volume_chosen(side):
     assert player.played == [(expected, alert)]
 
 
+def test_the_volume_can_change_while_it_runs():
+    player = FakePlayer()
+    sink = SoundAlertSink(player, volume=40)
+    sink.set_volume(10)
+    sink.announce(an_alert("blue_flag"))
+    assert player.played[0][0] == render(SOUNDS["blue"], Side.BOTH, 10)
+
+
 def test_the_end_of_a_condition_makes_no_sound():
     player = FakePlayer()
     SoundAlertSink(player, volume=70).end(Topic.FLAG)

@@ -18,6 +18,7 @@ from kalmetra.adapters.inbound.cli.arguments import (
     RecoverOptions,
     StartOptions,
     UpdateOptions,
+    default_settings_file,
     parse_command,
     requested_language,
 )
@@ -62,6 +63,7 @@ from kalmetra.games.f1_25.telemetry_setup import GAME_PROCESS, F125TelemetrySetu
 from kalmetra.i18n.translator import CORE_CATALOG, LocaleCatalogs, Translator, detect_language, load_translator
 
 if TYPE_CHECKING:
+    from kalmetra.care.adapters.preferences.sqlite_preferences import SqlitePreferences
     from kalmetra.care.application.care_line import CareLine
     from fastapi import FastAPI
 
@@ -233,6 +235,7 @@ def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, l
     from kalmetra.adapters.inbound.http_api import server
     from kalmetra.adapters.inbound.http_api.app import create_app
     from kalmetra.adapters.process.system import DesktopFolder
+    from kalmetra.care.adapters.http_api import care_router
 
     # The file manager would pass them on to a Kalmetra.exe opened from it, which would reuse this run's files.
     PackagedEnvironment.take_from(os.environ)
@@ -250,7 +253,8 @@ def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, l
         app = create_app(history, translate, version("kalmetra"), LocaleCatalogs(LOCALE_PACKAGES, language),
                          server.built_dashboard(), update_checker(), _settings_file(options.settings_file, game),
                          GameProfile(options.game_id, game.default_port, game.telemetry_setup is not None),
-                         DesktopFolder(options.data_directory))
+                         DesktopFolder(options.data_directory),
+                         {"care": lambda refuse: care_router(care_preferences(options.settings_file.parent), refuse)})
         reporter.api_listening(listener.getsockname()[1])
         (serve or server.serve)(app, listener)
     return 0
@@ -269,7 +273,14 @@ def update(reporter: ConsoleReporter, checker: UpdateChecker) -> int:
     return 0
 
 
-def care_starter(translate: Translator, emit: Callable[[str], object]) -> "Callable[[RecordOptions], CareLine | None]":
+def care_preferences(directory: Path) -> "SqlitePreferences":
+    from kalmetra.care.adapters.preferences.sqlite_preferences import DATABASE_FILE_NAME, SqlitePreferences
+
+    return SqlitePreferences(directory / DATABASE_FILE_NAME)
+
+
+def care_starter(translate: Translator, emit: Callable[[str], object],
+                 preferences_directory: Path) -> "Callable[[RecordOptions], CareLine | None]":
     """Makes the line of the alerts for a recording, or none when they are off or the game has none."""
     def care_of(options: RecordOptions) -> "CareLine | None":
         care = options.modules.get("care", CareOptions())
@@ -279,9 +290,19 @@ def care_starter(translate: Translator, emit: Callable[[str], object]) -> "Calla
             from kalmetra.care.adapters.console import CareConsole
             from kalmetra.care.adapters.live_alerts import LiveAlerts
             from kalmetra.care.application.care_line import CareLine
+            from kalmetra.care.application.ports import PreferencesUnavailable
+            from kalmetra.care.domain.preferences import CarePreferences
 
             console = CareConsole(translate, emit)
-            return CareLine(lambda: LiveAlerts(CARE_TRANSLATORS[options.game_id](), care.volume, console),
+            store = care_preferences(preferences_directory)
+            try:
+                saved = store.load(wait=0.0) or CarePreferences()  # the game may already be sending
+            except PreferencesUnavailable:
+                saved = CarePreferences()  # read again a second later
+            if not saved.enabled:
+                console.alerts_off()
+                return None
+            return CareLine(lambda: LiveAlerts(CARE_TRANSLATORS[options.game_id](), store, saved, care.over, console),
                             console.alerts_stopped)
         except Exception as error:
             emit(translate("care.console.alerts_stopped", error=error))  # the race is recorded all the same
@@ -408,7 +429,9 @@ def _record_with_window(options: RecordOptions | StartOptions, translate: Transl
     printer = BackgroundPrinter()
     reporter = ConsoleReporter(translate, printer)
     start_background = functools.partial(_start_kalmetra, language, PackagedEnvironment.take_from(os.environ))
-    care_of = care_starter(translate, printer)
+    # Beside the settings, not the recordings: the dashboard and the recorder must find the same file.
+    settings_file = options.settings_file if isinstance(options, StartOptions) else default_settings_file()
+    care_of = care_starter(translate, printer, settings_file.parent)
     stop, finished = threading.Event(), threading.Event()
     stop_when_closed(stop, finished)
     try:

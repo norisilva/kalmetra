@@ -3,6 +3,7 @@ import pytest
 from kalmetra import main as program
 from kalmetra.adapters.inbound.cli.arguments import parse_command
 from kalmetra.care.adapters.command_line import CareOptions, SoundTestOptions, add_care_command
+from kalmetra.care.domain.preferences import CarePreferences
 from kalmetra.i18n.translator import load_translator
 
 ENGLISH = load_translator("en", program.LOCALE_PACKAGES)
@@ -38,9 +39,17 @@ def test_the_program_runs_it(monkeypatch):
 
 
 def test_recording_takes_the_options_of_care():
-    assert parse("record").modules == {"care": CareOptions(enabled=True, sound=True, volume=70)}
+    assert parse("record").modules == {"care": CareOptions(enabled=True, sound=True, volume=None)}
     assert parse("record", "--no-care").modules["care"].enabled is False
     assert parse("record", "--no-sound", "--volume", "30").modules["care"] == CareOptions(sound=False, volume=30)
+
+
+def test_an_option_of_one_run_comes_before_what_is_saved():
+    saved = CarePreferences(volume=30, muted=frozenset({"blue_flag"}))
+    assert CareOptions().over(saved) == saved
+    assert CareOptions(volume=0).over(saved) == CarePreferences(volume=0, muted=frozenset({"blue_flag"}))
+    assert CareOptions(sound=False).over(saved).sound is False
+    assert CareOptions(sound=True).over(CarePreferences(sound=False)).sound is False
 
 
 def test_another_module_adds_its_options_beside_those_of_care():

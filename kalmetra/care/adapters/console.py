@@ -11,6 +11,15 @@ class CareConsole:
     def alerts_on(self) -> None:
         self._emit(self._translate("care.console.alerts_on"))
 
+    def alerts_silent(self) -> None:
+        self._emit(self._translate("care.console.alerts_silent"))
+
+    def alerts_off(self) -> None:
+        self._emit(self._translate("care.console.alerts_off"))
+
+    def alerts_turned_off(self) -> None:
+        self._emit(self._translate("care.console.alerts_turned_off"))
+
     def sound_opened(self, output: OpenedOutput) -> None:
         self._emit(self._translate("care.console.sound_opened", device=output.device))
 

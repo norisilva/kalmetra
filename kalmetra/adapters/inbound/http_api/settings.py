@@ -24,7 +24,7 @@ def settings_router(store: SettingsStore, game: GameProfile) -> APIRouter:
     @router.put("")
     def change(changed: KalmetraSettings, response: Response,
                x_kalmetra_request: Annotated[str | None, Header()] = None) -> KalmetraSettings:
-        """The only change this API makes: Kalmetra's own settings, never the history."""
+        """Changes only Kalmetra's own settings, never the history."""
         # A web page cannot send that header here without a CORS preflight, which this API refuses.
         if x_kalmetra_request != ASKED:
             raise ApiProblem(403, "settings-change-not-asked")

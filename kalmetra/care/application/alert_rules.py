@@ -50,7 +50,7 @@ class _State:
     values: dict[Topic, object] = field(default_factory=dict)
     limiter: _PitLimiter = field(default_factory=_PitLimiter)
     last_speeding_alert: float | None = None
-    open_topics: set[Topic] = field(default_factory=set)  # raised and not ended: the screen still shows them
+    open_alerts: dict[Topic, str] = field(default_factory=dict)  # raised and not ended: the screen still shows them
 
 
 class AlertRules:
@@ -66,6 +66,13 @@ class AlertRules:
     def heard(self, at: float) -> None:
         self._last_heard = at
         self._silent = False
+
+    def switch(self, switches: AlertSwitches) -> None:
+        """From now on. An alert switched off while it holds ends here."""
+        self._switches = switches
+        for topic, key in list(self._state.open_alerts.items()):
+            if not self._switched_on(key):
+                self._end(topic)
 
     def feed(self, signals: list[Signal]) -> None:
         for signal in signals:
@@ -98,13 +105,12 @@ class AlertRules:
             self._raise("pit_speeding", Topic.PIT_SPEED_MARGIN_KMH, now)
 
     def _forget(self) -> None:
-        still_open, self._state = self._state.open_topics, _State()  # first: a sink that fails must not keep the old
+        still_open, self._state = self._state.open_alerts, _State()  # first: a sink that fails must not keep the old
         for topic in still_open:
             self._sink.end(topic)
 
     def _end(self, topic: Topic) -> None:
-        if topic in self._state.open_topics:
-            self._state.open_topics.discard(topic)
+        if self._state.open_alerts.pop(topic, None) is not None:
             self._sink.end(topic)
 
     def _apply(self, signal: Signal) -> None:
@@ -201,5 +207,5 @@ class AlertRules:
         if not self._switched_on(key):
             return
         spec = ALERT_SPECS[key]
-        self._state.open_topics.add(topic)
+        self._state.open_alerts[topic] = key
         self._sink.announce(Alert(topic, f"care.alert.{key}", spec.priority, at, at + spec.deadline, params=params))

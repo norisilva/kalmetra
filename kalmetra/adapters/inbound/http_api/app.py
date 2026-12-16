@@ -1,14 +1,15 @@
 import mimetypes
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from kalmetra.adapters.inbound.http_api.errors import ERROR_RESPONSES, ApiProblem
+from kalmetra.adapters.inbound.http_api.errors import ERROR_RESPONSES, ApiProblem, problem_of
 from kalmetra.adapters.inbound.http_api.locales import locales_router
 from kalmetra.adapters.inbound.http_api.recordings import recordings_router
 from kalmetra.adapters.inbound.http_api.schemas import API_VERSION, Info
@@ -38,7 +39,9 @@ def _origin_host(origin: str) -> str | None:
 
 def create_app(history: HistoryReader, translate: Translator, version: str, locales: LocaleCatalogs,
                dashboard_directory: Path | None, updates: UpdateChecker, settings: SettingsStore,
-               game: GameProfile, folder: RecordingsFolder) -> FastAPI:
+               game: GameProfile, folder: RecordingsFolder,
+               modules: Mapping[str, Callable[[Callable[[int, str], Exception]], APIRouter]] | None = None) -> FastAPI:
+    """Each module makes its routes, given how to make an error that this API answers with."""
     # No /docs or /redoc: those pages load their scripts from the internet.
     app = FastAPI(title="Kalmetra", version=version, docs_url=None, redoc_url=None, responses=ERROR_RESPONSES,
                   redirect_slashes=False)
@@ -64,7 +67,8 @@ def create_app(history: HistoryReader, translate: Translator, version: str, loca
 
     @app.exception_handler(ApiProblem)
     async def api_problem(request: Request, problem: ApiProblem) -> JSONResponse:
-        return error(problem.status, problem.code)
+        message = translate(problem.message_key)
+        return JSONResponse({"error": {"code": problem.code, "message": message}}, problem.status)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, problem: RequestValidationError) -> JSONResponse:
@@ -88,6 +92,8 @@ def create_app(history: HistoryReader, translate: Translator, version: str, loca
     app.include_router(updates_router(updates))
     app.include_router(settings_router(settings, game))
     app.include_router(recordings_router(folder))
+    for module, router_of in (modules or {}).items():
+        app.include_router(router_of(problem_of(module)))
     if dashboard_directory is not None:
         # Windows reads file types from the registry, where an editor can leave .js as text/plain.
         mimetypes.add_type("text/javascript", ".js")

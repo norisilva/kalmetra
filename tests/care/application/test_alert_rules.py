@@ -336,3 +336,17 @@ def test_a_sink_that_fails_to_end_never_keeps_the_old_session_in_memory():
     feed(rules, (Topic.LAP_INVALID, True, 2.1))
 
     assert sink.keys == ["care.alert.blue_flag"]
+
+
+def test_alerts_switched_off_while_open_end_and_the_others_stay():
+    sink = RecordingSink()
+    rules = AlertRules(sink)
+    rules.feed([Signal(Topic.FLAG, Flag.NONE, 1.0), Signal(Topic.SAFETY_CAR, SafetyCar.NONE, 1.0)])
+    rules.feed([Signal(Topic.SAFETY_CAR, SafetyCar.FULL, 2.0), Signal(Topic.FLAG, Flag.BLUE, 2.0)])
+    rules.switch(AlertSwitches(muted=frozenset({"blue_flag"})))
+    assert sink.ended == [Topic.FLAG]
+    rules.switch(AlertSwitches(enabled=False))
+    assert sink.ended == [Topic.FLAG, Topic.SAFETY_CAR]
+    rules.switch(AlertSwitches())
+    rules.feed([Signal(Topic.FLAG, Flag.NONE, 3.0), Signal(Topic.FLAG, Flag.BLUE, 4.0)])
+    assert sink.keys[-1] == "care.alert.blue_flag"

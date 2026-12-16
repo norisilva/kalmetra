@@ -1,3 +1,4 @@
+import functools
 import math
 from array import array
 from dataclasses import dataclass
@@ -21,12 +22,12 @@ class Beep:
 
 def render(beeps: tuple[Beep, ...], side: Side, volume: int) -> bytes:
     peak = PEAK * min(max(volume, 0), 100) / 100
-    frames = array("h")
-    for beep in beeps:
-        for sample in _samples(beep, peak):
-            frames.append(0 if side is Side.RIGHT else sample)
-            frames.append(0 if side is Side.LEFT else sample)
-        frames.frombytes(silence(beep.pause_after))
+    ear = array("h", [int(peak * level) for level in _waveform(beeps)])
+    frames = array("h", bytes(len(ear) * FRAME_BYTES))
+    if side is not Side.RIGHT:
+        frames[::2] = ear
+    if side is not Side.LEFT:
+        frames[1::2] = ear
     return frames.tobytes()
 
 
@@ -34,13 +35,22 @@ def silence(seconds: float) -> bytes:
     return bytes(round(seconds * SAMPLE_RATE) * FRAME_BYTES)
 
 
-def _samples(beep: Beep, peak: float) -> list[int]:
+@functools.cache  # the sines are the slow part, and the same at every volume
+def _waveform(beeps: tuple[Beep, ...]) -> array:
+    waveform = array("d")
+    for beep in beeps:
+        waveform.extend(_levels(beep))
+        waveform.extend([0.0] * round(beep.pause_after * SAMPLE_RATE))
+    return waveform
+
+
+def _levels(beep: Beep) -> list[float]:
     count, ramp = round(beep.seconds * SAMPLE_RATE), RAMP_SECONDS * SAMPLE_RATE
     steps = [2 * math.pi * frequency / SAMPLE_RATE for frequency in beep.frequencies]
-    samples = []
+    levels = []
     for i in range(count):
         level = min(1.0, i / ramp, (count - 1 - i) / ramp)
         if beep.fades:
             level *= math.exp(-3 * i / count)
-        samples.append(int(peak * level * sum(math.sin(step * i) for step in steps) / len(steps)))
-    return samples
+        levels.append(level * sum(math.sin(step * i) for step in steps) / len(steps))
+    return levels
