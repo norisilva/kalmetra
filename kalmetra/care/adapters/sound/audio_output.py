@@ -10,6 +10,10 @@ class SoundLibraryMissing(SoundUnavailable):
     """This installation cannot play sound, so trying again is no use."""
 
 
+class OutputChanged(SoundUnavailable):
+    """The system now plays somewhere else, such as a headset just plugged in: open again to follow it."""
+
+
 @dataclass(frozen=True)
 class OpenedOutput:
     device: str

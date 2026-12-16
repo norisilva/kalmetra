@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from kalmetra.care.adapters.sound.audio_output import SoundLibraryMissing, SoundUnavailable
+from kalmetra.care.adapters.sound.audio_output import OutputChanged, SoundLibraryMissing, SoundUnavailable
 from kalmetra.care.adapters.sound.sounddevice_output import SounddeviceOutput
 
 
@@ -125,6 +125,54 @@ def test_idle_notices_an_output_that_is_gone(library):
     output.open()
     library.streams[0].write = lambda _: (_ for _ in ()).throw(PortAudioError("unplugged"))
     with pytest.raises(SoundUnavailable, match="unplugged"):
+        output.idle()
+
+
+def test_a_new_default_output_is_noticed_within_a_second(library):
+    now, default = [0.0], ["speakers"]
+    output = SounddeviceOutput(default_output=lambda: default[0], clock=lambda: now[0])
+    output.open()
+    default[0] = "headset"
+    output.idle()  # asking has a cost, so not on every look
+    now[0] = 1.0
+    with pytest.raises(OutputChanged):
+        output.idle()
+    output.close()
+    output.open()
+    now[0] = 2.0
+    output.idle()
+
+
+@pytest.mark.parametrize(("before", "after"), [("speakers", None), (None, None), ("speakers", "speakers")])
+def test_no_answer_about_the_default_output_changes_nothing(library, before, after):
+    now, default = [0.0], [before]
+    output = SounddeviceOutput(default_output=lambda: default[0], clock=lambda: now[0])
+    output.open()
+    default[0] = after
+    now[0] = 5.0
+    output.idle()
+
+
+def test_a_system_that_fails_to_answer_about_the_default_output_still_plays(library):
+    def broken():
+        raise OSError("no winmm")
+
+    now = [0.0]
+    output = SounddeviceOutput(default_output=broken, clock=lambda: now[0])
+    output.open()
+    now[0] = 1.0
+    assert output.idle()
+
+
+def test_a_default_output_known_only_after_opening_is_followed_from_then_on(library):
+    now, default = [0.0], [None]
+    output = SounddeviceOutput(default_output=lambda: default[0], clock=lambda: now[0])
+    output.open()
+    for at, answer in ((1.0, "speakers"), (2.0, "speakers")):
+        now[0], default[0] = at, answer
+        output.idle()
+    now[0], default[0] = 3.0, "headset"
+    with pytest.raises(OutputChanged):
         output.idle()
 
 

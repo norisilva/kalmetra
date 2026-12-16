@@ -29,5 +29,12 @@
   "care.sound.blue": "Blue flag",
   "care.sound.pit": "Pits: limiter left on, or over the speed limit",
   "care.sound.overtake_aid": "Overtake aid available",
-  "care.sound.rules": "Rules: penalty, track limits or lap invalidated"
+  "care.sound.rules": "Rules: penalty, track limits or lap invalidated",
+  "care.cli.no_care.help": "Record without Kalmetra Care: no alerts.",
+  "care.cli.no_sound.help": "No sound for the alerts.",
+  "care.console.alerts_on": "Kalmetra Care is on: alerts such as flags and start lights play as short beeps while you drive. To turn them off: kalmetra record --no-care, or --no-sound.",
+  "care.console.sound_opened": "Alerts play on: {device}",
+  "care.console.sound_lost": "The alerts have no sound now: {error}. Kalmetra keeps trying, and the recording goes on.",
+  "care.console.alerts_failed": "An alert failed: {error}. The recording goes on.",
+  "care.console.alerts_stopped": "The alerts stopped: {error}. Open Kalmetra again to try to bring them back. The recording goes on."
 }

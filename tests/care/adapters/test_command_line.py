@@ -2,7 +2,7 @@ import pytest
 
 from kalmetra import main as program
 from kalmetra.adapters.inbound.cli.arguments import parse_command
-from kalmetra.care.adapters.command_line import SoundTestOptions, add_care_command
+from kalmetra.care.adapters.command_line import CareOptions, SoundTestOptions, add_care_command
 from kalmetra.i18n.translator import load_translator
 
 ENGLISH = load_translator("en", program.LOCALE_PACKAGES)
@@ -35,3 +35,23 @@ def test_the_program_runs_it(monkeypatch):
     monkeypatch.setattr(program, "care_sound_test", lambda options, translate: ran.append(options) or 0)
     assert program.main(["care", "sound-test", "--all"]) == 0
     assert ran == [SoundTestOptions(volume=70, every_sound=True)]
+
+
+def test_recording_takes_the_options_of_care():
+    assert parse("record").modules == {"care": CareOptions(enabled=True, sound=True, volume=70)}
+    assert parse("record", "--no-care").modules["care"].enabled is False
+    assert parse("record", "--no-sound", "--volume", "30").modules["care"] == CareOptions(sound=False, volume=30)
+
+
+def test_another_module_adds_its_options_beside_those_of_care():
+    def add_other(commands, translate):
+        record = commands.choices["record"]
+        record.add_argument("--other", action="store_true")
+        record.add_module_options("other", lambda args: args.other)
+
+    options = parse_command(["record", "--no-care", "--other"], ENGLISH, ["f1_25"], [add_care_command, add_other])
+    assert options.modules == {"care": CareOptions(enabled=False), "other": True}
+
+
+def test_the_core_command_line_knows_no_module_on_its_own():
+    assert parse_command(["record"], ENGLISH, ["f1_25"]).modules == {}

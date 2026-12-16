@@ -29,5 +29,12 @@
   "care.sound.blue": "Bandeira azul",
   "care.sound.pit": "Box: limitador ligado ou acima do limite",
   "care.sound.overtake_aid": "Ultrapassagem liberada",
-  "care.sound.rules": "Regra: punição, corte de curva ou volta invalidada"
+  "care.sound.rules": "Regra: punição, corte de curva ou volta invalidada",
+  "care.cli.no_care.help": "Grava sem o Kalmetra Care: nenhum aviso.",
+  "care.cli.no_sound.help": "Avisos sem som.",
+  "care.console.alerts_on": "Kalmetra Care ligado: avisos como bandeiras e luzes da largada tocam como bipes curtos enquanto você dirige. Para desligar: kalmetra record --no-care ou --no-sound.",
+  "care.console.sound_opened": "Os avisos tocam em: {device}",
+  "care.console.sound_lost": "Os avisos estão sem som agora: {error}. O Kalmetra continua tentando, e a gravação segue.",
+  "care.console.alerts_failed": "Um aviso falhou: {error}. A gravação segue.",
+  "care.console.alerts_stopped": "Os avisos pararam: {error}. Abra o Kalmetra de novo para tentar trazê-los de volta. A gravação segue."
 }

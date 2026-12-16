@@ -1,11 +1,13 @@
-import logging
 import threading
 import time
 
-from kalmetra.care.adapters.sound.audio_output import SoundLibraryMissing, SoundUnavailable
+from kalmetra.care.adapters.sound.audio_output import OpenedOutput, OutputChanged, SoundLibraryMissing, SoundUnavailable
 from kalmetra.care.adapters.sound.playback_log import Outcome
 from kalmetra.care.adapters.sound.sound_player import GAP, SoundPlayer
 from tests.care.adapters.sound.fakes import FakeOutput, an_alert
+
+
+HEADSET = OpenedOutput("Headset", 0.02)
 
 
 def wait_until(condition, timeout: float = 3.0) -> None:
@@ -93,39 +95,38 @@ def test_a_full_queue_is_counted():
     assert player.log.counts()[Outcome.QUEUE_FULL] == 1
 
 
-def test_a_lost_output_is_told_once_and_comes_back(caplog):
-    output = FakeOutput()
-    player = SoundPlayer(output, clock=lambda: 100.0, retry_after=0.05)
-    with caplog.at_level(logging.WARNING):
-        player.start()
-        wait_until(lambda: output.idled)
-        output.may_open.clear()
-        output.open_errors = [SoundUnavailable("gone"), SoundUnavailable("gone")]
-        output.write_errors = [SoundUnavailable("unplugged")]
-        wait_until(lambda: output.closed and player.opened is None)
-        player.play(a_sound(b"\x01"), an_alert())
-        output.may_open.set()
-        wait_until(lambda: output.opened == 2)
-        before = output.idled
-        wait_until(lambda: output.idled > before)
-        player.play(a_sound(b"\x02"), an_alert())
-        wait_until(lambda: b"\x02" in b"".join(output.written))
-        player.close()
-    assert len(caplog.records) == 1
+def test_a_lost_output_is_told_once_and_so_is_its_return():
+    output, told = FakeOutput(), []
+    player = SoundPlayer(output, clock=lambda: 100.0, retry_after=0.05, on_opened=told.append, on_lost=told.append)
+    player.start()
+    wait_until(lambda: output.idled)
+    output.may_open.clear()
+    output.open_errors = [SoundUnavailable("gone"), SoundUnavailable("gone")]
+    output.write_errors = [SoundUnavailable("unplugged")]
+    wait_until(lambda: output.closed and player.opened is None)
+    player.play(a_sound(b"\x01"), an_alert())
+    output.may_open.set()
+    wait_until(lambda: output.opened == 2)
+    before = output.idled
+    wait_until(lambda: output.idled > before)
+    player.play(a_sound(b"\x02"), an_alert())
+    wait_until(lambda: b"\x02" in b"".join(output.written))
+    player.close()
+    assert [str(event) for event in told] == [str(HEADSET), "unplugged", str(HEADSET)]
     assert b"\x01" not in b"".join(output.written)
     assert player.log.counts()[Outcome.NO_OUTPUT] == 1
 
 
-def test_without_the_library_it_gives_up_at_once_and_says_why_once(caplog):
+def test_without_the_library_it_gives_up_at_once_and_says_why_once():
     output = FakeOutput(open_errors=[SoundLibraryMissing("no sounddevice")])
-    player = SoundPlayer(output, clock=lambda: 100.0, retry_after=0.01)
-    with caplog.at_level(logging.WARNING):
-        player.start()
-        wait_until(lambda: not player.running)
-        player.play(b"", an_alert())
-        player.close()
+    told = []
+    player = SoundPlayer(output, clock=lambda: 100.0, retry_after=0.01, on_lost=told.append)
+    player.start()
+    wait_until(lambda: not player.running)
+    player.play(b"", an_alert())
+    player.close()
     assert output.opened == 0
-    assert len(caplog.records) == 1 and "no sounddevice" in caplog.text
+    assert [type(error) for error in told] == [SoundLibraryMissing]
     assert player.log.counts()[Outcome.NO_OUTPUT] == 1
 
 
@@ -146,28 +147,48 @@ def test_without_the_library_the_sounds_already_waiting_are_counted():
     assert player.log.counts()[Outcome.NO_OUTPUT] == 1
 
 
-def test_an_output_that_opens_and_never_plays_is_told_once(caplog):
-    output = FakeOutput()
+def test_an_output_that_opens_and_never_plays_is_told_once():
+    output, told = FakeOutput(), []
     output.write_errors = [SoundUnavailable("stuck")] * 5
-    with caplog.at_level(logging.WARNING):
-        run(SoundPlayer(output, retry_after=0.001), until=lambda: output.idled)
+    player = SoundPlayer(output, retry_after=0.001, on_opened=told.append, on_lost=told.append)
+    run(player, until=lambda: len(told) == 2)
     assert output.opened == 6
-    assert len(caplog.records) == 1
+    assert [str(event) for event in told] == ["stuck", str(HEADSET)]
 
 
-def test_an_output_that_only_fails_once_it_is_written_to_is_told_once(caplog):
-    output = FakeOutput()
+def test_an_output_that_only_fails_once_it_is_written_to_is_told_once():
+    output, told = FakeOutput(), []
     output.idle_writes = False
     output.write_errors = [SoundUnavailable("stuck")] * 3
-    player = SoundPlayer(output, clock=lambda: 100.0, retry_after=0.001)
-    with caplog.at_level(logging.WARNING):
-        player.start()
-        for opened in (1, 2, 3):
-            wait_until(lambda: output.opened == opened and player.opened)
-            player.play(a_sound(b"\x01"), an_alert())
-            wait_until(lambda: output.closed == opened)
-        player.close()
-    assert len(caplog.records) == 1
+    player = SoundPlayer(output, clock=lambda: 100.0, retry_after=0.001, on_lost=told.append)
+    player.start()
+    for opened in (1, 2, 3):
+        wait_until(lambda: output.opened == opened and player.opened)
+        player.play(a_sound(b"\x01"), an_alert())
+        wait_until(lambda: output.closed == opened)
+    player.close()
+    assert len(told) == 1
+
+
+def test_a_new_default_output_is_opened_at_once_and_told_as_one():
+    output, told = FakeOutput(), []
+    player = SoundPlayer(output, retry_after=60.0, on_opened=told.append, on_lost=told.append)
+    player.start()
+    wait_until(lambda: told)
+    output.write_errors = [OutputChanged("a new default")]
+    wait_until(lambda: len(told) == 2)
+    player.close()
+    assert told == [HEADSET, HEADSET]
+    assert output.opened == 2
+
+
+def test_an_error_while_telling_never_stops_the_sound():
+    def broken(_):
+        raise RuntimeError("console bug")
+
+    output = FakeOutput()
+    run(SoundPlayer(output, on_opened=broken), until=lambda: output.idled > 3)
+    assert output.opened == 1
 
 
 def test_switching_off_silences_what_was_waiting():

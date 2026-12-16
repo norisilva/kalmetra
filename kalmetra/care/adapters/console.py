@@ -1,0 +1,26 @@
+from collections.abc import Callable
+
+from kalmetra.care.adapters.sound.audio_output import OpenedOutput, SoundLibraryMissing
+
+
+class CareConsole:
+    def __init__(self, translate: Callable[..., str], emit: Callable[[str], object]) -> None:
+        self._translate = translate
+        self._emit = emit
+
+    def alerts_on(self) -> None:
+        self._emit(self._translate("care.console.alerts_on"))
+
+    def sound_opened(self, output: OpenedOutput) -> None:
+        self._emit(self._translate("care.console.sound_opened", device=output.device))
+
+    def sound_lost(self, error: Exception) -> None:
+        missing = isinstance(error, SoundLibraryMissing)
+        self._emit(self._translate("care.sound_test.library_missing") if missing
+                   else self._translate("care.console.sound_lost", error=error))
+
+    def alerts_failed(self, error: Exception) -> None:
+        self._emit(self._translate("care.console.alerts_failed", error=error))
+
+    def alerts_stopped(self, error: Exception) -> None:
+        self._emit(self._translate("care.console.alerts_stopped", error=error))

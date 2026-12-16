@@ -3,7 +3,7 @@ import threading
 import time
 from collections.abc import Callable
 
-from kalmetra.care.adapters.sound.audio_output import AudioOutput, OpenedOutput, SoundLibraryMissing
+from kalmetra.care.adapters.sound.audio_output import AudioOutput, OpenedOutput, OutputChanged, SoundLibraryMissing
 from kalmetra.care.adapters.sound.playback_log import Outcome, PlaybackLog
 from kalmetra.care.adapters.sound.playback_queue import PlaybackQueue, SoundRequest
 from kalmetra.care.adapters.sound.tones import silence
@@ -21,7 +21,8 @@ class SoundPlayer:
     """
 
     def __init__(self, output: AudioOutput, clock: Callable[[], float] = time.time, retry_after: float = 2.0,
-                 idle_wait: float = 0.005) -> None:
+                 idle_wait: float = 0.005, on_opened: Callable[[OpenedOutput], object] = lambda output: None,
+                 on_lost: Callable[[Exception], object] = lambda error: None) -> None:
         self.enabled = True
         self.log = PlaybackLog()
         self.opened: OpenedOutput | None = None
@@ -31,7 +32,9 @@ class SoundPlayer:
         self._idle_wait = idle_wait
         self._queue = PlaybackQueue()
         self._lost = False
-        self._told = False
+        self._on_opened = on_opened
+        self._on_lost = on_lost
+        self._told_playing: bool | None = None  # what the listeners know, so each change is told once
         self._stop = threading.Event()
         self._wake = threading.Event()
         self._thread = threading.Thread(target=self._run, name="kalmetra-care-sound", daemon=True)
@@ -68,12 +71,16 @@ class SoundPlayer:
     def _run(self) -> None:
         while not self._stop.is_set():
             try:
-                self.opened = self._output.open()
+                opened = self._output.open()
                 self._lost = False
+                self.opened = opened
                 self._feed()
             except SoundLibraryMissing as error:
                 self._lose_output(error)
                 return
+            except OutputChanged:
+                self._told_playing = None
+                continue  # nothing is lost: the sounds waiting go to the new output
             except Exception as error:  # whatever a sound driver does, the next try may work
                 self._lose_output(error)
             finally:
@@ -85,7 +92,7 @@ class SoundPlayer:
             request = self._next_request()
             if request is None:
                 if self._output.idle():
-                    self._told = False  # it plays, not only opens: the next loss is news
+                    self._tell_playing()
                 self._wake.wait(self._idle_wait)
                 self._wake.clear()  # before looking at the queue again, so no sound is left waiting
             else:
@@ -107,16 +114,28 @@ class SoundPlayer:
         except Exception:
             self.log.add(request.alert, handed_over_at, Outcome.NO_OUTPUT)
             raise
-        self._told = False
+        self._tell_playing()
         self.log.add(request.alert, handed_over_at, Outcome.PLAYED)
 
     def _lose_output(self, error: Exception) -> None:
-        if not self._told:
-            log.warning("alerts have no sound: %s", error)
-        self._told = True
         self._lost = True
         self._drop_waiting()
         self.opened = None
+        if self._told_playing is not False:
+            self._told_playing = False
+            self._tell(self._on_lost, error)
+
+    def _tell_playing(self) -> None:
+        if not self._told_playing:  # only once it plays: some outputs open and then fail
+            self._told_playing = True
+            self._tell(self._on_opened, self.opened)
+
+    @staticmethod
+    def _tell(listener: Callable, news: object) -> None:
+        try:
+            listener(news)
+        except Exception as error:
+            log.debug("telling about the sound output failed", exc_info=error)
 
     def _drop_waiting(self) -> None:
         while (request := self._queue.pop()) is not None:
@@ -125,5 +144,5 @@ class SoundPlayer:
     def _close_output(self) -> None:
         try:
             self._output.close()
-        except Exception:
-            log.exception("the sound output failed to close")
+        except Exception as error:
+            log.debug("the sound output failed to close", exc_info=error)

@@ -1,16 +1,30 @@
 import atexit
 import sys
+import time
+from collections.abc import Callable
 from contextlib import suppress
 
-from kalmetra.care.adapters.sound.audio_output import OpenedOutput, SoundLibraryMissing, SoundUnavailable
+from kalmetra.care.adapters.sound.audio_output import (
+    OpenedOutput,
+    OutputChanged,
+    SoundLibraryMissing,
+    SoundUnavailable,
+)
+from kalmetra.care.adapters.sound.default_output import default_output_id
 from kalmetra.care.adapters.sound.tones import CHANNELS, FRAME_BYTES, SAMPLE_RATE
 
 _SILENT_FRAMES = 256  # 5.3 ms
 _SILENCE = bytes(_SILENT_FRAMES * FRAME_BYTES)
+_ASK_DEFAULT_EVERY = 1.0
 
 
 class SounddeviceOutput:
-    def __init__(self) -> None:
+    def __init__(self, default_output: Callable[[], str | None] = default_output_id,
+                 clock: Callable[[], float] = time.monotonic) -> None:
+        self._default_output = default_output
+        self._clock = clock
+        self._default: str | None = None
+        self._ask_default_at = 0.0
         self._stream = None
         self._capacity = 0
         self._opened_before = False
@@ -24,6 +38,8 @@ class SounddeviceOutput:
                     library._terminate()
                 library._initialize()
             self._opened_before = True
+            self._default = self._ask_default()  # first: a change while opening is then noticed
+            self._ask_default_at = self._clock() + _ASK_DEFAULT_EVERY
             device = _low_latency_device(library)
             self._stream = library.RawOutputStream(
                 samplerate=SAMPLE_RATE, channels=CHANNELS, dtype="int16", device=device, latency="low",
@@ -43,6 +59,7 @@ class SounddeviceOutput:
             raise SoundUnavailable(str(error)) from error
 
     def idle(self) -> bool:
+        self._follow_default()
         # Silence waiting in the output delays the next beep, and running out of silence is not heard.
         try:
             room = self._stream.write_available
@@ -53,6 +70,24 @@ class SounddeviceOutput:
             return False
         self.write(_SILENCE)
         return True
+
+    def _follow_default(self) -> None:
+        # A stream stays on the device it opened on, and no error tells that the driver now listens to another.
+        now = self._clock()
+        if now < self._ask_default_at:
+            return
+        self._ask_default_at = now + _ASK_DEFAULT_EVERY
+        default = self._ask_default()
+        if self._default is None:
+            self._default = default
+        elif default not in (None, self._default):
+            raise OutputChanged("the default output changed")
+
+    def _ask_default(self) -> str | None:
+        try:
+            return self._default_output()
+        except Exception:
+            return None  # only following a change is lost, never the sound
 
     def close(self) -> None:
         stream, self._stream = self._stream, None

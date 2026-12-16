@@ -53,14 +53,16 @@ from kalmetra.application.ports import GameModule, GameTelemetrySetup, PacketFee
 from kalmetra.application.recording_loop import run_recording_loop
 from kalmetra.application.session_recorder import SessionRecorder
 from kalmetra.application.updates import UpdateChecker
-from kalmetra.care.adapters.command_line import SoundTestOptions, add_care_command
+from kalmetra.care.adapters.command_line import CareOptions, SoundTestOptions, add_care_command
 from kalmetra.domain.recording import RecordedSession, RecordingKey
 from kalmetra.domain.settings import GameProfile, Settings
+from kalmetra.games.f1_25.care_signals import F125SignalTranslator
 from kalmetra.games.f1_25.game import F125Game
 from kalmetra.games.f1_25.telemetry_setup import GAME_PROCESS, F125TelemetrySetup
 from kalmetra.i18n.translator import CORE_CATALOG, LocaleCatalogs, Translator, detect_language, load_translator
 
 if TYPE_CHECKING:
+    from kalmetra.care.application.care_line import CareLine
     from fastapi import FastAPI
 
 
@@ -79,6 +81,7 @@ def _f1_25_telemetry_setup() -> GameTelemetrySetup:
 
 
 GAMES = {"f1_25": GamePlugin(F125Game, "kalmetra.games.f1_25.locales", 20777, _f1_25_telemetry_setup)}
+CARE_TRANSLATORS = {"f1_25": F125SignalTranslator}  # the games whose packets Kalmetra Care understands
 LOCALE_PACKAGES = (CORE_CATALOG, "kalmetra.care.locales", *(game.locale_catalog for game in GAMES.values()))
 RELEASES_REPOSITORY = "norisilva/kalmetra"
 UPGRADE_COMMAND = "python -m pip install --upgrade kalmetra"
@@ -113,10 +116,13 @@ class _IndexAfterSave:
 
 
 def record(options: RecordOptions, reporter: ConsoleReporter, start_background: StartBackground,
-           stop: threading.Event | None = None) -> int:
+           stop: threading.Event | None = None,
+           care_of: "Callable[[RecordOptions], CareLine | None]" = lambda options: None) -> int:
     stop = stop or threading.Event()
+    care = care_of(options)
     try:
-        feed = UdpPacketFeed(options.port, options.bind_address, forward_port=options.forward_port)
+        feed = UdpPacketFeed(options.port, options.bind_address, forward_port=options.forward_port,
+                            tap=None if care is None else care.offer)
     except OSError as error:
         reporter.port_unavailable(options.port, error)
         return 1
@@ -133,6 +139,8 @@ def record(options: RecordOptions, reporter: ConsoleReporter, start_background: 
     reporter.listening(feed.port, options.data_directory)
     if options.forward_port is not None:
         reporter.forwarding(options.forward_port)
+    if care is not None:
+        care.start()
     try:
         # Started once recording runs, at idle priority: recovery and indexing give way to the race.
         if leftovers:
@@ -147,6 +155,8 @@ def record(options: RecordOptions, reporter: ConsoleReporter, start_background: 
         feed.close()
         background.stop_all()  # sessions saved on the way out are indexed on the next start
         loop.join()
+        if care is not None:
+            care.close()  # last: the recording is already safe
     reporter.stopped(feed.received, feed.dropped, recorder.ignored_packets, feed.receive_errors)
     if options.forward_port is not None and feed.forward_errors:
         reporter.not_forwarded(feed.forward_errors, options.forward_port)
@@ -159,7 +169,8 @@ def record(options: RecordOptions, reporter: ConsoleReporter, start_background: 
 def start(options: StartOptions, reporter: ConsoleReporter, start_background: StartBackground,
           open_dashboard: Callable[[str], None], wait_to_close: Callable[[], object], *,
           settings: Settings, game_setup: Callable[[], GameTelemetrySetup] | None,
-          stop: threading.Event | None = None) -> int:
+          stop: threading.Event | None = None,
+          care_of: "Callable[[RecordOptions], CareLine | None]" = lambda options: None) -> int:
     if settings.configure_game and game_setup is not None:
         _set_game_telemetry(game_setup, settings.telemetry_port, reporter)
     recording = replace(options.record, port=settings.telemetry_port, forward_port=settings.forward_port)
@@ -170,7 +181,7 @@ def start(options: StartOptions, reporter: ConsoleReporter, start_background: St
     open_dashboard(url)
     failure: Exception | None = None
     try:
-        code = record(recording, reporter, start_background, stop)
+        code = record(recording, reporter, start_background, stop, care_of)
     except Exception as error:
         code, failure = 1, error
     finally:
@@ -256,6 +267,27 @@ def update(reporter: ConsoleReporter, checker: UpdateChecker) -> int:
     else:
         reporter.update_not_needed(check.current)
     return 0
+
+
+def care_starter(translate: Translator, emit: Callable[[str], object]) -> "Callable[[RecordOptions], CareLine | None]":
+    """Makes the line of the alerts for a recording, or none when they are off or the game has none."""
+    def care_of(options: RecordOptions) -> "CareLine | None":
+        care = options.modules.get("care", CareOptions())
+        if not (care.enabled and care.sound and options.game_id in CARE_TRANSLATORS):
+            return None
+        try:
+            from kalmetra.care.adapters.console import CareConsole
+            from kalmetra.care.adapters.live_alerts import LiveAlerts
+            from kalmetra.care.application.care_line import CareLine
+
+            console = CareConsole(translate, emit)
+            return CareLine(lambda: LiveAlerts(CARE_TRANSLATORS[options.game_id](), care.volume, console),
+                            console.alerts_stopped)
+        except Exception as error:
+            emit(translate("care.console.alerts_stopped", error=error))  # the race is recorded all the same
+            return None
+
+    return care_of
 
 
 def care_sound_test(options: SoundTestOptions, translate: Translator) -> int:
@@ -376,6 +408,7 @@ def _record_with_window(options: RecordOptions | StartOptions, translate: Transl
     printer = BackgroundPrinter()
     reporter = ConsoleReporter(translate, printer)
     start_background = functools.partial(_start_kalmetra, language, PackagedEnvironment.take_from(os.environ))
+    care_of = care_starter(translate, printer)
     stop, finished = threading.Event(), threading.Event()
     stop_when_closed(stop, finished)
     try:
@@ -388,8 +421,8 @@ def _record_with_window(options: RecordOptions | StartOptions, translate: Transl
                          lambda url: open_in_background(options.api_port, url, reporter.dashboard_unavailable),
                          functools.partial(_wait_for_enter, printer, finished),
                          settings=_settings_file(options.settings_file, game).load(),
-                         game_setup=game.telemetry_setup, stop=stop)
-        return record(options, reporter, start_background, stop)
+                         game_setup=game.telemetry_setup, stop=stop, care_of=care_of)
+        return record(options, reporter, start_background, stop, care_of)
     finally:
         finished.set()  # before the last lines: Windows gives a closed window only about 5 s
         printer.flush(timeout=1.0)

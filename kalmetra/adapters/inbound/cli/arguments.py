@@ -2,8 +2,8 @@ import argparse
 import functools
 import os
 import sys
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NoReturn
 
@@ -33,6 +33,7 @@ class RecordOptions:
     data_directory: Path
     game_id: str
     forward_port: int | None = None
+    modules: Mapping[str, object] = field(default_factory=dict)  # what each module added to the command
 
 
 @dataclass(frozen=True)
@@ -94,6 +95,10 @@ class _TranslatedParser(argparse.ArgumentParser):
         return super().add_subparsers(
             parser_class=functools.partial(_TranslatedParser, self._translate, self._common), **kwargs)
 
+    def add_module_options(self, module: str, options_of: Callable[[argparse.Namespace], object]) -> None:
+        """What `options_of(args)` gives goes to `RecordOptions.modules[module]`."""
+        self.set_defaults(module_options={**(self.get_default("module_options") or {}), module: options_of})
+
     @staticmethod
     def _formatter_for(translate: Translator) -> type[argparse.HelpFormatter]:
         class TranslatedFormatter(argparse.HelpFormatter):
@@ -113,7 +118,8 @@ def parse_command(
 ) -> object:
     """The options of the command asked for.
 
-    A module adds its commands with `add(commands, translate)`, each with an `options_of(args)` default.
+    A module adds its commands with `add(commands, translate)`, each with an `options_of(args)` default, and its options
+    to `commands.choices["record"]`, telling how to read them with its `add_module_options`.
     """
     # Read here only to be checked and listed in every help: requested_language picks it up wherever it is.
     language = argparse.ArgumentParser(add_help=False)
@@ -167,4 +173,5 @@ def parse_command(
         return ApiOptions(args.port, args.data_dir, default_settings_file(), args.game)
     if args.command == "update":
         return UpdateOptions()
-    return RecordOptions(args.port, args.bind, args.data_dir, args.game, args.forward_port)
+    modules = {name: options_of(args) for name, options_of in getattr(args, "module_options", {}).items()}
+    return RecordOptions(args.port, args.bind, args.data_dir, args.game, args.forward_port, modules)

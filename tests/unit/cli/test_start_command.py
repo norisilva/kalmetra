@@ -82,7 +82,7 @@ def test_the_dashboard_is_started_on_its_port_with_the_same_recordings(monkeypat
 
 
 class BusyFeed:
-    def __init__(self, port, bind_address, forward_port=None):
+    def __init__(self, port, bind_address, forward_port=None, tap=None):
         raise OSError(10048, "address in use")
 
 
@@ -192,7 +192,7 @@ def test_the_browser_does_not_open_another_program_on_the_dashboard_port():
 class RecordedFeed(ClosedFeed):
     made: list[tuple[int, int | None]] = []
 
-    def __init__(self, port, bind_address, forward_port=None):
+    def __init__(self, port, bind_address, forward_port=None, tap=None):
         RecordedFeed.made.append((port, forward_port))
 
 

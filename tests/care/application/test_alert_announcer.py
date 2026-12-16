@@ -24,11 +24,46 @@ def test_packet_goes_through_the_translator_then_the_rules_then_the_sink():
 def test_a_translator_that_fails_never_raises_and_is_logged(caplog):
     announcer, sink = build(FakeTranslator(fails=True))
 
-    with caplog.at_level(logging.ERROR):
+    with caplog.at_level(logging.DEBUG):
         announcer.handle(1.0, b"packet")
 
     assert sink.alerts == []
     assert "translator" in caplog.text
+
+
+def test_the_same_failure_is_logged_and_told_once_however_many_packets_bring_it(caplog):
+    told = []
+    announcer = AlertAnnouncer(FakeTranslator(fails=True), AlertRules(RecordingSink()), on_failure=told.append)
+
+    with caplog.at_level(logging.DEBUG):
+        for _ in range(50):
+            announcer.handle(1.0, b"packet")
+
+    assert len(caplog.records) == 1
+    assert [str(error) for error in told] == ["unreadable packet"]
+
+
+def test_alerts_that_no_packet_can_raise_any_more_are_told_as_stopped_once():
+    failed, stopped = [], []
+    translator = FakeTranslator(fails=True)
+    announcer = AlertAnnouncer(translator, AlertRules(RecordingSink()), on_failure=failed.append,
+                               on_stopped=stopped.append)
+    for _ in range(99):
+        announcer.handle(1.0, b"packet")
+    assert (len(failed), len(stopped)) == (1, 0)
+    for _ in range(200):
+        announcer.handle(1.0, b"packet")
+    assert (len(failed), len(stopped)) == (1, 1)
+
+
+def test_one_kind_of_packet_that_fails_among_good_ones_never_counts_as_stopped():
+    stopped = []
+    translator = FakeTranslator([Signal(Topic.LAP_INVALID, False, 1.0)])
+    announcer = AlertAnnouncer(translator, AlertRules(RecordingSink()), on_stopped=stopped.append)
+    for _ in range(300):
+        translator._fails = not translator._fails
+        announcer.handle(1.0, b"packet")
+    assert stopped == []
 
 
 def test_a_sink_that_fails_never_raises():
