@@ -8,7 +8,7 @@ Kalmetra is open so that anyone can use it, understand it and extend it. Contrib
 
 - For anything bigger than a small fix, open an issue first and say what you want to change and why. It saves you work that might not fit.
 - Kalmetra runs on the player's PC during a race. A change that costs the race time does not go in, however useful.
-- Only what the game publishes for outside programs is read. Kalmetra never reads game memory and never acts in the game for the player.
+- Data comes from the telemetry each game publishes for other programs, and goes out to people and programs.
 
 ## Set up
 

@@ -58,7 +58,6 @@ O Kalmetra Care é o módulo de acessibilidade do Kalmetra. Os jogos de corrida 
 
 - **Som e palavras.** Bipes no fone e uma página de **Avisos** para uma segunda tela: luzes da largada, bandeiras, safety car, limitador do box, ajuda de ultrapassagem, punições e voltas invalidadas. Cada aviso tem seu símbolo, nunca só uma cor.
 - **Do jeito de cada pessoa.** Os avisos, o som, o volume e cada aviso separado, pelo painel.
-- **Informa, nunca age.** Não aperta tecla e só mostra o que o jogo já dá a todo piloto. É uma ajuda, não um sistema de segurança.
 
 ## O que vem por aí
 
