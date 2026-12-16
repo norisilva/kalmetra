@@ -14,6 +14,18 @@ A short guide to recording your sessions with Kalmetra, using it next to other p
 
 Your recordings, history and settings stay in `%LOCALAPPDATA%\Kalmetra`, not next to the program, so replacing or deleting `Kalmetra.exe` keeps them.
 
+### Linux, macOS, or Windows with Python
+
+With Python 3.12 or newer, install Kalmetra in an environment of its own and open it:
+
+```
+python3 -m venv kalmetra-env
+kalmetra-env/bin/python -m pip install "kalmetra[dashboard]"
+kalmetra-env/bin/kalmetra
+```
+
+On Windows, use `python` in place of `python3` and `kalmetra-env\Scripts` in place of `kalmetra-env/bin`. From there on, everything works as in steps 3 to 5. Outside Windows, your recordings, history and settings stay in `~/.local/share/kalmetra`.
+
 ## 2. Set up the game
 
 The game has to send its telemetry to Kalmetra. Choose one way.
@@ -74,13 +86,23 @@ The **Recordings** button at the top of the dashboard opens that folder. To back
 
 ## 6. Game on another device
 
-When the game runs on a console or another PC, Kalmetra has to listen on the network instead of only on this computer. Open a terminal in the folder of `Kalmetra.exe` and run:
+When the game runs on a console or another PC, Kalmetra can run on any computer in your network: Windows, Linux or macOS, even a server with no screen. There, it has to listen on the network. Run:
 
 ```
-Kalmetra.exe record --bind 0.0.0.0
+kalmetra record --bind 0.0.0.0
 ```
 
-In the game, set the UDP IP Address to this computer's network address. Windows may ask whether Kalmetra can use the network: allow it on private networks. To see the dashboard at the same time, run `Kalmetra.exe api` in a second terminal and `Kalmetra.exe dashboard` in a third, then open `http://127.0.0.1:8730`.
+With the Windows file, open a terminal in its folder and write `.\Kalmetra.exe` in place of `kalmetra`.
+
+In the game, set the UDP IP Address to the network address of the computer that runs Kalmetra. Windows may ask whether Kalmetra can use the network: allow it on private networks. On Linux and macOS, if there is a firewall, allow UDP port `20777`.
+
+To see the dashboard at the same time, run `kalmetra api` in a second terminal and `kalmetra dashboard` in a third, and open `http://127.0.0.1:8730` on that computer. If it is a server with no screen, reach it from your own computer through SSH, and open the same address there:
+
+```
+ssh -L 8730:127.0.0.1:8730 user@server
+```
+
+With more than one game PC, run one Kalmetra for each, with its own `--port` and `--data-dir`.
 
 ## 7. When something goes wrong
 

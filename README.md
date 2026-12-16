@@ -20,7 +20,16 @@ The name comes from the Kalman filter, which turns noisy measurements into one c
 
 The [manual](https://github.com/norisilva/kalmetra/blob/main/docs/en/manual.md) covers the rest: using Kalmetra next to another telemetry program, a game on a console or another PC, getting your data out, and what to do when something goes wrong.
 
-**Windows, Linux and macOS.** Kalmetra runs on any of them with Python 3.12 or newer: `pip install "kalmetra[dashboard]"`, then `kalmetra`. Plain `pip install kalmetra` leaves the dashboard out: you still get the recorder and the API.
+### Other ways to get it
+
+Kalmetra runs on Windows, Linux and macOS, on the PC you play on or on another computer in your network.
+
+| For | How |
+|---|---|
+| Any system with Python 3.12 or newer | `pip install "kalmetra[dashboard]"`, then `kalmetra`. Plain `pip install kalmetra` leaves the dashboard out: you still get the recorder and the API |
+| A home server, a LAN center or another computer | Install it there the same way and run `kalmetra record --bind 0.0.0.0`, then point the game's UDP address to that computer ([how to](https://github.com/norisilva/kalmetra/blob/main/docs/en/manual.md#6-game-on-another-device)) |
+| Your own program | `pip install kalmetra-sdk` or `npm install kalmetra-sdk` |
+| The dashboard as a program of its own | `pip install kalmetra-dashboard`, then `kalmetra-dashboard`: it serves the pages and reads the data from the Kalmetra API |
 
 ## Integrate your program
 

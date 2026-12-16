@@ -16,6 +16,7 @@
       <a class="brand" href="./"><img src="../brand/kalmetra-mark.svg" alt="">kalmetra</a>
       <nav aria-label="Seções">
         <ul>
+          <li><a href="#get">Baixar</a></li>
           <li><a href="#integration">Integração</a></li>
           <li><a href="#care">Kalmetra Care</a></li>
           <li><a href="#recorder">Gravador</a></li>
@@ -48,8 +49,52 @@
         <source src="../brand/video/kalmetra.short.intro.mp4" type="video/mp4">
       </video>
       <p class="note">Um arquivo portátil, nada para instalar. F1 25 hoje; depois, outros jogos de corrida. O Kalmetra Care chega na próxima versão.</p>
-      <p class="note">No Linux e no macOS, com Python 3.12 ou mais novo: <code>pip install kalmetra</code> e depois <code>kalmetra</code>.</p>
+      <p class="note">Também para Linux, macOS e servidores de casa: <a href="#get">veja todas as formas de baixar</a>.</p>
     </div>
+
+    <section id="get" aria-labelledby="get-title">
+      <div class="wrap">
+        <h2 id="get-title">Baixe o Kalmetra</h2>
+        <p class="section-lead">No PC em que você joga ou em outro computador da sua rede: Windows, Linux ou macOS.</p>
+        <div class="featured">
+          <div>
+            <h3>Windows, pronto para usar</h3>
+            <p>Um arquivo portátil só. Baixe, abra e corra: o gravador, a API e o painel vêm juntos.</p>
+          </div>
+          <a class="button primary" href="https://github.com/norisilva/kalmetra/releases/latest/download/Kalmetra.exe">Baixar Kalmetra.exe</a>
+        </div>
+        <ul class="ways">
+          <li class="card">
+            <h3>Linux, macOS e Windows</h3>
+            <p>Com Python 3.12 ou mais novo. O mesmo gravador, a mesma API e o mesmo painel, em qualquer sistema.</p>
+            <pre><code>pip install kalmetra
+kalmetra</code></pre>
+          </li>
+          <li class="card">
+            <h3>Servidor de casa ou de lan house</h3>
+            <p>Jogue numa máquina e grave em outra. Aponte o endereço UDP do jogo para o computador que roda o Kalmetra.</p>
+            <pre><code>pip install kalmetra
+kalmetra record --bind 0.0.0.0</code></pre>
+          </li>
+          <li class="card">
+            <h3>Para o seu programa</h3>
+            <p>Os kits para Python e TypeScript, com tipos e sem dependências.</p>
+            <pre><code>pip install kalmetra-sdk
+npm install kalmetra-sdk</code></pre>
+          </li>
+          <li class="card">
+            <h3>Kalmetra Dashboard <span class="badge soon">Na próxima versão</span></h3>
+            <p>O painel como um programa próprio. Ele serve as páginas e lê os dados da API do Kalmetra, então dá para instalar um sem o outro. Hoje ele vem junto com o Kalmetra.</p>
+          </li>
+        </ul>
+        <div class="actions">
+          <a class="button" href="https://github.com/norisilva/kalmetra/blob/main/docs/pt-BR/manual.md">Manual</a>
+          <a class="button" href="https://github.com/norisilva/kalmetra/releases">Todas as versões</a>
+          <a class="button" href="https://pypi.org/project/kalmetra/">PyPI</a>
+          <a class="button" href="https://www.npmjs.com/package/kalmetra-sdk">npm</a>
+        </div>
+      </div>
+    </section>
 
     <section id="integration" aria-labelledby="integration-title">
       <div class="wrap">
