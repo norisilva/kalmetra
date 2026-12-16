@@ -53,6 +53,7 @@ from kalmetra.application.ports import GameModule, GameTelemetrySetup, PacketFee
 from kalmetra.application.recording_loop import run_recording_loop
 from kalmetra.application.session_recorder import SessionRecorder
 from kalmetra.application.updates import UpdateChecker
+from kalmetra.care.adapters.command_line import SoundTestOptions, add_care_command
 from kalmetra.domain.recording import RecordedSession, RecordingKey
 from kalmetra.domain.settings import GameProfile, Settings
 from kalmetra.games.f1_25.game import F125Game
@@ -78,7 +79,7 @@ def _f1_25_telemetry_setup() -> GameTelemetrySetup:
 
 
 GAMES = {"f1_25": GamePlugin(F125Game, "kalmetra.games.f1_25.locales", 20777, _f1_25_telemetry_setup)}
-LOCALE_PACKAGES = (CORE_CATALOG, *(game.locale_catalog for game in GAMES.values()))
+LOCALE_PACKAGES = (CORE_CATALOG, "kalmetra.care.locales", *(game.locale_catalog for game in GAMES.values()))
 RELEASES_REPOSITORY = "norisilva/kalmetra"
 UPGRADE_COMMAND = "python -m pip install --upgrade kalmetra"
 
@@ -257,6 +258,15 @@ def update(reporter: ConsoleReporter, checker: UpdateChecker) -> int:
     return 0
 
 
+def care_sound_test(options: SoundTestOptions, translate: Translator) -> int:
+    # Imported here: only this command plays sound.
+    from kalmetra.care.adapters.sound.sound_test import run_sound_test
+    from kalmetra.care.adapters.sound.sounddevice_output import SounddeviceOutput
+
+    return run_sound_test(SounddeviceOutput(), translate, functools.partial(print, flush=True),
+                          options.volume, options.every_sound)
+
+
 def update_checker() -> UpdateChecker:
     # Imported here: urllib.request and http.client would add their load time to every start of the recorder.
     from kalmetra.adapters.outbound.github.releases import GitHubReleases
@@ -337,9 +347,11 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     language = detect_language(requested_language(argv), os.environ.get("KALMETRA_LANG"), locale.getlocale()[0])
     translate = load_translator(language, LOCALE_PACKAGES)
-    options = parse_command(argv, translate, list(GAMES))
+    options = parse_command(argv, translate, list(GAMES), [add_care_command])
     if isinstance(options, (RecordOptions, StartOptions)):
         return _record_with_window(options, translate, language)
+    if isinstance(options, SoundTestOptions):
+        return care_sound_test(options, translate)
     reporter = ConsoleReporter(translate, functools.partial(print, flush=True))
     if isinstance(options, RecoverOptions):
         return recover(options, reporter)

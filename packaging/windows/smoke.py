@@ -1,5 +1,6 @@
-"""Opens the portable program as a double click does, checks the recorder, its helpers and the dashboard, then stops
-it with Ctrl+Break, which takes the same way out as closing its window, and checks nothing is left running or unpacked.
+"""Checks the sound of the portable program, opens it as a double click does, checks the recorder, its helpers and the
+dashboard, then stops it with Ctrl+Break, which takes the same way out as closing its window, and checks nothing is
+left running or unpacked.
 
     python packaging/windows/smoke.py dist/Kalmetra.exe
 """
@@ -35,7 +36,16 @@ def get(path: str) -> bytes:
         return response.read()
 
 
+def check_sound(program: Path) -> None:
+    """A build machine may have no sound output; the library that plays it must be in the program all the same."""
+    test = subprocess.run([str(program), "care", "sound-test", "--volume", "0", "--lang", "en"],
+                          capture_output=True, text=True, encoding="utf-8", timeout=60)
+    print(test.stdout)
+    assert "Playing on: " in test.stdout or "Could not play sound: " in test.stdout, test.stdout + test.stderr
+
+
 def main(program: Path) -> None:
+    check_sound(program)
     with tempfile.TemporaryDirectory() as home_text:
         home = Path(home_text)
         unpack = home / "temp"

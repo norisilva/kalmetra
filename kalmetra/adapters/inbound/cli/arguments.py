@@ -1,7 +1,8 @@
 import argparse
+import functools
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NoReturn
@@ -82,11 +83,16 @@ def requested_language(argv: list[str]) -> str | None:
 
 
 class _TranslatedParser(argparse.ArgumentParser):
-    def __init__(self, translate: Translator, **kwargs) -> None:
+    def __init__(self, translate: Translator, common: argparse.ArgumentParser, **kwargs) -> None:
         self._translate = translate
-        super().__init__(add_help=False, formatter_class=self._formatter_for(translate), **kwargs)
+        self._common = common
+        super().__init__(add_help=False, formatter_class=self._formatter_for(translate), parents=[common], **kwargs)
         self._optionals.title = translate("cli.options")
         self.add_argument("-h", "--help", action="help", help=translate("cli.help.help"))
+
+    def add_subparsers(self, **kwargs):
+        return super().add_subparsers(
+            parser_class=functools.partial(_TranslatedParser, self._translate, self._common), **kwargs)
 
     @staticmethod
     def _formatter_for(translate: Translator) -> type[argparse.HelpFormatter]:
@@ -102,16 +108,19 @@ class _TranslatedParser(argparse.ArgumentParser):
 
 
 def parse_command(
-    argv: list[str], translate: Translator, game_ids: Sequence[str]
-) -> RecordOptions | RecoverOptions | IndexOptions | ApiOptions | UpdateOptions | StartOptions:
+    argv: list[str], translate: Translator, game_ids: Sequence[str],
+    module_commands: Sequence[Callable[..., None]] = (),
+) -> object:
+    """The options of the command asked for.
+
+    A module adds its commands with `add(commands, translate)`, each with an `options_of(args)` default.
+    """
     # Read here only to be checked and listed in every help: requested_language picks it up wherever it is.
     language = argparse.ArgumentParser(add_help=False)
     language.add_argument("--lang", choices=SUPPORTED_LANGUAGES,
                           help=translate("cli.language.help", choices=", ".join(SUPPORTED_LANGUAGES)))
-    parser = _TranslatedParser(translate, prog="kalmetra", description=translate("cli.description"), parents=[language])
-    commands = parser.add_subparsers(
-        dest="command", title=translate("cli.commands"),
-        parser_class=lambda **kwargs: _TranslatedParser(translate, parents=[language], **kwargs))
+    parser = _TranslatedParser(translate, language, prog="kalmetra", description=translate("cli.description"))
+    commands = parser.add_subparsers(dest="command", title=translate("cli.commands"))
     record = commands.add_parser("record", help=translate("cli.record.help"))
     data_directory = default_data_directory()
     port_number = _port_number(translate)
@@ -140,7 +149,11 @@ def parse_command(
     api.add_argument("--game", choices=game_ids, default=game_ids[0],
                      help=translate("cli.api.game.help", default=game_ids[0]))
     commands.add_parser("update", help=translate("cli.update.help"))
+    for add_commands in module_commands:
+        add_commands(commands, translate)
     args = parser.parse_args(argv)
+    if hasattr(args, "options_of"):
+        return args.options_of(args)
     if args.command == "record" and args.forward_port == args.port:
         record.error(translate("cli.forward_port.same", port=args.port))
     if args.command is None:

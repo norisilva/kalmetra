@@ -12,7 +12,7 @@ LICENSE_NAME = re.compile(r"(LICEN[CS]E|COPYING|NOTICE|AUTHORS)", re.IGNORECASE)
 
 
 def bundled(name: str, found: dict[str, Distribution]) -> dict[str, Distribution]:
-    """The distribution and everything it needs, as the program bundles them (extras left out)."""
+    """The distribution and everything it needs, as the program bundles them (extras left out: main names the sound)."""
     try:
         package = distribution(name)
     except PackageNotFoundError:
@@ -43,7 +43,7 @@ def main(target: Path) -> None:
         sections.append(section(notice.stem, [notice.read_text(encoding="utf-8")]))
     sections.append(section(f"Python {sys.version.split()[0]}",
                             [(Path(sys.base_prefix) / "LICENSE.txt").read_text(encoding="utf-8")]))
-    for key, package in sorted(bundled("kalmetra", {}).items()):
+    for key, package in sorted(bundled("sounddevice", bundled("kalmetra", {})).items()):
         if key != "kalmetra":
             declared = package.metadata.get("License-Expression") or package.metadata.get("License")
             texts = license_texts(package) or [f"License: {declared}"]

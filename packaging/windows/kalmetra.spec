@@ -21,7 +21,7 @@ notices = [(str(root / name), ".") for name in ("LICENSE", "NOTICE")]
 notices += [(str(root / "third_party_licenses"), "third_party_licenses"),
             (str(Path(sys.base_prefix) / "LICENSE.txt"), "third_party_licenses/python")]
 # Every bundled package's metadata, which carries its license, and the version the update check reads.
-metadata = copy_metadata("kalmetra", recursive=True)
+metadata = copy_metadata("kalmetra", recursive=True) + copy_metadata("sounddevice", recursive=True)
 # Shown in the file's Properties, so the download says what it is and which version.
 properties = VSVersionInfo(
     ffi=FixedFileInfo(filevers=numbers, prodvers=numbers),
@@ -44,11 +44,18 @@ analysis = Analysis(
     datas=collect_data_files("kalmetra") + metadata + notices,
     excludes=["tkinter", "unittest", "pydoc", "test"],
 )
+
+
+def needed(entries):
+    # The sound package carries a PortAudio per system and processor, and some with ASIO, which has its own license.
+    return [entry for entry in entries if "libportaudio" not in entry[0] or entry[0].endswith("libportaudio64bit.dll")]
+
+
 EXE(
     PYZ(analysis.pure),
     analysis.scripts,
-    analysis.binaries,
-    analysis.datas,
+    needed(analysis.binaries),
+    needed(analysis.datas),
     name="Kalmetra",
     console=True,
     version=properties,
