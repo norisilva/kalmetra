@@ -44,7 +44,7 @@ The other program changes nothing. While Kalmetra is closed, though, it gets not
 
 ## 4. The dashboard
 
-The dashboard lives at `http://127.0.0.1:8720` and only answers on this computer. It shows:
+The dashboard lives at `http://127.0.0.1:8720`. It shows:
 
 - every session, newest first, with your result, filtered by kind of session and by online or offline;
 - each session's results, lap and sector times, and charts of lap times and top speed, comparing your car with any other;

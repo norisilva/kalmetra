@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kalmetra: game telemetry for every program and every player</title>
-  <meta name="description" content="Kalmetra records the telemetry your game publishes and hands it to any program through a local API, Python and TypeScript kits and open files. With Kalmetra Care, its accessibility module. Local and open source.">
+  <meta name="description" content="Kalmetra records the telemetry your game publishes and hands it to any program through an API, Python and TypeScript kits and open files. With Kalmetra Care, its accessibility module. Light and open source.">
   <link rel="icon" type="image/svg+xml" href="brand/kalmetra-mark.svg">
   <link rel="alternate" hreflang="pt-BR" href="pt-BR/">
   <link rel="stylesheet" href="style.css">
@@ -32,7 +32,7 @@
       <div>
         <p class="eyebrow">Open game telemetry</p>
         <h1>Game telemetry for <em>every program</em> and <em>every player</em>.</h1>
-        <p class="lead">Kalmetra records the telemetry your game publishes and hands it, clean and organized, to any program: through a local API, kits for Python and TypeScript, and open files. Kalmetra Care, its accessibility module, turns the same data into alerts you can hear and read.</p>
+        <p class="lead">Kalmetra records the telemetry your game publishes and hands it, clean and organized, to any program: through an API, kits for Python and TypeScript, and open files. Kalmetra Care, its accessibility module, turns the same data into alerts you can hear and read.</p>
         <div class="actions">
           <a class="button primary" href="https://github.com/norisilva/kalmetra/releases/latest/download/Kalmetra.exe">Download for Windows</a>
           <a class="button" href="https://github.com/norisilva/kalmetra/blob/main/docs/en/sdk.md">Integrate your program</a>
@@ -51,8 +51,8 @@
         <ul class="cards">
           <li class="card">
             <span class="figure">API</span>
-            <h3>Local HTTP</h3>
-            <p>Sessions, cars, laps and sectors in JSON, with filters and pages. Versioned in the path and described in OpenAPI, to make a client in any language.</p>
+            <h3>HTTP and JSON</h3>
+            <p>Sessions, cars, laps and sectors, with filters and pages. Versioned in the path and described in OpenAPI, to make a client in any language.</p>
           </li>
           <li class="card">
             <span class="figure">SDK</span>
@@ -107,7 +107,7 @@ kalmetra = KalmetraClient()
           <li class="card">
             <span class="figure">Sound</span>
             <h3>Beeps in the headset</h3>
-            <p>Short, distinct sounds for each group of alerts, with the volume you choose. They play straight on your computer.</p>
+            <p>Short, distinct sounds for each group of alerts, with the volume you choose.</p>
           </li>
           <li class="card">
             <span class="figure">Screen</span>
@@ -166,9 +166,9 @@ kalmetra = KalmetraClient()
             <p>Already using another telemetry program? Kalmetra takes the game's data and passes every packet on to it. Nothing to change on its side.</p>
           </li>
           <li class="card">
-            <span class="figure">Local</span>
-            <h3>Stays on your PC</h3>
-            <p>No account, no cloud. The dashboard and the API answer only on this computer, and the only request out is the update check you ask for. Other drivers appear by car index, not by name.</p>
+            <span class="figure">Dashboard</span>
+            <h3>Your history, in the browser</h3>
+            <p>Every session with your result, the results of each race, lap and sector times, and charts against any other car.</p>
           </li>
         </ul>
       </div>
@@ -177,7 +177,7 @@ kalmetra = KalmetraClient()
     <section id="games" aria-labelledby="games-title">
       <div class="wrap">
         <h2 id="games-title">Games</h2>
-        <p class="section-lead">Kalmetra reads game telemetry, and only that. Each game is a separate module behind the same interface: adding one leaves the API, the kits and the dashboard as they are.</p>
+        <p class="section-lead">Each game is a separate module behind the same interface: adding one leaves the API, the kits and the dashboard as they are.</p>
         <ul class="games">
           <li>F1 25, 2026 telemetry format <span class="badge now">Supported</span></li>
           <li>More sims, such as iRacing and Assetto Corsa <span class="badge soon">Planned</span></li>
@@ -193,7 +193,7 @@ kalmetra = KalmetraClient()
           <li><strong>Open</strong><span>MIT license, documented formats, tests you can run.</span></li>
           <li><strong>Light</strong><span>The race comes first. Measured, not promised.</span></li>
           <li><strong>Alongside</strong><span>Works next to any program and never takes the game's port.</span></li>
-          <li><strong>Yours</strong><span>Local first. Your sessions and settings stay on your computer.</span></li>
+          <li><strong>Yours</strong><span>The recordings and the history are your files, to use as you like.</span></li>
           <li><strong>For everyone</strong><span>Accessibility is a module of its own, Kalmetra Care, out in the next version.</span></li>
         </ul>
         <div class="actions" style="margin-top: 36px">

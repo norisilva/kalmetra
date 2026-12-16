@@ -25,7 +25,6 @@ The description of every route and field, in OpenAPI 3, is at `http://127.0.0.1:
 - The API is versioned in the path. `v1` only gains fields and routes; a change that breaks a client becomes `v2`.
 - Times are UTC in ISO 8601 with milliseconds. Durations are in milliseconds.
 - Privacy is the database's: only your name and, offline, the AI drivers' names.
-- Nothing leaves this computer, except the update check of `GET /v1/update`, made only when asked.
 
 ## Sessions
 
