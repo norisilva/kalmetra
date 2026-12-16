@@ -14,6 +14,18 @@ Um guia curto para gravar suas sessões com o Kalmetra, usar junto com outros pr
 
 Gravações, histórico e configurações ficam em `%LOCALAPPDATA%\Kalmetra`, não ao lado do programa; trocar ou apagar o `Kalmetra.exe` não apaga nada disso.
 
+### Linux, macOS ou Windows com Python
+
+Com Python 3.12 ou mais novo, instale o Kalmetra num ambiente só dele e abra:
+
+```
+python3 -m venv kalmetra-env
+kalmetra-env/bin/python -m pip install kalmetra
+kalmetra-env/bin/kalmetra
+```
+
+No Windows, use `python` no lugar de `python3` e `kalmetra-env\Scripts` no lugar de `kalmetra-env/bin`. Daí em diante, tudo funciona como nos passos 3 a 5. Fora do Windows, gravações, histórico e configurações ficam em `~/.local/share/kalmetra`.
+
 ## 2. Configurar o jogo
 
 O jogo precisa mandar a telemetria para o Kalmetra. Escolha um jeito.
@@ -73,13 +85,23 @@ O botão **Gravações** no alto do painel abre essa pasta. Para fazer cópia de
 
 ## 6. Jogo em outro aparelho
 
-Quando o jogo roda num console ou em outro PC, o Kalmetra precisa escutar a rede em vez de só este computador. Abra um terminal na pasta do `Kalmetra.exe` e rode:
+Quando o jogo roda num console ou em outro PC, o Kalmetra pode rodar em qualquer computador da sua rede: Windows, Linux ou macOS, até num servidor sem tela. Lá, ele precisa escutar a rede. Rode:
 
 ```
-Kalmetra.exe record --bind 0.0.0.0
+kalmetra record --bind 0.0.0.0
 ```
 
-No jogo, ponha no endereço IP UDP o endereço de rede deste computador. O Windows pode perguntar se o Kalmetra pode usar a rede: permita nas redes privadas. Para ver o painel ao mesmo tempo, rode `Kalmetra.exe api` num segundo terminal.
+Com o arquivo do Windows, abra um terminal na pasta dele e escreva `.\Kalmetra.exe` no lugar de `kalmetra`.
+
+No jogo, ponha no endereço IP UDP o endereço de rede do computador que roda o Kalmetra. O Windows pode perguntar se o Kalmetra pode usar a rede: permita nas redes privadas. No Linux e no macOS, se houver um firewall, libere a porta UDP `20777`.
+
+Para ver o painel ao mesmo tempo, rode `kalmetra api` num segundo terminal e abra `http://127.0.0.1:8720` nesse computador. Se for um servidor sem tela, chegue nele a partir do seu computador por SSH e abra o mesmo endereço ali:
+
+```
+ssh -L 8720:127.0.0.1:8720 usuario@servidor
+```
+
+Com mais de um PC de jogo, rode um Kalmetra para cada um, com `--port` e `--data-dir` próprios.
 
 ## 7. Quando algo dá errado
 

@@ -20,7 +20,16 @@ O nome vem do filtro de Kalman, que transforma medidas com ruído numa estimativ
 
 O [manual](docs/pt-BR/manual.md) cobre o resto: usar o Kalmetra junto com outro programa de telemetria, jogo num console ou em outro PC, levar seus dados para outro lugar e o que fazer quando algo dá errado.
 
-**Windows, Linux e macOS.** O Kalmetra roda em qualquer um deles com Python 3.12 ou mais novo: `pip install kalmetra` e depois `kalmetra`.
+### Outras formas de baixar
+
+O Kalmetra roda no Windows, no Linux e no macOS, no PC em que você joga ou em outro computador da sua rede.
+
+| Para | Como |
+|---|---|
+| Qualquer sistema com Python 3.12 ou mais novo | `pip install kalmetra` e depois `kalmetra` |
+| Um servidor de casa, uma lan house ou outro computador | Instale lá do mesmo jeito, rode `kalmetra record --bind 0.0.0.0` e aponte o endereço UDP do jogo para esse computador ([como fazer](docs/pt-BR/manual.md#6-jogo-em-outro-aparelho)) |
+| O seu programa | `pip install kalmetra-sdk` ou `npm install kalmetra-sdk` |
+| O painel como um programa próprio | Kalmetra Dashboard, na próxima versão. Hoje o painel vem junto com o Kalmetra |
 
 ## Integrar seu programa
 
