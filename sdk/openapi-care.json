@@ -127,6 +127,16 @@
         ],
         "title": "AlertStats"
       },
+      "Alongside": {
+        "type": "string",
+        "enum": [
+          "none",
+          "left",
+          "right",
+          "both"
+        ],
+        "title": "Alongside"
+      },
       "Board": {
         "properties": {
           "schema": {
@@ -396,6 +406,17 @@
               }
             ],
             "description": "The aid available now: `wing` is the movable rear wing, `energy` the extra electric power."
+          },
+          "car_alongside": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Alongside"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which sides of the car have another one next to it."
           }
         },
         "type": "object",
@@ -408,7 +429,8 @@
           "pending_penalties",
           "track_limit_warnings",
           "lap_invalid",
-          "overtake_aid"
+          "overtake_aid",
+          "car_alongside"
         ],
         "title": "SignalStates",
         "description": "What the game shows the driver now. Empty: not known, as in a pause or before the game tells it."

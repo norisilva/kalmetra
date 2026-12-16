@@ -13,6 +13,7 @@ const quiet: AlertBoard = { ...playing, alerts: [] }
 const states = {
   flag: 'blue', safety_car: 'none', in_pit_lane: false, pit_limiter: false, pit_speed_margin_kmh: null,
   pending_penalties: 0, track_limit_warnings: 1, lap_invalid: false, overtake_aid: 'wing',
+  car_alongside: 'left',
 } satisfies SignalStates
 const moment = { id: 1, moment: 'start_light', at: 1797181509.25, params: { count: 3 } } satisfies Moment
 const told = { schema: 'kalmetra.care.signals.v1', state: 'playing', signals: states, moments: [moment] } satisfies Signals

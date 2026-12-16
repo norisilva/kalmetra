@@ -26,6 +26,7 @@ class FakeSource {
 }
 
 const BLUE = { id: 1, alert: 'blue_flag', priority: 2, side: 'both', at: 1, params: {} }
+const BESIDE = { id: 3, alert: 'car_alongside', priority: 1, side: 'left', at: 3, params: {} }
 const LIGHT = { id: 2, alert: 'start_light', priority: 1, side: 'left', at: 2, params: { count: 3 } }
 
 function show(messages = ENGLISH, language = 'en') {
@@ -55,6 +56,37 @@ describe('CareAlerts', () => {
     expect(items[0].querySelector('svg')).not.toBeNull()
     expect(within(items[1]).getByText('Blue flag')).toBeInTheDocument()
     expect(within(items[1]).queryByText('Left')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['left', 'Left', 'self-start'], ['right', 'Right', 'self-end'], ['both', 'Both sides', 'self-stretch'],
+  ])('shows a car alongside on its side of the screen, in words too: %s', (side, words, place) => {
+    show().send({ state: 'playing', alerts: [{ ...BESIDE, side }, BLUE] })
+    const [beside, blue] = screen.getAllByRole('listitem')
+    expect(within(beside).getByText('Car alongside')).toBeInTheDocument()
+    expect(within(beside).getByText(words)).toBeInTheDocument()
+    expect(beside.dataset.side).toBe(side)
+    expect(beside).toHaveClass(place)
+    expect(blue.dataset.side).toBeUndefined()
+  })
+
+  it('does not read a car that stays alongside again at each beep, only when its side changes', () => {
+    const source = show()
+    source.send({ state: 'playing', alerts: [BESIDE] })
+    const first = screen.getByRole('listitem')
+    source.send({ state: 'playing', alerts: [{ ...BESIDE, id: 9 }] })
+    expect(screen.getByRole('listitem')).toBe(first)
+    source.send({ state: 'playing', alerts: [{ ...BESIDE, id: 10, side: 'right' }] })
+    expect(screen.getByRole('listitem')).not.toBe(first)
+  })
+
+  it('reads out a second penalty that comes while the first still shows', () => {
+    const source = show()
+    const penalty = { id: 1, alert: 'penalty_pending', priority: 5, side: 'both', at: 1, params: {} }
+    source.send({ state: 'playing', alerts: [penalty] })
+    const first = screen.getByRole('listitem')
+    source.send({ state: 'playing', alerts: [{ ...penalty, id: 2 }] })
+    expect(screen.getByRole('listitem')).not.toBe(first)
   })
 
   it('is read out as it changes, and nothing in it moves', () => {

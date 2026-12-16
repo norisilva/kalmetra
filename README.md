@@ -65,7 +65,7 @@ The API, the kits and the file formats are versioned: `v1` only gains fields and
 
 Kalmetra Care is the accessibility module of Kalmetra. Racing games show much of what matters as a small signal on the screen. Care takes that same information from the telemetry the game publishes and gives it to the driver another way.
 
-- **Sound and words.** Beeps in the headset and an **Alerts** page for a second screen: start lights, flags, safety car, pit limiter, overtake aid, penalties and invalidated laps. Each alert has its own symbol, never only a colour.
+- **Sound and words.** Beeps in the headset and an **Alerts** page for a second screen: a car alongside (in the ear of its side), start lights, flags, safety car, pit limiter, overtake aid, penalties and invalidated laps. Each alert has its own symbol, never only a colour.
 - **Set by each person.** Alerts, sound, volume and each single alert, in the dashboard. On by default.
 - **For other programs too.** The same alerts as a versioned live feed, with one call in the Python and TypeScript kits, so any tool can offer them.
 
@@ -73,7 +73,7 @@ See the [Kalmetra Care guide](https://github.com/norisilva/kalmetra/blob/main/do
 
 ## Coming up
 
-- **More accessibility.** Beeps in the left or right ear for a car alongside, accessibility profiles and a break reminder.
+- **More accessibility.** Accessibility profiles and a break reminder.
 - **More games.** Other sims, such as iRacing and Assetto Corsa, each as a separate module behind the same interface.
 - **More languages**, through language files.
 

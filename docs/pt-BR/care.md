@@ -2,13 +2,14 @@
 
 [English](../en/care.md) | **Português (Brasil)**
 
-O Kalmetra Care transforma o que o jogo já mostra ao piloto em avisos que você ouve e lê: um bipe para uma bandeira, o safety car, o limitador do box, as luzes da largada. Ajuda quem perde os sinais pequenos da tela, e vem ligado de fábrica.
+O Kalmetra Care transforma o que o jogo já mostra ao piloto em avisos que você ouve e lê: um bipe para uma bandeira, o safety car, o limitador do box, as luzes da largada, um carro ao lado. Ajuda quem perde os sinais pequenos da tela, e vem ligado de fábrica.
 
 ## O que ele avisa
 
 | Aviso | Quando | Som |
 |---|---|---|
 | Luz da largada, largada | Cada luz, depois a largada | Um grupo para cada |
+| Carro ao lado | Quando um carro fica ao lado do seu, depois a cada 1,5 segundo enquanto ele continua | Um bipe curto e agudo no ouvido do lado dele; com carros dos dois lados, esquerda e depois direita |
 | Bandeira vermelha, bandeira amarela, safety car, safety car virtual | Quando começa | Um grupo, "atenção" |
 | Bandeira azul | Quando começa | O seu |
 | Limitador do box esquecido | Um segundo depois de sair do box, depois a cada 2 segundos | O grupo do box |
@@ -17,6 +18,8 @@ O Kalmetra Care transforma o que o jogo já mostra ao piloto em avisos que você
 | Punição a cumprir, aviso de limite de pista, volta invalidada | Quando acontece | O grupo das regras |
 
 Cada aviso também aparece na página **Avisos** do painel, em palavras e com um símbolo próprio, nunca só por cor. Nada nessa página se mexe nem pede clique, então ela pode ficar numa segunda tela. Quando nada chega do jogo, ela não diz "tudo certo": diz que o jogo não está sendo acompanhado.
+
+O aviso de **carro ao lado** conta os carros emparelhados com o seu na pista, até 6 metros para o lado, do meio de um carro ao meio do outro. Carros no box e carros numa pista que passa por cima ou por baixo não contam. Nada toca com você no box, no contra o relógio ou na classificação de uma volta só, em que os outros carros são fantasmas. Na página **Avisos**, ele ocupa a metade da tela do lado dele, com uma seta e a palavra. Use fone, e confira com `kalmetra care sound-test` se ele está do lado certo.
 
 Rode `kalmetra care sound-test --all` para ouvir cada som no fone, um de cada vez (`--volume N` muda o volume, de 0 a 100).
 
@@ -81,7 +84,7 @@ Então nunca leia uma lista vazia como pista livre: mostre os avisos que vierem,
 | `id` | Muda cada vez que um aviso toca de novo, para você separar uma repetição de um aviso que continua |
 | `alert` | O nome do aviso, da tabela abaixo |
 | `priority` | 1 é o mais urgente |
-| `side` | `both` (os dois lados), `left` (esquerdo) ou `right` (direito) |
+| `side` | `both` (os dois lados), `left` (esquerdo) ou `right` (direito): o ouvido em que toca. No `car_alongside`, os lados que têm carro |
 | `at` | Quando o aviso surgiu, em segundos desde 1970 |
 | `params` | `count`: o número da luz da largada ou da advertência |
 | `text_key` | A chave do texto em `GET /v1/locales/{language}`, com `{count}` no lugar do número |
@@ -89,6 +92,7 @@ Então nunca leia uma lista vazia como pista livre: mostre os avisos que vierem,
 | `alert` | O que é |
 |---|---|
 | `start_light`, `lights_out` | A largada |
+| `car_alongside` | Um carro ao lado do carro do piloto, no lado dado em `side` |
 | `red_flag`, `yellow_flag`, `blue_flag` | As bandeiras |
 | `safety_car`, `virtual_safety_car` | O safety car |
 | `pit_speeding`, `pit_limiter_on` | Acima do limite de velocidade do box; limitador do box esquecido ligado |
@@ -107,7 +111,7 @@ Os sinais são o que o jogo mostra ao piloto, antes de o Care decidir o que avis
 {"schema": "kalmetra.care.signals.v1", "state": "playing",
  "signals": {"flag": "yellow", "safety_car": "none", "in_pit_lane": false, "pit_limiter": false,
              "pit_speed_margin_kmh": null, "pending_penalties": 0, "track_limit_warnings": 1,
-             "lap_invalid": false, "overtake_aid": "none"},
+             "lap_invalid": false, "overtake_aid": "none", "car_alongside": "left"},
  "moments": [{"id": 1797181509251, "moment": "start_light", "at": 1797181509.25, "params": {"count": 3}}]}
 ```
 
@@ -120,6 +124,7 @@ Os sinais são o que o jogo mostra ao piloto, antes de o Care decidir o que avis
 | `pending_penalties` | Punições ainda a cumprir no box |
 | `track_limit_warnings` | Advertências de limite de pista até agora |
 | `overtake_aid` | `none`, `wing` (a asa traseira móvel) ou `energy` (potência elétrica extra) |
+| `car_alongside` | Que lados do carro têm outro ao lado: `none` (nenhum), `left` (esquerdo), `right` (direito) ou `both` (os dois) |
 
 Um sinal é `null` enquanto não se sabe: numa pausa, com os avisos desligados ou antes de o jogo dizer. `moments` traz o que aconteceu nos últimos 5 segundos: `start_light` (com `count`), `lights_out` e `red_flag`. O jogo diz quando a bandeira vermelha sai, não quando ela acaba, então deixe-a na sua tela pelo tempo que o seu programa precisar. O `state` é o mesmo dos avisos.
 

@@ -16,7 +16,7 @@ DESCRIPTION = Path(__file__).parents[2] / "sdk" / "openapi-care.json"
 # What other programs rely on: a name is never renamed or taken out, only added.
 PROMISED_ALERTS = {"start_light", "lights_out", "red_flag", "safety_car", "virtual_safety_car", "yellow_flag",
                    "blue_flag", "pit_speeding", "pit_limiter_on", "overtake_aid", "penalty_pending",
-                   "track_limit_warning", "lap_invalidated"}
+                   "track_limit_warning", "lap_invalidated", "car_alongside"}
 PROMISED_MOMENTS = {"start_light", "lights_out", "red_flag"}
 
 

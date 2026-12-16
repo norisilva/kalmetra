@@ -115,6 +115,7 @@ export interface Alert {
   alert: string
   /** 1 is the most urgent. */
   priority: number
+  /** The ear it plays in; for `car_alongside`, the sides that have a car. */
   side: 'both' | 'left' | 'right'
   /** Seconds since 1970. */
   at: number
@@ -144,6 +145,8 @@ export interface SignalStates {
   track_limit_warnings: number | null
   lap_invalid: boolean | null
   overtake_aid: 'none' | 'wing' | 'energy' | null
+  /** Which sides of the car have another one next to it. */
+  car_alongside: 'none' | 'left' | 'right' | 'both' | null
 }
 
 /** Something that happened in the last 5 seconds. */

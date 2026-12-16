@@ -1,7 +1,7 @@
 import pytest
 
 from kalmetra.care.application.alert_rules import ALERT_SPECS, AlertRules, AlertSwitches
-from kalmetra.care.domain.alerts import Flag, OvertakeAid, SafetyCar, Side, Signal, Topic
+from kalmetra.care.domain.alerts import Alongside, Flag, OvertakeAid, SafetyCar, Side, Signal, Topic
 from tests.care.fakes import RecordingSink
 
 
@@ -380,3 +380,60 @@ def test_alerts_switched_off_while_open_end_and_the_others_stay():
     rules.switch(AlertSwitches())
     rules.feed([Signal(Topic.FLAG, Flag.NONE, 3.0), Signal(Topic.FLAG, Flag.BLUE, 4.0)])
     assert sink.keys[-1] == "care.alert.blue_flag"
+
+
+@pytest.mark.parametrize(("where", "side"), [
+    (Alongside.LEFT, Side.LEFT), (Alongside.RIGHT, Side.RIGHT), (Alongside.BOTH, Side.BOTH)])
+def test_a_car_alongside_alerts_on_its_side_even_as_the_first_reading(where, side):
+    rules, sink = make()
+    feed(rules, (Topic.CAR_ALONGSIDE, where, 1.0))
+
+    assert [(alert.text_key, alert.side, alert.at) for alert in sink.alerts] == [("care.alert.car_alongside", side, 1.0)]
+    assert sink.alerts[0].expires_at == pytest.approx(1.5)  # the longest sound before it ends in time
+
+
+def test_a_car_that_stays_alongside_repeats_every_second_and_a_half_until_it_is_gone():
+    rules, sink = make()
+    feed(rules, (Topic.CAR_ALONGSIDE, Alongside.LEFT, 1.0))
+    for now in (2.4, 2.5, 3.9, 4.0):
+        tick(rules, now)
+    feed(rules, (Topic.CAR_ALONGSIDE, Alongside.NONE, 4.5))
+    tick(rules, 6.0)
+
+    assert [alert.at for alert in sink.alerts] == [1.0, 2.5, 4.0]
+    assert {alert.side for alert in sink.alerts} == {Side.LEFT}
+    assert sink.ended == [Topic.CAR_ALONGSIDE]
+
+
+def test_when_the_sides_change_it_alerts_at_once_with_the_sides_of_now():
+    rules, sink = make()
+    feed(rules, (Topic.CAR_ALONGSIDE, Alongside.LEFT, 1.0), (Topic.CAR_ALONGSIDE, Alongside.BOTH, 1.4),
+         (Topic.CAR_ALONGSIDE, Alongside.RIGHT, 2.0))
+    tick(rules, 3.4)
+    tick(rules, 3.5)
+
+    assert [(alert.side, alert.at) for alert in sink.alerts] == [
+        (Side.LEFT, 1.0), (Side.BOTH, 1.4), (Side.RIGHT, 2.0), (Side.RIGHT, 3.5)]
+
+
+def test_a_car_alongside_that_is_muted_stays_silent_and_comes_back_once_switched_on():
+    rules, sink = make(AlertSwitches(muted=frozenset({"car_alongside"})))
+    feed(rules, (Topic.CAR_ALONGSIDE, Alongside.LEFT, 1.0))
+    tick(rules, 3.0)
+    assert sink.alerts == []
+    rules.switch(AlertSwitches())
+    tick(rules, 4.5)
+
+    assert sink.keys == ["care.alert.car_alongside"]
+
+
+def test_a_pause_or_a_new_session_ends_the_car_alongside():
+    rules, sink = make()
+    rules.heard(1.0)
+    feed(rules, (Topic.CAR_ALONGSIDE, Alongside.LEFT, 1.0))
+    rules.tick(3.0)
+    feed(rules, (Topic.CAR_ALONGSIDE, Alongside.LEFT, 5.0), (Topic.SESSION_RESET, None, 5.1))
+    tick(rules, 7.0)
+
+    assert [alert.at for alert in sink.alerts] == [1.0, 5.0]
+    assert sink.ended == [Topic.CAR_ALONGSIDE] * 2

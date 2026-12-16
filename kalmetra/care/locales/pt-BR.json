@@ -1,6 +1,7 @@
 {
   "care.alert.start_light": "Luz da largada {count}",
   "care.alert.lights_out": "Apagou, largou",
+  "care.alert.car_alongside": "Carro ao lado",
   "care.alert.red_flag": "Bandeira vermelha",
   "care.alert.safety_car": "Safety car",
   "care.alert.virtual_safety_car": "Safety car virtual",
@@ -25,6 +26,7 @@
   "care.sound_test.unavailable": "Não deu para tocar o som: {error}.",
   "care.sound.start_light": "Luz da largada",
   "care.sound.lights_out": "Apagou, largou",
+  "care.sound.alongside": "Carro ao lado: no ouvido do lado dele",
   "care.sound.attention": "Atenção: bandeira amarela ou vermelha, safety car",
   "care.sound.blue": "Bandeira azul",
   "care.sound.pit": "Box: limitador ligado ou acima do limite",

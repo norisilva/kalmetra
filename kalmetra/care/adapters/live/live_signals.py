@@ -19,6 +19,7 @@ def _words(name: str, values: type[Enum]) -> type[Enum]:
 Flag = _words("Flag", alerts.Flag)
 SafetyCar = _words("SafetyCar", alerts.SafetyCar)
 OvertakeAid = _words("OvertakeAid", alerts.OvertakeAid)
+Alongside = _words("Alongside", alerts.Alongside)
 MomentName = Enum("MomentName", {name.upper(): name for name in signal_words.MOMENTS.values()}, module=__name__)
 
 
@@ -39,6 +40,7 @@ class SignalStates(BaseModel):
     lap_invalid: bool | None = None
     overtake_aid: OvertakeAid | None = Field(
         None, description="The aid available now: `wing` is the movable rear wing, `energy` the extra electric power.")
+    car_alongside: Alongside | None = Field(None, description="Which sides of the car have another one next to it.")
 
 
 class Moment(BaseModel):

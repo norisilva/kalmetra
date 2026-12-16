@@ -19,6 +19,7 @@
   "api.error.settings_invalid_choice": "Configuring the game is either on or off.",
   "care.alert.start_light": "Start light {count}",
   "care.alert.lights_out": "Lights out, go",
+  "care.alert.car_alongside": "Car alongside",
   "care.alert.red_flag": "Red flag",
   "care.alert.safety_car": "Safety car",
   "care.alert.virtual_safety_car": "Virtual safety car",

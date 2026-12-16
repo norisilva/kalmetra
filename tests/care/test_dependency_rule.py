@@ -34,7 +34,8 @@ def test_care_never_imports_a_game_or_the_adapters_of_the_core():
 
 
 def test_inside_care_the_domain_depends_on_nothing_and_application_never_on_adapters():
-    assert not [name for name in imports_of(ROOT / "care" / "domain") if name.startswith("kalmetra")]
+    assert not [name for name in imports_of(ROOT / "care" / "domain")
+                if name.startswith("kalmetra") and not name.startswith("kalmetra.care.domain")]
     assert not [name for name in imports_of(ROOT / "care" / "application") if name.startswith("kalmetra.care.adapters")]
 
 

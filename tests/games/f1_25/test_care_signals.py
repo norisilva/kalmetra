@@ -4,7 +4,7 @@ import pytest
 
 from kalmetra.care.application.alert_announcer import AlertAnnouncer
 from kalmetra.care.application.alert_rules import AlertRules
-from kalmetra.care.domain.alerts import Flag, OvertakeAid, SafetyCar, Signal, Topic
+from kalmetra.care.domain.alerts import Alongside, Flag, OvertakeAid, SafetyCar, Signal, Topic
 from kalmetra.games.f1_25.care_signals import F125SignalTranslator
 from kalmetra.games.f1_25.packets import (
     PacketCarStatusData,
@@ -13,6 +13,7 @@ from kalmetra.games.f1_25.packets import (
     PacketEventData,
     PacketHeader,
     PacketLapData,
+    PacketMotionData,
     PacketSessionData,
 )
 from tests.care.fakes import RecordingSink
@@ -22,7 +23,8 @@ CAR_STATUS = struct.Struct("<BBBBBfffHHBBHBBBbfffBffffB")
 CAR_TELEMETRY_BYTES = CAR_TELEMETRY.size
 SESSION_BODY = 897
 SESSION_UID = 0xBC66
-LAP, STATUS, TELEMETRY, SESSION, EVENT, TELEMETRY_2 = 2, 7, 6, 1, 3, 16
+MOTION, LAP, STATUS, TELEMETRY, SESSION, EVENT, TELEMETRY_2 = 0, 2, 7, 6, 1, 3, 16
+RACE, ONE_SHOT_QUALIFYING, ONE_SHOT_SHOOTOUT, TIME_TRIAL = 15, 9, 14, 18
 F1_26, GENERIC = 13, 3
 
 
@@ -31,21 +33,42 @@ def packet(packet_id: int, body: bytes, player: int = 0, uid: int = SESSION_UID,
     return HEADER.pack(packet_format, 26, 1, 0, 1, packet_id, uid, 0.0, frame, frame, player, 255) + body
 
 
-def session(formula: int = F1_26, pit_limit: int = 80, safety_car: int = 0, **header) -> bytes:
+def session(formula: int = F1_26, pit_limit: int = 80, safety_car: int = 0, kind: int = RACE, **header) -> bytes:
     body = bytearray(SESSION_BODY)
-    body[8], body[13], body[124] = formula, pit_limit, safety_car
+    body[6], body[8], body[13], body[124] = kind, formula, pit_limit, safety_car
     return packet(SESSION, bytes(body), **header)
 
 
-def lap_data(pit_status=0, invalid=False, corner_cuts=0, drive_through=0, stop_go=0, player=0, **header) -> bytes:
+def lap_data(pit_status=0, invalid=False, corner_cuts=0, drive_through=0, stop_go=0, player=0, racing=(), drivers=None,
+             **header) -> bytes:
+    """`racing`: the other cars on the track. `drivers`: (pit status, driver status, result status) of any car."""
     items = []
     for index in range(CARS):
         item = bytearray(LAP_DATA.size)
         # pit status, pit stops, sector, invalid, penalty s, warnings, corner cuts, drive through, stop go
         mine = (pit_status, 0, 0, int(invalid), 0, 0, corner_cuts, drive_through, stop_go)
         item[34:43] = bytes(mine if index == player else (2, 0, 0, 1, 0, 0, 9, 9, 9))  # the others' are not the driver's
+        if index == player or index in racing:
+            item[34], item[44], item[45] = pit_status if index == player else 0, 4, 2  # on track, active
+        if index in (drivers or {}):
+            item[34], item[44], item[45] = drivers[index]
         items.append(bytes(item))
     return packet(LAP, b"".join(items) + b"\xff\xff", player=player, **header)
+
+
+def motion(others: dict[int, tuple[float, float]] | None = None, player: int = 0, **header) -> bytes:
+    """`others`: for each car, how far to the driver's right and ahead it is. The driver points along the Z axis."""
+    items = []
+    for index in range(CARS):
+        item = bytearray(54)
+        if index == player:
+            struct.pack_into("<3f", item, 0, 100.0, 5.0, 200.0)
+        elif index in (others or {}):
+            right, ahead = others[index]
+            struct.pack_into("<3f", item, 0, 100.0 - right, 5.0, 200.0 + ahead)
+        struct.pack_into("<6h", item, 24, 0, 0, 32767, -32767, 0, 0)
+        items.append(bytes(item))
+    return packet(MOTION, b"".join(items), player=player, **header)
 
 
 def status(flag=0, limiter=False, drs_allowed=False, player=0, **header) -> bytes:
@@ -82,11 +105,11 @@ def event(code: str, details: bytes = b"", **header) -> bytes:
     return packet(EVENT, code.encode() + details.ljust(12, b"\0"), **header)
 
 
-def started(translator: F125SignalTranslator, formula: int = F1_26, pit_limit: int = 80) -> F125SignalTranslator:
+def started(translator: F125SignalTranslator, formula: int = F1_26, pit_limit: int = 80, kind: int = RACE) -> F125SignalTranslator:
     """Two session packets first, which the game sends zeroed, then the real one."""
     for _ in range(2):
         translator.signals_of(0.0, session(formula=0, pit_limit=0))
-    translator.signals_of(0.0, session(formula=formula, pit_limit=pit_limit))
+    translator.signals_of(0.0, session(formula=formula, pit_limit=pit_limit, kind=kind))
     return translator
 
 
@@ -111,6 +134,12 @@ def test_the_builders_agree_with_the_reader_of_the_game_packets():
     assert read(PacketCarTelemetryData, telemetry(speed=85, player=7)).m_carTelemetryData[7].m_speed == 85
     assert not read(PacketCarTelemetry2Data, overtake(False, player=7)).m_carTelemetry2Data[7].m_overtakeActive
     assert read(PacketEventData, event("STLG", b"\x03")).mEventDetails.numLights == 3
+    car = read(PacketMotionData, motion({3: (2.5, -1.0)}, player=7)).m_carMotionData[3]
+    assert (car.m_worldPositionX, car.m_worldPositionY, car.m_worldPositionZ) == (97.5, 5.0, 199.0)
+    assert (car.m_worldForwardDirZ, car.m_worldRightDirX) == (32767, -32767)
+    lap = read(PacketLapData, lap_data(player=7, drivers={3: (1, 3, 4)})).m_lapData[3]
+    assert (lap.m_pitStatus.value, lap.m_driverStatus.value, lap.m_resultStatus.value) == (1, 3, 4)
+    assert read(PacketSessionData, session(kind=TIME_TRIAL)).m_sessionType.value == TIME_TRIAL
 
 
 @pytest.mark.parametrize("raw", [b"", b"\x01\x02\x03", packet(LAP, b"", packet_format=2025), packet(0, b"\0" * 10),
@@ -302,7 +331,8 @@ def test_exactly_at_the_pit_limit_is_not_over_it():
     assert values(translator.signals_of(2.0, telemetry(speed=80))) == {Topic.PIT_SPEED_MARGIN_KMH: 0}
 
 
-@pytest.mark.parametrize("whole", [session(), lap_data(), status(), telemetry(80), overtake(True), event("STLG", b"\x03")])
+@pytest.mark.parametrize("whole", [session(), lap_data(), status(), telemetry(80), overtake(True), event("STLG", b"\x03"),
+                                   motion()])
 def test_a_packet_cut_short_is_ignored(whole):
     translator = started(F125SignalTranslator())
 
@@ -340,3 +370,93 @@ def test_after_a_flashback_the_pit_margin_waits_for_the_packet_that_says_where_t
     assert translator.signals_of(3.0, telemetry(speed=85)) == []
     translator.signals_of(4.0, lap_data(pit_status=2))
     assert values(translator.signals_of(5.0, telemetry(speed=85))) == {Topic.PIT_SPEED_MARGIN_KMH: 5}
+
+
+BESIDE = {3: (2.5, 0.0)}
+
+
+def alongside(translator: F125SignalTranslator, others=None, seconds: float = 0.5, start: float = 10.0,
+              player: int = 0) -> object:
+    """What the translator tells after the cars stay there for a while."""
+    told = None
+    for i in range(round(seconds * 60)):
+        signals = translator.signals_of(start + i / 60, motion(others, player=player))
+        told = values(signals).get(Topic.CAR_ALONGSIDE, "nothing told")
+    return told
+
+
+def racing(kind: int = RACE, **cars) -> F125SignalTranslator:
+    translator = started(F125SignalTranslator(), kind=kind)
+    translator.signals_of(1.0, lap_data(**{"racing": (3, 4), **cars}))
+    return translator
+
+
+@pytest.mark.parametrize(("others", "side"), [
+    ({3: (-2.5, 1.0)}, Alongside.LEFT), ({3: (2.5, 1.0)}, Alongside.RIGHT),
+    ({3: (-2.5, 1.0), 4: (2.5, 0.0)}, Alongside.BOTH), ({3: (0.0, 12.0)}, Alongside.NONE),
+])
+def test_a_car_next_to_the_driver_is_told_with_its_side(others, side):
+    assert alongside(racing(), others) is side
+
+
+def test_the_driver_is_never_next_to_the_own_car_whatever_its_index():
+    assert alongside(racing(player=7), {}, player=7) is Alongside.NONE
+    assert alongside(racing(player=7), BESIDE, player=7) is Alongside.RIGHT
+
+
+@pytest.mark.parametrize("other", [
+    (1, 4, 2), (2, 4, 2),  # going through the pits, stopped there
+    (0, 0, 2),  # in the garage
+    (0, 4, 0), (0, 4, 1), (0, 4, 3), (0, 4, 7),  # not a car, not racing, finished, retired
+])
+def test_a_car_that_is_not_racing_on_the_track_does_not_count(other):
+    assert alongside(racing(drivers={3: other}), BESIDE) is Alongside.NONE
+
+
+@pytest.mark.parametrize("own", [(1, 4, 2), (2, 4, 2), (0, 0, 2), (0, 4, 3), (0, 4, 7)])
+def test_nothing_is_next_to_a_driver_who_is_not_on_the_track(own):
+    assert alongside(racing(drivers={0: own}), BESIDE) is Alongside.NONE
+
+
+def test_driving_into_the_pits_ends_it_at_once():
+    translator = racing()
+    alongside(translator, BESIDE)
+    translator.signals_of(10.5, lap_data(racing=(3,), pit_status=1))
+    assert values(translator.signals_of(10.5, motion(BESIDE)))[Topic.CAR_ALONGSIDE] is Alongside.NONE
+
+    translator.signals_of(10.6, lap_data(racing=(3,)))  # what was next to the car before the pits does not count
+    assert values(translator.signals_of(10.6, motion(BESIDE)))[Topic.CAR_ALONGSIDE] is Alongside.NONE
+
+
+@pytest.mark.parametrize("kind", [TIME_TRIAL, ONE_SHOT_QUALIFYING, ONE_SHOT_SHOOTOUT])
+def test_the_ghosts_of_a_session_where_each_car_runs_alone_do_not_count(kind):
+    assert alongside(racing(kind=kind), BESIDE) is Alongside.NONE
+
+
+def test_a_car_without_a_position_does_not_count():
+    """The game sends zeros for it: here the driver is next to the origin of the map."""
+    translator = racing()
+    raw = bytearray(motion())
+    struct.pack_into("<3f", raw, HEADER.size, 2.5, 0.0, 0.0)
+    for i in range(30):
+        told = values(translator.signals_of(10.0 + i / 60, bytes(raw)))
+
+    assert told[Topic.CAR_ALONGSIDE] is Alongside.NONE
+
+
+def test_nothing_is_told_before_the_game_says_what_session_it_is_and_who_is_racing():
+    without_session = F125SignalTranslator()
+    without_session.signals_of(1.0, lap_data(racing=(3,)))
+
+    assert without_session.signals_of(2.0, motion(BESIDE)) == []
+    assert started(F125SignalTranslator()).signals_of(2.0, motion(BESIDE)) == []
+
+
+def test_after_a_flashback_the_car_alongside_waits_for_the_new_positions():
+    translator = racing()
+    alongside(translator, BESIDE)
+    translator.signals_of(10.5, event("FLBK"))  # at once: after a longer gap it starts over by itself
+
+    assert translator.signals_of(10.52, motion(BESIDE)) == []
+    translator.signals_of(10.53, lap_data(racing=(3,)))
+    assert values(translator.signals_of(10.53, motion(BESIDE))) == {Topic.CAR_ALONGSIDE: Alongside.NONE}

@@ -7,7 +7,7 @@ from kalmetra.care.adapters.live.live_board import live_board
 from kalmetra.care.adapters.live.live_feed import State, live_port
 from kalmetra.care.adapters.live.live_signals import SignalStates, live_signals
 from kalmetra.care.adapters.live.signal_sender import SignalSender
-from kalmetra.care.domain.alerts import Flag, OvertakeAid, SafetyCar, Signal, Topic
+from kalmetra.care.domain.alerts import Alongside, Flag, OvertakeAid, SafetyCar, Signal, Topic
 from tests.care.adapters.live.test_live_board import Clock
 
 NOTHING_KNOWN = dict.fromkeys(SignalStates.model_fields)
@@ -55,14 +55,16 @@ def test_every_signal_arrives_in_words(channel):
         Signal(Topic.IN_PIT_LANE, True, 100.0), Signal(Topic.PIT_LIMITER, False, 100.0),
         Signal(Topic.PIT_SPEED_MARGIN_KMH, -3, 100.0), Signal(Topic.PENDING_PENALTIES, 1, 100.0),
         Signal(Topic.TRACK_LIMIT_WARNINGS, 2, 100.0), Signal(Topic.LAP_INVALID, False, 100.0),
-        Signal(Topic.OVERTAKE_AID, OvertakeAid.WING, 100.0), Signal(Topic.START_LIGHTS, 3, 100.0)])
+        Signal(Topic.OVERTAKE_AID, OvertakeAid.WING, 100.0), Signal(Topic.CAR_ALONGSIDE, Alongside.LEFT, 100.0),
+        Signal(Topic.START_LIGHTS, 3, 100.0)])
     channel.receive()
 
     now = channel.now()
     assert (now["schema"], now["state"]) == ("kalmetra.care.signals.v1", "playing")
     assert now["signals"] == {
         "flag": "blue", "safety_car": "virtual", "in_pit_lane": True, "pit_limiter": False, "pit_speed_margin_kmh": -3,
-        "pending_penalties": 1, "track_limit_warnings": 2, "lap_invalid": False, "overtake_aid": "wing"}
+        "pending_penalties": 1, "track_limit_warnings": 2, "lap_invalid": False, "overtake_aid": "wing",
+        "car_alongside": "left"}
     [light] = now["moments"]
     assert (light["moment"], light["at"], light["params"]) == ("start_light", 100.0, {"count": 3})
 

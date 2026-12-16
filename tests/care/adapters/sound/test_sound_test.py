@@ -1,5 +1,5 @@
 from kalmetra.care.adapters.sound.audio_output import SoundLibraryMissing, SoundUnavailable
-from kalmetra.care.adapters.sound.sound_table import SOUNDS
+from kalmetra.care.adapters.sound.sound_table import SOUNDS, samples_of
 from kalmetra.care.adapters.sound.sound_test import run_sound_test
 from kalmetra.care.adapters.sound.tones import render
 from kalmetra.care.domain.alerts import Side
@@ -37,8 +37,8 @@ def test_it_plays_every_sound_with_its_name_when_asked():
     code, lines = run(output, every_sound=True)
     assert code == 0
     assert len(lines) == len(few) + len(SOUNDS)
-    for beeps in SOUNDS.values():
-        assert any(block.startswith(render(beeps, Side.BOTH, 70)) for block in output.written)
+    for sound in SOUNDS:
+        assert any(block.startswith(samples_of(sound, Side.BOTH, 70)) for block in output.written)
 
 
 def test_it_speaks_the_language_chosen():

@@ -2,13 +2,14 @@
 
 **English** | [Português (Brasil)](../pt-BR/care.md)
 
-Kalmetra Care turns what the game already shows the driver into alerts you can hear and read: a beep for a flag, the safety car, the pit limiter, the start lights. It helps anyone who misses the small signals on the screen, and it is on by default.
+Kalmetra Care turns what the game already shows the driver into alerts you can hear and read: a beep for a flag, the safety car, the pit limiter, the start lights, a car alongside. It helps anyone who misses the small signals on the screen, and it is on by default.
 
 ## What it tells
 
 | Alert | When | Sound |
 |---|---|---|
 | Start light, lights out | Each start light, then the start | One group for each |
+| Car alongside | When a car comes next to yours, then every 1.5 seconds while it stays | One short, high beep in the ear of its side; with cars on both sides, left and then right |
 | Red flag, yellow flag, safety car, virtual safety car | When it begins | One group, "attention" |
 | Blue flag | When it begins | Its own |
 | Pit limiter left on | A second after leaving the pit lane, then every 2 seconds | The pits group |
@@ -17,6 +18,8 @@ Kalmetra Care turns what the game already shows the driver into alerts you can h
 | Penalty to serve, track limits warning, lap invalidated | When it happens | The rules group |
 
 Each alert also shows on the **Alerts** page of the dashboard, in words and with its own symbol, never by colour alone. Nothing on that page moves or asks for a click, so it can stay on a second screen. It does not say "all clear" when nothing arrives from the game: it says the game is not being followed.
+
+**Car alongside** counts the cars that overlap yours on the track, up to 6 metres to the side from the middle of one car to the middle of the other. Cars in the pits and cars on a road above or below do not count. Nothing plays while you are in the pits, in a time trial or in one-shot qualifying, where the other cars are ghosts. On the **Alerts** page it takes the half of the screen of its side, with an arrow and the word. Use a headset, and check with `kalmetra care sound-test` that it is on the right way round.
 
 Run `kalmetra care sound-test --all` to hear every sound in the headset, one at a time (`--volume N` sets the volume, from 0 to 100).
 
@@ -81,7 +84,7 @@ So never read an empty list as a clear track: show the alerts that come, and not
 | `id` | Changes each time an alert plays again, so you can tell a repeat from one that stays |
 | `alert` | The name of the alert, from the table below |
 | `priority` | 1 is the most urgent |
-| `side` | `both`, `left` or `right` |
+| `side` | `both`, `left` or `right`: the ear it plays in. For `car_alongside`, the sides that have a car |
 | `at` | When it was raised, in seconds since 1970 |
 | `params` | `count`: the number of the start light or of the warning |
 | `text_key` | The key of its text in `GET /v1/locales/{language}`, with `{count}` where the number goes |
@@ -89,6 +92,7 @@ So never read an empty list as a clear track: show the alerts that come, and not
 | `alert` | What |
 |---|---|
 | `start_light`, `lights_out` | The start |
+| `car_alongside` | A car next to the driver's, on the `side` given |
 | `red_flag`, `yellow_flag`, `blue_flag` | The flags |
 | `safety_car`, `virtual_safety_car` | The safety car |
 | `pit_speeding`, `pit_limiter_on` | Over the pit lane speed limit; pit limiter left on |
@@ -107,7 +111,7 @@ The signals are what the game shows the driver, before Care decides what to aler
 {"schema": "kalmetra.care.signals.v1", "state": "playing",
  "signals": {"flag": "yellow", "safety_car": "none", "in_pit_lane": false, "pit_limiter": false,
              "pit_speed_margin_kmh": null, "pending_penalties": 0, "track_limit_warnings": 1,
-             "lap_invalid": false, "overtake_aid": "none"},
+             "lap_invalid": false, "overtake_aid": "none", "car_alongside": "left"},
  "moments": [{"id": 1797181509251, "moment": "start_light", "at": 1797181509.25, "params": {"count": 3}}]}
 ```
 
@@ -120,6 +124,7 @@ The signals are what the game shows the driver, before Care decides what to aler
 | `pending_penalties` | Penalties still to serve in the pits |
 | `track_limit_warnings` | Track limits warnings so far |
 | `overtake_aid` | `none`, `wing` (the movable rear wing) or `energy` (extra electric power) |
+| `car_alongside` | Which sides of the car have another one next to it: `none`, `left`, `right` or `both` |
 
 A signal is `null` while it is not known: in a pause, with the alerts off, or before the game tells it. `moments` has what happened in the last 5 seconds: `start_light` (with `count`), `lights_out` and `red_flag`. The game tells when a red flag comes out, not when it ends, so keep it on your screen for as long as your program needs. `state` is the same as in the alerts.
 

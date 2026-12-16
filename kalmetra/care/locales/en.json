@@ -1,6 +1,7 @@
 {
   "care.alert.start_light": "Start light {count}",
   "care.alert.lights_out": "Lights out, go",
+  "care.alert.car_alongside": "Car alongside",
   "care.alert.red_flag": "Red flag",
   "care.alert.safety_car": "Safety car",
   "care.alert.virtual_safety_car": "Virtual safety car",
@@ -25,6 +26,7 @@
   "care.sound_test.unavailable": "Could not play sound: {error}.",
   "care.sound.start_light": "Start light",
   "care.sound.lights_out": "Lights out, go",
+  "care.sound.alongside": "Car alongside: in the ear of its side",
   "care.sound.attention": "Attention: yellow or red flag, safety car",
   "care.sound.blue": "Blue flag",
   "care.sound.pit": "Pits: limiter left on, or over the speed limit",

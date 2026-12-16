@@ -12,6 +12,7 @@ class Topic(Enum):
     TRACK_LIMIT_WARNINGS = "track_limit_warnings"
     LAP_INVALID = "lap_invalid"
     OVERTAKE_AID = "overtake_aid"
+    CAR_ALONGSIDE = "car_alongside"
     RED_FLAG = "red_flag"
     START_LIGHTS = "start_lights"
     LIGHTS_OUT = "lights_out"
@@ -36,6 +37,15 @@ class OvertakeAid(IntEnum):
     NONE = 0
     WING = 1
     ENERGY = 2
+
+
+class Alongside(Enum):
+    """Which sides of the driver's car have another one next to it."""
+
+    NONE = "none"
+    LEFT = "left"
+    RIGHT = "right"
+    BOTH = "both"
 
 
 class Side(Enum):

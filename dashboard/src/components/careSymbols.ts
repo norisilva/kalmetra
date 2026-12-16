@@ -1,5 +1,5 @@
 import {
-  Ban, CircleDot, Flag, Gauge, OctagonAlert, Siren, Timer, TriangleAlert, Wind, type LucideIcon,
+  ArrowLeft, ArrowLeftRight, ArrowRight, Ban, CircleDot, Flag, Gauge, OctagonAlert, Siren, Timer, TriangleAlert, Wind, type LucideIcon,
 } from 'lucide-react'
 
 /** Every alert shows a symbol beside its words, so colour alone never tells one from another. */
@@ -19,6 +19,8 @@ const SYMBOLS: Record<string, LucideIcon> = {
   lap_invalidated: Ban,
 }
 
-export function symbolOf(alert: string): LucideIcon {
-  return SYMBOLS[alert] ?? TriangleAlert
+const ARROWS: Record<string, LucideIcon> = { left: ArrowLeft, right: ArrowRight, both: ArrowLeftRight }
+
+export function symbolOf(alert: string, side: string): LucideIcon {
+  return (alert === 'car_alongside' ? ARROWS[side] : SYMBOLS[alert]) ?? TriangleAlert
 }

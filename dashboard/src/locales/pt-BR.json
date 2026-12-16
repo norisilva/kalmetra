@@ -95,6 +95,7 @@
   "care.screen.state.absent": "Nenhuma gravação do Kalmetra com avisos está aberta. Se o Kalmetra Care está desligado, ligue nas preferências e abra o Kalmetra de novo.",
   "care.screen.state.lost": "A ligação com o Kalmetra caiu. Tentando de novo.",
   "care.screen.none": "Nenhum aviso agora",
+  "care.screen.side.both": "Dos dois lados",
   "care.screen.side.left": "Esquerda",
   "care.screen.side.right": "Direita",
   "care.prefs.open": "Preferências dos avisos",

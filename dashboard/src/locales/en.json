@@ -95,6 +95,7 @@
   "care.screen.state.absent": "No Kalmetra recording with alerts is open. If Kalmetra Care is turned off, turn it on in the preferences and open Kalmetra again.",
   "care.screen.state.lost": "The connection to Kalmetra was lost. Trying again.",
   "care.screen.none": "No alert right now",
+  "care.screen.side.both": "Both sides",
   "care.screen.side.left": "Left",
   "care.screen.side.right": "Right",
   "care.prefs.open": "Alert preferences",

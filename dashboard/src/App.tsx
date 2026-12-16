@@ -80,7 +80,7 @@ function Shell({ languages, onLanguage, children }: { languages: string[]; onLan
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <a href="#/" className="flex items-baseline gap-3">
             <span className="flex items-center gap-2.5 text-[21px] font-semibold lowercase tracking-[-0.02em]">
               {/* The mark on its own square in the light theme, as on the site in the dark one. */}
@@ -88,9 +88,9 @@ function Shell({ languages, onLanguage, children }: { languages: string[]; onLan
               <img src="/kalmetra-mark-plain.svg" alt="" className="hidden size-8 dark:block" />
               {t('dashboard.title')}
             </span>
-            <span className="hidden text-sm text-muted-foreground sm:inline">{t('dashboard.subtitle')}</span>
+            <span className="hidden whitespace-nowrap text-sm text-muted-foreground sm:inline">{t('dashboard.subtitle')}</span>
           </a>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {MODULES.map(({ route, navLabel, Controls }) => (
               <Fragment key={route}>
                 <a href={`#/${route}`} className="rounded-md px-3 py-1.5 text-sm font-medium hover:bg-accent">{t(navLabel)}</a>
