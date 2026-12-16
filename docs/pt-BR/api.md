@@ -27,7 +27,6 @@ A descrição de cada rota e campo, em OpenAPI 3, está em `http://127.0.0.1:872
 - A versão da API está no caminho. A `v1` só ganha campos e rotas; uma mudança que quebre quem usa vira `v2`.
 - Horários em UTC, no formato ISO 8601 com milissegundos. Durações em milissegundos.
 - A privacidade é a do banco: só o seu nome e, offline, os dos pilotos da IA.
-- Nada sai deste computador, a não ser a procura de versão nova do `GET /v1/update`, feita só quando pedida.
 
 ## Sessões
 

@@ -6,9 +6,9 @@
 
 <p align="center"><a href="README.md">English</a> | <strong>Português (Brasil)</strong></p>
 
-O Kalmetra é uma camada aberta para a telemetria de jogos, de Nori Silva. Ele grava o que o seu jogo publica, guarda tudo em formatos abertos e documentados e entrega limpo e organizado para qualquer programa: por uma API local, por kits em Python e TypeScript e por arquivos que qualquer um lê. O **Kalmetra Care**, o módulo de acessibilidade, transforma os mesmos dados em avisos que você ouve e lê enquanto corre.
+O Kalmetra é uma camada aberta para a telemetria de jogos, de Nori Silva. Ele grava o que o seu jogo publica, guarda tudo em formatos abertos e documentados e entrega limpo e organizado para qualquer programa: por uma API, por kits em Python e TypeScript e por arquivos que qualquer um lê. O **Kalmetra Care**, o módulo de acessibilidade, transforma os mesmos dados em avisos que você ouve e lê enquanto corre.
 
-Hoje ele suporta o **F1 25** com o formato de telemetria 2026. Outros jogos de corrida estão a caminho. Ele quase não pesa na corrida, trabalha ao lado das ferramentas que você já usa, e nada sai do seu computador.
+Hoje ele suporta o **F1 25** com o formato de telemetria 2026. Outros jogos de corrida estão a caminho. Ele quase não pesa na corrida e trabalha ao lado das ferramentas que você já usa.
 
 O nome vem do filtro de Kalman, que transforma medidas com ruído numa estimativa limpa. O Kalmetra segue a mesma ideia: entra o formato de cada jogo, sai um modelo limpo e igual para todos.
 
@@ -28,7 +28,7 @@ Leia sessões, voltas e setores do Kalmetra em vez de estudar os pacotes de cada
 
 | Entrada | O que entrega |
 |---|---|
-| [API HTTP](docs/pt-BR/api.md) | Sessões, carros, voltas e setores em JSON, só neste computador, com descrição OpenAPI |
+| [API HTTP](docs/pt-BR/api.md) | Sessões, carros, voltas e setores em JSON, com descrição OpenAPI |
 | [Kits](docs/pt-BR/sdk.md) | `pip install kalmetra-sdk` ou `npm install kalmetra-sdk`: com tipos e sem dependências |
 | Pacotes ao vivo | Cada pacote repassado, como o jogo mandou, para a porta do seu programa |
 | [SQLite](docs/pt-BR/database.md) e [gravações](docs/pt-BR/recording-format.md) | O histórico e os arquivos brutos das sessões, lidos direto, em formatos documentados |
@@ -50,7 +50,7 @@ A API, os kits e os formatos de arquivo têm versão: a `v1` só ganha campos e 
 - **Um painel do histórico** em `http://127.0.0.1:8720`: todas as sessões com o seu resultado, o resultado de cada corrida, tempos de volta e de setor, e gráficos de tempo de volta e de velocidade máxima contra qualquer outro carro.
 - **Trabalha junto.** Já usa outro programa de telemetria? O Kalmetra recebe os pacotes do jogo e repassa cada um para a porta desse programa. Nada muda do lado dele.
 - **Leve na corrida.** 1,6% de um núcleo do processador sem perder nenhum pacote, medido num contra o relógio de 6 minutos tocado na velocidade do jogo. O que é pesado roda depois, em prioridade baixa.
-- **Seus dados, abertos.** Gravações num [formato documentado](docs/pt-BR/recording-format.md), o histórico num [banco SQLite](docs/pt-BR/database.md) com esquema versionado, uma [API HTTP](docs/pt-BR/api.md) local e [kits para Python e TypeScript](docs/pt-BR/sdk.md). As voltas e os setores de cada sessão saem em CSV pelo painel, e o botão **Gravações** abre a pasta com os seus arquivos.
+- **Seus dados, abertos.** Gravações num [formato documentado](docs/pt-BR/recording-format.md), o histórico num [banco SQLite](docs/pt-BR/database.md) com esquema versionado, uma [API HTTP](docs/pt-BR/api.md) e [kits para Python e TypeScript](docs/pt-BR/sdk.md). As voltas e os setores de cada sessão saem em CSV pelo painel, e o botão **Gravações** abre a pasta com os seus arquivos.
 
 ## Kalmetra Care
 
@@ -72,7 +72,7 @@ Veja o [guia do Kalmetra Care](docs/pt-BR/care.md).
 - **Aberto.** Licença MIT, formatos documentados, testes que você roda.
 - **Leve.** A corrida vem primeiro: receber um pacote nunca espera disco, compressão nem banco.
 - **Junto.** O Kalmetra trabalha ao lado de qualquer programa e nunca toma dele a porta do jogo.
-- **Seu.** Tudo fica no seu computador. Só a procura de versão nova, quando você pede, chega ao GitHub, sem levar nenhuma sessão nem configuração. O painel e a API só respondem nesta máquina. Os outros pilotos humanos aparecem pelo índice do carro, não pelo nome.
+- **Seu.** As gravações e o histórico são arquivos seus, em formatos abertos, para usar como quiser.
 - **Para todos.** Acessibilidade desde o começo: o Kalmetra Care avisa de bandeiras, safety car e mais, por som e na tela.
 
 ## Contribuir

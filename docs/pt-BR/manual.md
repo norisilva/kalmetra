@@ -44,7 +44,7 @@ O outro programa não muda nada. Mas, com o Kalmetra fechado, ele não recebe na
 
 ## 4. O painel
 
-O painel fica em `http://127.0.0.1:8720` e só responde neste computador. Ele mostra:
+O painel fica em `http://127.0.0.1:8720`. Ele mostra:
 
 - todas as sessões, das mais novas para as mais antigas, com o seu resultado, filtradas por tipo de sessão e por online ou offline;
 - o resultado de cada sessão, tempos de volta e de setor, e gráficos de tempo de volta e de velocidade máxima, comparando o seu carro com qualquer outro;

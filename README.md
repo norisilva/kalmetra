@@ -6,9 +6,9 @@
 
 <p align="center"><strong>English</strong> | <a href="https://github.com/norisilva/kalmetra/blob/main/README.pt-BR.md">Português (Brasil)</a></p>
 
-Kalmetra is an open layer for game telemetry, by Nori Silva. It records what your game publishes, keeps it in open, documented formats and hands it, clean and organized, to any program: through a local API, kits for Python and TypeScript, and files anyone can read. **Kalmetra Care**, its accessibility module, turns the same data into alerts you can hear and read while you drive.
+Kalmetra is an open layer for game telemetry, by Nori Silva. It records what your game publishes, keeps it in open, documented formats and hands it, clean and organized, to any program: through an API, kits for Python and TypeScript, and files anyone can read. **Kalmetra Care**, its accessibility module, turns the same data into alerts you can hear and read while you drive.
 
-Today it supports **F1 25** with the 2026 telemetry format. More racing games are on the way. It weighs almost nothing on the race, works next to the tools you already use, and nothing leaves your computer.
+Today it supports **F1 25** with the 2026 telemetry format. More racing games are on the way. It weighs almost nothing on the race and works next to the tools you already use.
 
 The name comes from the Kalman filter, which turns noisy measurements into one clean estimate. Kalmetra follows the same idea: each game's format goes in, one clean model comes out.
 
@@ -28,7 +28,7 @@ Read sessions, laps and sectors from Kalmetra instead of learning each game's pa
 
 | Way in | What it gives |
 |---|---|
-| [HTTP API](https://github.com/norisilva/kalmetra/blob/main/docs/en/api.md) | Sessions, cars, laps and sectors in JSON, only on this computer, described in OpenAPI |
+| [HTTP API](https://github.com/norisilva/kalmetra/blob/main/docs/en/api.md) | Sessions, cars, laps and sectors in JSON, described in OpenAPI |
 | [Kits](https://github.com/norisilva/kalmetra/blob/main/docs/en/sdk.md) | `pip install kalmetra-sdk` or `npm install kalmetra-sdk`: typed, with no dependencies |
 | Live packets | Every packet passed on, as the game sent it, to your program's port |
 | [SQLite](https://github.com/norisilva/kalmetra/blob/main/docs/en/database.md) and [recordings](https://github.com/norisilva/kalmetra/blob/main/docs/en/recording-format.md) | The history and the raw session files, read directly, in documented formats |
@@ -50,7 +50,7 @@ The API, the kits and the file formats are versioned: `v1` only gains fields and
 - **A history dashboard** at `http://127.0.0.1:8720`: every session with your result, the results of each race, lap and sector times, and charts of lap times and top speed against any other car.
 - **Works alongside.** Already using another telemetry program? Kalmetra takes the game's packets and passes every one on to that program's port. Nothing changes on its side.
 - **Light on the race.** 1.6% of one processor core with zero packets lost, measured on a 6-minute time trial replayed at game speed. Everything heavy runs afterwards, at idle priority.
-- **Your data, open.** Recordings in a [documented format](https://github.com/norisilva/kalmetra/blob/main/docs/en/recording-format.md), the history in a [SQLite database](https://github.com/norisilva/kalmetra/blob/main/docs/en/database.md) with a versioned schema, a local [HTTP API](https://github.com/norisilva/kalmetra/blob/main/docs/en/api.md), and [kits for Python and TypeScript](https://github.com/norisilva/kalmetra/blob/main/docs/en/sdk.md). Each session's laps and sectors export to CSV from the dashboard, and its **Recordings** button opens the folder with your files.
+- **Your data, open.** Recordings in a [documented format](https://github.com/norisilva/kalmetra/blob/main/docs/en/recording-format.md), the history in a [SQLite database](https://github.com/norisilva/kalmetra/blob/main/docs/en/database.md) with a versioned schema, an [HTTP API](https://github.com/norisilva/kalmetra/blob/main/docs/en/api.md), and [kits for Python and TypeScript](https://github.com/norisilva/kalmetra/blob/main/docs/en/sdk.md). Each session's laps and sectors export to CSV from the dashboard, and its **Recordings** button opens the folder with your files.
 
 ## Kalmetra Care
 
@@ -72,7 +72,7 @@ See the [Kalmetra Care guide](https://github.com/norisilva/kalmetra/blob/main/do
 - **Open.** MIT license, documented formats, tests you can run.
 - **Light.** The race comes first: receiving a packet never waits for disk, compression or the database.
 - **Alongside.** Kalmetra works next to any program and never takes the game's port away from it.
-- **Yours.** Everything stays on your computer. Only an update check you ask for reaches GitHub, carrying none of your sessions or settings. The dashboard and the API only answer on this machine. Other human drivers show up by car index, not by name.
+- **Yours.** The recordings and the history are your files, in open formats, to use as you like.
 - **For everyone.** Accessibility from the start: Kalmetra Care alerts you to flags, the safety car and more, by sound and on screen.
 
 ## Contributing
