@@ -11,7 +11,17 @@ function Invoke-Step([string]$Program, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Program failed with exit code $LASTEXITCODE" }
 }
 
+# The dashboard pages are not kept in the repository: they are built here, from dashboard/, for the dashboard program.
 Invoke-Step $Python @('-m', 'venv', '--clear', $venv)
+Push-Location "$root\dashboard"
+try {
+    Invoke-Step 'npm' @('ci')
+    Invoke-Step 'npm' @('run', 'build')
+} finally {
+    Pop-Location
+}
+# The dashboard program first: Kalmetra needs it, and it is not on PyPI before a release.
+Invoke-Step $venvPython @('-m', 'pip', 'install', '--quiet', "$root\dashboard\server")
 Invoke-Step $venvPython @('-m', 'pip', 'install', '--quiet', "$root[package]")
 # From build\: run from the project folder, an editable install's metadata there would be bundled instead.
 Push-Location "$root\build"

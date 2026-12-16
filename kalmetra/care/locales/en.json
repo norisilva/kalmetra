@@ -31,7 +31,7 @@
   "care.sound.overtake_aid": "Overtake aid available",
   "care.sound.rules": "Rules: penalty, track limits or lap invalidated",
   "care.cli.no_care.help": "Record without Kalmetra Care: no alerts.",
-  "care.cli.screen_port.help": "Port of the dashboard whose alerts screen follows this recording, when it is not the usual one (default: 8720).",
+  "care.cli.screen_port.help": "Port of the Kalmetra API that follows this recording, when it is not the usual one (default: 8720).",
   "care.cli.no_sound.help": "No sound for the alerts.",
   "care.console.alerts_on": "Kalmetra Care is on: alerts such as flags and start lights play as short beeps while you drive. To turn them off: kalmetra record --no-care, or --no-sound.",
   "care.console.sound_opened": "Alerts play on: {device}",

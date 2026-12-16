@@ -38,7 +38,7 @@ export function Settings() {
       setLoaded({ ...loaded, settings })
       setStatus({ state: 'saved' })
     } catch (failure) {
-      setStatus(failure instanceof KalmetraApiError ? { state: 'refused', message: failure.message } : { state: 'unavailable' })
+      setStatus(failure instanceof KalmetraApiError && failure.message !== '' ? { state: 'refused', message: failure.message } : { state: 'unavailable' })
     }
   }
 

@@ -2,7 +2,7 @@
 
 **English** | [Português (Brasil)](../pt-BR/api.md)
 
-`kalmetra api` serves the history to other programs on this computer, and the history dashboard at `/`. It only reads the history, answers only at `127.0.0.1` and runs at idle priority, so it never takes time from the game. It reads the same `kalmetra.db` described in [database](database.md); it can run while the recorder runs. When it starts, it first brings a history written by an older Kalmetra up to the current schema version.
+`kalmetra api` serves the history to other programs on this computer. It serves data only, no pages: the dashboard is a program of its own, `kalmetra dashboard`, which passes the requests for data on to this API, so everything here is also reachable at the dashboard's address. It only reads the history, answers only at `127.0.0.1` and runs at idle priority, so it never takes time from the game. It reads the same `kalmetra.db` described in [database](database.md); it can run while the recorder runs. When it starts, it first brings a history written by an older Kalmetra up to the current schema version.
 
 ```
 kalmetra api
@@ -13,13 +13,15 @@ kalmetra api
 | `--port` | `8720` |
 | `--data-dir` | the recordings folder, as in `kalmetra record` |
 | `--game` | the game whose settings the dashboard shows; `f1_25` |
+
+Opened with a double click or with plain `kalmetra`, Kalmetra runs this API on port `8721` behind the dashboard, and everything is at `http://127.0.0.1:8720`, as always. `kalmetra api` alone, at `8720`, answers only with data: its address no longer shows the dashboard. Open `kalmetra`, or run `kalmetra dashboard` too (or `kalmetra-dashboard`, the same program, which comes with `pip install "kalmetra[dashboard]"`). Without the dashboard installed, `kalmetra` runs the API at `8720` itself.
 | `--lang` | language of the error messages |
 
 The description of every route and field, in OpenAPI 3, is at `http://127.0.0.1:8720/openapi.json`.
 
 ## Rules
 
-- Only `GET`, except `PUT /v1/settings` and `POST /v1/recordings/folder/open`. Any other method is refused, with `405` or `404`. The history is never changed.
+- Only `GET`, except `PUT /v1/settings`, `PUT /v1/care/preferences` ([Kalmetra Care](care.md)) and `POST /v1/recordings/folder/open`. Any other method is refused, with `405` or `404`. The history is never changed.
 - Only the host names `127.0.0.1` and `localhost`. A request for another name answers `403`: this stops a web page from reading the history through your browser.
 - A request sent by a page from anywhere but `127.0.0.1` or `localhost` (its `Origin` header) answers `403`.
 - The API is versioned in the path. `v1` only gains fields and routes; a change that breaks a client becomes `v2`.
@@ -170,3 +172,5 @@ Every error has the same shape, with a fixed `code` for programs and a `message`
 | 500 | `internal-error`; the details are in the window running `kalmetra api`. `folder-not-opened`: the file manager could not show the folder |
 | 503 | `update-source-unavailable`: the releases page could not be reached |
 | other | `http-error` |
+
+When you use the dashboard's address (port 8720 with `kalmetra start`) instead of the API's own, its small program can answer before the API does. Its errors carry only the `code`, with no `message`: `502 api-unavailable` (the API behind it is not running), `400 invalid-length`, `408 request-timeout`, `411 length-required`, `413 too-large` and `403 invalid-host-or-origin`.

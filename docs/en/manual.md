@@ -50,6 +50,7 @@ The dashboard lives at `http://127.0.0.1:8720` and only answers on this computer
 - each session's results, lap and sector times, and charts of lap times and top speed, comparing your car with any other;
 - in each session, **Export laps (CSV)**, which saves every lap and sector of every car to a file that spreadsheets and other programs open;
 - **Recordings**, which opens the folder with your recordings in Windows Explorer;
+- **Alerts**, a page for a second screen with the alerts that hold now (see [Kalmetra Care](care.md)), and **Alert preferences**;
 - buttons to change the language, switch between light and dark, open the settings and check for a new version.
 
 Other human drivers show up by car index, not by name. Your name and, offline, the AI drivers' names are shown.
@@ -79,7 +80,7 @@ When the game runs on a console or another PC, Kalmetra has to listen on the net
 Kalmetra.exe record --bind 0.0.0.0
 ```
 
-In the game, set the UDP IP Address to this computer's network address. Windows may ask whether Kalmetra can use the network: allow it on private networks. To see the dashboard at the same time, run `Kalmetra.exe api` in a second terminal.
+In the game, set the UDP IP Address to this computer's network address. Windows may ask whether Kalmetra can use the network: allow it on private networks. To see the dashboard at the same time, run `Kalmetra.exe api` in a second terminal and `Kalmetra.exe dashboard` in a third, then open `http://127.0.0.1:8730`.
 
 ## 7. When something goes wrong
 
@@ -101,15 +102,17 @@ If a recording stopped in the middle, for example after a crash or a power cut, 
 
 ## 9. Command line
 
-`Kalmetra.exe` and, with Python, `kalmetra` (`pip install kalmetra`) take the same commands. Without a command, they record and open the dashboard, using the settings of the dashboard.
+`Kalmetra.exe` and, with Python, `kalmetra` (`pip install "kalmetra[dashboard]"`; without `[dashboard]` there is no dashboard, and Kalmetra says so) take the same commands. Without a command, they record and open the dashboard, using the settings of the dashboard.
 
 | Command | What it does |
 |---|---|
 | `record` | Only records. It uses only its options below, not the settings of the dashboard |
-| `api` | Only serves the dashboard and the API |
+| `api` | Only serves the API, with the data and no pages |
+| `dashboard` | Only serves the dashboard pages and passes their requests on to the API (`--port`, `--api-port`) |
 | `index` | Adds missing recordings to the history |
 | `recover` | Recovers recordings that stopped in the middle |
 | `update` | Checks for a new version |
+| `care sound-test` | Plays the sounds of the alerts in your headset ([Kalmetra Care](care.md)) |
 
 | Option of `record` | Default |
 |---|---|
@@ -118,6 +121,11 @@ If a recording stopped in the middle, for example after a crash or a power cut, 
 | `--forward-port` | none; passes every packet on to another program on this port of this computer |
 | `--data-dir` | `%LOCALAPPDATA%\Kalmetra\recordings` on Windows, `~/.local/share/kalmetra/recordings` elsewhere |
 | `--game` | `f1_25` |
+| `--no-care`, `--no-sound`, `--volume`, `--screen-port` | the alerts, for this run only ([Kalmetra Care](care.md)) |
 | `--lang` | the system language; `en` or `pt-BR`, also through `KALMETRA_LANG` |
 
 `--help` after any command lists everything it takes.
+
+## 10. Alerts while you drive
+
+Kalmetra Care beeps for the start lights, flags, the safety car, the pit limiter and more, and shows them on the dashboard's **Alerts** page. It is on by default. To turn it off or change the volume, open **Alert preferences** in the dashboard. Everything is in [Kalmetra Care](care.md).

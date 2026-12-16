@@ -12,6 +12,8 @@ def versions() -> dict[str, str]:
     lock = json.loads((ROOT / "sdk" / "typescript" / "package-lock.json").read_text(encoding="utf-8"))
     return {
         "kalmetra": tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"],
+        "kalmetra-dashboard": tomllib.loads(
+            (ROOT / "dashboard" / "server" / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"],
         "kalmetra-sdk (Python)": tomllib.loads(
             (ROOT / "sdk" / "python" / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"],
         "kalmetra-sdk (npm)": package["version"],

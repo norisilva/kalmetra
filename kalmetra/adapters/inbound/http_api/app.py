@@ -1,12 +1,9 @@
-import mimetypes
 from collections.abc import Callable, Mapping
-from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
 from kalmetra.adapters.inbound.http_api.errors import ERROR_RESPONSES, ApiProblem, problem_of
@@ -23,11 +20,6 @@ from kalmetra.i18n.translator import LocaleCatalogs, Translator
 
 LOCAL_HOST_NAMES = frozenset({"127.0.0.1", "localhost"})
 _HTTP_ERROR_CODES = {404: "not-found", 405: "method-not-allowed"}
-# Everything the dashboard needs comes from here; uPlot styles its elements inline.
-_CONTENT_POLICY = (
-    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none';"
-    " base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-)
 
 
 def _origin_host(origin: str) -> str | None:
@@ -38,7 +30,7 @@ def _origin_host(origin: str) -> str | None:
 
 
 def create_app(history: HistoryReader, translate: Translator, version: str, locales: LocaleCatalogs,
-               dashboard_directory: Path | None, updates: UpdateChecker, settings: SettingsStore,
+               updates: UpdateChecker, settings: SettingsStore,
                game: GameProfile, folder: RecordingsFolder,
                modules: Mapping[str, Callable[[Callable[[int, str], Exception]], APIRouter]] | None = None) -> FastAPI:
     """Each module makes its routes, given how to make an error that this API answers with."""
@@ -59,9 +51,6 @@ def create_app(history: HistoryReader, translate: Translator, version: str, loca
         if origin is not None and _origin_host(origin) not in LOCAL_HOST_NAMES:
             return error(403, "invalid-origin")
         response = await call_next(request)
-        if request.url.path in ("/", "/index.html"):
-            response.headers["Cache-Control"] = "no-cache"  # its asset names change with every build
-        response.headers["Content-Security-Policy"] = _CONTENT_POLICY
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
@@ -94,9 +83,4 @@ def create_app(history: HistoryReader, translate: Translator, version: str, loca
     app.include_router(recordings_router(folder))
     for module, router_of in (modules or {}).items():
         app.include_router(router_of(problem_of(module)))
-    if dashboard_directory is not None:
-        # Windows reads file types from the registry, where an editor can leave .js as text/plain.
-        mimetypes.add_type("text/javascript", ".js")
-        mimetypes.add_type("text/css", ".css")
-        app.mount("/", StaticFiles(directory=dashboard_directory, html=True), name="dashboard")  # after the routes
     return app

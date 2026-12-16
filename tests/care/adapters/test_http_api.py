@@ -36,7 +36,7 @@ class Store:
 
 def client_with(store: Store, language: str = "en") -> TestClient:
     app = create_app(FakeHistory(), load_translator(language, LOCALE_PACKAGES), version="1.0.0",
-                     locales=LocaleCatalogs(LOCALE_PACKAGES, "en"), dashboard_directory=None,
+                     locales=LocaleCatalogs(LOCALE_PACKAGES, "en"),
                      updates=UpdateChecker("1.0.0", FakeReleases(None), None), settings=FakeSettings(),
                      game=fake_game(), folder=FakeFolder(),
                      modules={"care": lambda refuse: care_router(store, refuse, LiveAlertsApi(None))})

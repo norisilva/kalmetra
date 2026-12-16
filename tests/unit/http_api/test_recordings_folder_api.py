@@ -15,7 +15,7 @@ FOLDER = Path("C:/Users/driver/AppData/Local/Kalmetra/recordings")
 
 def client_with(folder: FakeFolder) -> TestClient:
     app = create_app(FakeHistory(), load_translator("en"), version="1.0.0",
-                     locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
+                     locales=LocaleCatalogs((CORE_CATALOG,), "en"),
                      updates=UpdateChecker("1.0.0", FakeReleases(None), None), settings=FakeSettings(),
                      game=fake_game(), folder=folder)
     return TestClient(app, base_url="http://127.0.0.1:8720", raise_server_exceptions=False)

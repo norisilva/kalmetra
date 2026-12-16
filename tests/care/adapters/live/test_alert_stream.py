@@ -58,7 +58,7 @@ class LiveApi:
         self.boards = board_port(0) if boards is None else boards
         live = LiveAlertsApi(self.boards or None, self.watched.append)
         app = create_app(FakeHistory(), load_translator("en", LOCALE_PACKAGES), version="1.0.0",
-                         locales=LocaleCatalogs(LOCALE_PACKAGES, "en"), dashboard_directory=None,
+                         locales=LocaleCatalogs(LOCALE_PACKAGES, "en"),
                          updates=UpdateChecker("1.0.0", FakeReleases(None), None), settings=FakeSettings(),
                          game=fake_game(), folder=FakeFolder(),
                          modules={"care": lambda refuse: care_router(Store(), refuse, live)})

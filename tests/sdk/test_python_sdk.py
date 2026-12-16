@@ -79,7 +79,7 @@ def test_languages_and_their_messages(client):
     languages = client.languages()
 
     assert (languages.languages, languages.default) == (["en", "pt-BR"], "en")
-    assert client.messages("en")["dashboard.title"] == "Kalmetra"
+    assert client.messages("en")["cli.description"].startswith("Kalmetra")
 
 
 def test_a_new_version_is_checked_for_on_request(client):
@@ -125,6 +125,14 @@ def test_an_api_error_cut_short_still_keeps_its_status():
         KalmetraClient(url, timeout=2).info()
 
     assert (failure.value.status, failure.value.code) == (500, "http-error")
+
+
+def test_a_dashboard_program_without_its_api_behind_it_is_an_api_not_running():
+    body = b'{"error": {"code": "api-unavailable"}}'
+    answer = b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s" % (len(body), body)
+
+    with answering_once(answer) as (url, _), pytest.raises(KalmetraUnavailable):
+        KalmetraClient(url, timeout=2).info()
 
 
 def test_a_session_that_moves_to_the_next_page_comes_once(client, monkeypatch):

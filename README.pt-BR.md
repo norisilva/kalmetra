@@ -20,7 +20,7 @@ O nome vem do filtro de Kalman, que transforma medidas com ruído numa estimativ
 
 O [manual](docs/pt-BR/manual.md) cobre o resto: usar o Kalmetra junto com outro programa de telemetria, jogo num console ou em outro PC, levar seus dados para outro lugar e o que fazer quando algo dá errado.
 
-**Windows, Linux e macOS.** O Kalmetra roda em qualquer um deles com Python 3.12 ou mais novo: `pip install kalmetra` e depois `kalmetra`. O `Kalmetra.exe`, pronto para usar, por enquanto é só para Windows, porque a única fonte que ele lê hoje, o F1 25, roda no Windows. A versão pronta para outro sistema chega junto com a primeira fonte que rode nele.
+**Windows, Linux e macOS.** O Kalmetra roda em qualquer um deles com Python 3.12 ou mais novo: `pip install "kalmetra[dashboard]"` e depois `kalmetra`. O `pip install kalmetra` simples deixa o painel de fora: você ainda tem o gravador e a API. O `Kalmetra.exe`, pronto para usar, por enquanto é só para Windows, porque a única fonte que ele lê hoje, o F1 25, roda no Windows. A versão pronta para outro sistema chega junto com a primeira fonte que rode nele.
 
 ## O que você ganha
 
@@ -28,6 +28,7 @@ O [manual](docs/pt-BR/manual.md) cobre o resto: usar o Kalmetra junto com outro 
 - **Um painel do histórico** em `http://127.0.0.1:8720`: todas as sessões com o seu resultado, o resultado de cada corrida, tempos de volta e de setor, e gráficos de tempo de volta e de velocidade máxima contra qualquer outro carro.
 - **Trabalha junto.** Já usa outro programa de telemetria? O Kalmetra recebe os pacotes do jogo e repassa cada um para a porta desse programa. Nada muda do lado dele.
 - **Leve na corrida.** 1,6% de um núcleo do processador sem perder nenhum pacote, medido num contra o relógio de 6 minutos tocado na velocidade do jogo. O que é pesado roda depois, em prioridade baixa.
+- **Avisos enquanto você dirige.** O Kalmetra Care transforma o que o jogo já mostra em bipes no seu fone e numa página de **Avisos** para uma segunda tela: luzes da largada, bandeiras, safety car, limitador do box, punições. Vem ligado, pesa pouco na corrida e só lê o que o jogo publica. Veja o [Kalmetra Care](docs/pt-BR/care.md).
 - **Seus dados, abertos.** Gravações num [formato documentado](docs/pt-BR/recording-format.md), o histórico num [banco SQLite](docs/pt-BR/database.md) com esquema versionado, uma [API HTTP](docs/pt-BR/api.md) local e [kits para Python e TypeScript](docs/pt-BR/sdk.md). As voltas e os setores de cada sessão saem em CSV pelo painel, e o botão **Gravações** abre a pasta com os seus arquivos.
 
 ## Para quem programa
@@ -46,7 +47,7 @@ A API, os kits e os formatos de arquivo têm versão: a `v1` só ganha campos e 
 
 ## O que vem por aí
 
-- **Acessibilidade, em construção.** Um módulo de acessibilidade que transforma o que o jogo já publica em avisos que o piloto pode usar de outro jeito: bipes no ouvido esquerdo ou direito para carro ao lado, avisos de bandeira, safety car e limitador do box, cada um com som e com versão na tela, perfis de acessibilidade e lembrete de pausa. Os mesmos avisos virão pela API e pelos kits, para qualquer ferramenta oferecer acessibilidade sem escrever esse código. Só informa: o Kalmetra nunca age no jogo por ninguém.
+- **Mais acessibilidade.** Bipes no ouvido esquerdo ou direito para carro ao lado, perfis de acessibilidade e lembrete de pausa, e os avisos como um fluxo versionado para outros programas e para os kits, para qualquer ferramenta oferecer acessibilidade sem escrever esse código.
 - **Outros jogos.** Outros simuladores, como iRacing e Assetto Corsa, cada um como um módulo separado atrás da mesma interface.
 - **Outros idiomas**, por arquivos de idioma.
 
@@ -56,7 +57,7 @@ A API, os kits e os formatos de arquivo têm versão: a `v1` só ganha campos e 
 - **Leve.** A corrida vem primeiro: receber um pacote nunca espera disco, compressão nem banco.
 - **Junto.** O Kalmetra trabalha ao lado de qualquer programa e nunca toma dele a porta do jogo.
 - **Seu.** Tudo fica no seu computador. Só a procura de versão nova, quando você pede, chega ao GitHub, sem levar nenhuma sessão nem configuração. O painel e a API só respondem nesta máquina. Os outros pilotos humanos aparecem pelo índice do carro, não pelo nome.
-- **Para todos.** Acessibilidade pensada desde o começo, agora em construção.
+- **Para todos.** Acessibilidade desde o começo: o Kalmetra Care avisa de bandeiras, safety car e mais, por som e na tela.
 
 ## Contribuir
 

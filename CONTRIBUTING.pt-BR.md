@@ -14,7 +14,7 @@ O Kalmetra é aberto para qualquer pessoa usar, entender e estender. São bem-vi
 
 ```
 python -m venv .venv
-.venv/Scripts/python -m pip install -e .[dev]     # .venv/bin/python no Linux e no macOS
+.venv/Scripts/python -m pip install -e ./dashboard/server -e .[dev]     # .venv/bin/python no Linux e no macOS
 .venv/Scripts/python -m pytest -q
 ```
 
@@ -25,7 +25,7 @@ cd dashboard && npm ci && npm test && npm run build
 cd sdk/typescript && npm ci && npm test
 ```
 
-O `npm run build` do `dashboard` grava o painel montado em `kalmetra/adapters/inbound/http_api/dashboard/`, que fica no repositório para quem instala o Kalmetra não precisar de Node. Faça commit dele junto com qualquer mudança no painel.
+O painel é um programa à parte do backend: as páginas são o app React em `dashboard/` e o servidor pequeno dele é `dashboard/server/` (`kalmetra-dashboard`, que serve as páginas e repassa os pedidos de dados para a API). O `npm run build` grava as páginas em `dashboard/server/kalmetra_dashboard/site/`, que não fica no repositório: rode uma vez depois de clonar para ver o painel, e de novo depois de mudá-lo. Os pacotes e o programa do Windows montam o painel sozinhos, então quem instala o Kalmetra não precisa de Node. Para eles o painel é opcional: `pip install "kalmetra[dashboard]"`; sem ele o `kalmetra` roda só o gravador e a API, e avisa.
 
 ## Como o código está organizado
 
@@ -48,7 +48,7 @@ O laço que recebe os pacotes só recebe, anota a hora e enfileira. Comprimir, g
 
 - **Teste antes.** Escreva o teste que mostra a mudança, depois o código. Todo pull request mantém verdes o `pytest`, os testes do painel e os do kit.
 - **Inglês** em nomes, comentários, mensagens de log, mensagens de commit e nomes de arquivo.
-- **Nenhum texto para o usuário no código.** Todo texto que uma pessoa lê vem de um arquivo de idioma: `kalmetra/locales/<idioma>.json`, ou `kalmetra/games/<jogo>/locales/` para os textos de um jogo. Ponha cada chave nova em `en` e em `pt-BR`.
+- **Nenhum texto para o usuário no código.** Todo texto que uma pessoa lê vem de um arquivo de idioma: `kalmetra/locales/<idioma>.json`, `kalmetra/games/<jogo>/locales/` para os textos de um jogo, ou `dashboard/src/locales/` para os do painel. Ponha cada chave nova em `en` e em `pt-BR`.
 - **Nomes que dizem o que a coisa faz.** Comentário só quando o código não consegue dizer o porquê, em uma linha.
 - **Nenhuma dependência nova** sem conversar numa issue antes.
 - **Privacidade.** Outros pilotos humanos aparecem pelo índice do carro, nunca pelo nome. Nada é mandado para fora do computador. Nunca faça commit de gravação, banco ou dado pessoal.

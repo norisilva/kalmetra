@@ -1,11 +1,11 @@
 import type { Lap, Session, SessionWithCars } from 'kalmetra-sdk'
-import en from '../../kalmetra/locales/en.json'
-import gameEn from '../../kalmetra/games/f1_25/locales/en.json'
-import gamePt from '../../kalmetra/games/f1_25/locales/pt-BR.json'
-import pt from '../../kalmetra/locales/pt-BR.json'
+import { ownMessages } from '@/locales'
+import apiEn from './test-fixtures/api-messages.en.json'
+import apiPt from './test-fixtures/api-messages.pt-BR.json'
 
-export const ENGLISH: Record<string, string> = { ...en, ...gameEn }
-export const PORTUGUESE: Record<string, string> = { ...ENGLISH, ...pt, ...gamePt }
+// What the API serves (errors, games, alert names) plus what the dashboard carries itself.
+export const ENGLISH: Record<string, string> = { ...apiEn, ...ownMessages('en') }
+export const PORTUGUESE: Record<string, string> = { ...ENGLISH, ...apiPt, ...ownMessages('pt-BR') }
 
 export const RACE: Session = {
   id: 'f1_25.bc669339a25c924e.1797181509250', game: 'f1_25', session_label: 'bc669339a25c924e', part: 1,

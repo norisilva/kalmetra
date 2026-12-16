@@ -50,6 +50,7 @@ O painel fica em `http://127.0.0.1:8720` e só responde neste computador. Ele mo
 - o resultado de cada sessão, tempos de volta e de setor, e gráficos de tempo de volta e de velocidade máxima, comparando o seu carro com qualquer outro;
 - em cada sessão, **Exportar voltas (CSV)**, que salva cada volta e setor de cada carro num arquivo que planilhas e outros programas abrem;
 - **Gravações**, que abre a pasta com as suas gravações no Explorador de Arquivos;
+- **Avisos**, uma página para uma segunda tela com os avisos que valem agora (veja o [Kalmetra Care](care.md)), e **Preferências dos avisos**;
 - botões para trocar o idioma, alternar entre claro e escuro, abrir as configurações e procurar versão nova.
 
 Os outros pilotos humanos aparecem pelo índice do carro, não pelo nome. O seu nome e, offline, os dos pilotos da IA aparecem.
@@ -79,7 +80,7 @@ Quando o jogo roda num console ou em outro PC, o Kalmetra precisa escutar a rede
 Kalmetra.exe record --bind 0.0.0.0
 ```
 
-No jogo, ponha no endereço IP UDP o endereço de rede deste computador. O Windows pode perguntar se o Kalmetra pode usar a rede: permita nas redes privadas. Para ver o painel ao mesmo tempo, rode `Kalmetra.exe api` num segundo terminal.
+No jogo, ponha no endereço IP UDP o endereço de rede deste computador. O Windows pode perguntar se o Kalmetra pode usar a rede: permita nas redes privadas. Para ver o painel ao mesmo tempo, rode `Kalmetra.exe api` num segundo terminal e `Kalmetra.exe dashboard` num terceiro, e abra `http://127.0.0.1:8730`.
 
 ## 7. Quando algo dá errado
 
@@ -101,15 +102,17 @@ Se uma gravação parou no meio, por exemplo por uma queda do programa ou falta 
 
 ## 9. Linha de comando
 
-O `Kalmetra.exe` e, com Python, o `kalmetra` (`pip install kalmetra`) aceitam os mesmos comandos. Sem comando, eles gravam e abrem o painel, com as configurações do painel.
+O `Kalmetra.exe` e, com Python, o `kalmetra` (`pip install "kalmetra[dashboard]"`; sem o `[dashboard]` não há painel, e o Kalmetra avisa) aceitam os mesmos comandos. Sem comando, eles gravam e abrem o painel, com as configurações do painel.
 
 | Comando | O que faz |
 |---|---|
 | `record` | Só grava. Usa só as opções abaixo, não as configurações do painel |
-| `api` | Só serve o painel e a API |
+| `api` | Só serve a API, com os dados e sem páginas |
+| `dashboard` | Só serve as páginas do painel e repassa os pedidos delas para a API (`--port`, `--api-port`) |
 | `index` | Põe no histórico as gravações que faltam |
 | `recover` | Recupera gravações que pararam no meio |
 | `update` | Procura versão nova |
+| `care sound-test` | Toca os sons dos avisos no seu fone ([Kalmetra Care](care.md)) |
 
 | Opção do `record` | Padrão |
 |---|---|
@@ -118,6 +121,11 @@ O `Kalmetra.exe` e, com Python, o `kalmetra` (`pip install kalmetra`) aceitam os
 | `--forward-port` | nenhuma; repassa cada pacote para outro programa nesta porta deste computador |
 | `--data-dir` | `%LOCALAPPDATA%\Kalmetra\recordings` no Windows, `~/.local/share/kalmetra/recordings` nos outros |
 | `--game` | `f1_25` |
+| `--no-care`, `--no-sound`, `--volume`, `--screen-port` | os avisos, só desta vez ([Kalmetra Care](care.md)) |
 | `--lang` | o idioma do sistema; `en` ou `pt-BR`, também por `KALMETRA_LANG` |
 
 `--help` depois de qualquer comando mostra tudo o que ele aceita.
+
+## 10. Avisos enquanto você dirige
+
+O Kalmetra Care apita para as luzes da largada, as bandeiras, o safety car, o limitador do box e mais, e mostra tudo na página **Avisos** do painel. Vem ligado de fábrica. Para desligar ou mudar o volume, abra **Preferências dos avisos** no painel. Tudo está no [Kalmetra Care](care.md).

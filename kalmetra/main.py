@@ -1,5 +1,6 @@
 import contextlib
 import functools
+import importlib.util
 import locale
 import os
 import socket
@@ -15,6 +16,7 @@ from typing import TYPE_CHECKING
 from kalmetra.adapters.inbound.cli.arguments import (
     DEFAULT_API_PORT,
     ApiOptions,
+    DashboardOptions,
     IndexOptions,
     RecordOptions,
     RecoverOptions,
@@ -44,7 +46,12 @@ from kalmetra.adapters.outbound.sqlite.session_store import (
     upgrade_history,
 )
 from kalmetra.adapters.process.background_work import BackgroundWork, StartBackground
-from kalmetra.adapters.process.low_priority import lower_own_priority, restore_own_priority, start_low_priority
+from kalmetra.adapters.process.low_priority import (
+    lower_own_priority,
+    restore_own_priority,
+    start_low_priority,
+    start_normal_priority,
+)
 from kalmetra.adapters.process.packaged_program import (
     PackagedEnvironment,
     remove_leftover_unpacks,
@@ -174,29 +181,53 @@ def start(options: StartOptions, reporter: ConsoleReporter, start_background: St
           open_dashboard: Callable[[str], None], wait_to_close: Callable[[], object], *,
           settings: Settings, game_setup: Callable[[], GameTelemetrySetup] | None,
           stop: threading.Event | None = None,
-          care_of: "Callable[[RecordOptions], CareLine | None]" = lambda options: None) -> int:
+          care_of: "Callable[[RecordOptions], CareLine | None]" = lambda options: None,
+          start_page: StartBackground | None = None, dashboard_installed: bool = True) -> int:
+    """`start_page` starts the dashboard program: it only passes things on, so it needs no idle priority."""
     if settings.configure_game and game_setup is not None:
         _set_game_telemetry(game_setup, settings.telemetry_port, reporter)
     recording = replace(options.record, port=settings.telemetry_port, forward_port=settings.forward_port)
-    dashboard = start_background(["api", "--port", str(options.api_port),
-                                  "--data-dir", str(options.record.data_directory), "--game", options.record.game_id])
-    url = f"http://127.0.0.1:{options.api_port}/"
-    reporter.dashboard_address(url)
-    open_dashboard(url)
+    if (taken := _why_taken(options.api_port)) is not None:
+        # The dashboard would hand what the page asks, such as the settings it saves, to whatever answers there;
+        # the race is recorded all the same.
+        reporter.dashboard_skipped(options.api_port, taken)
+        return record(recording, reporter, start_background, stop, care_of)
+    launched: list = []
     failure: Exception | None = None
     try:
+        launched.append(start_background(["api", "--port", str(options.api_port), "--data-dir",
+                                          str(options.record.data_directory), "--game", options.record.game_id]))
+        if dashboard_installed:
+            launched.append((start_page or start_background)(["dashboard", "--port", str(options.dashboard_port),
+                                                              "--api-port", str(options.api_port)]))
+            url = f"http://127.0.0.1:{options.dashboard_port}/"
+            reporter.dashboard_address(url)
+            open_dashboard(url)
+        else:
+            reporter.dashboard_not_installed()
         code = record(recording, reporter, start_background, stop, care_of)
     except Exception as error:
         code, failure = 1, error
     finally:
-        dashboard.terminate()
-        dashboard.wait()
+        for process in reversed(launched):
+            process.terminate()
+        for process in reversed(launched):
+            process.wait()
     if failure is not None:
         reporter.start_failed(failure)
     if code != 0:
         reporter.press_enter_to_close()  # opened with a double click, the window would close before it is read
         wait_to_close()
     return code
+
+
+def _why_taken(port: int) -> OSError | None:
+    with socket.socket() as probe:
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError as error:
+            return error
+    return None
 
 
 def _settings_file(path: Path, game: GamePlugin) -> JsonSettingsFile:
@@ -260,13 +291,35 @@ def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, l
         _upgrade_history(database, reporter)
         history = SqliteHistoryReader(database)
         app = create_app(history, translate, version("kalmetra"), LocaleCatalogs(LOCALE_PACKAGES, language),
-                         server.built_dashboard(), update_checker(), settings,
+                         update_checker(), settings,
                          GameProfile(options.game_id, game.default_port, game.telemetry_setup is not None),
                          DesktopFolder(options.data_directory),
                          {"care": lambda refuse: care_router(care_preferences(options.settings_file.parent), refuse,
                                                              live)})
         reporter.api_listening(port)
         (serve or server.serve)(app, listener)
+    return 0
+
+
+def dashboard(options: DashboardOptions, reporter: ConsoleReporter) -> int:
+    # Imported here: the dashboard is a program of its own, which the recorder never loads and may not be installed.
+    try:
+        from kalmetra_dashboard.server import DashboardServer, built_site
+    except ImportError:
+        reporter.dashboard_not_installed()
+        return 1
+
+    try:
+        server = DashboardServer(options.port, options.api_port, built_site())
+    except OSError as error:
+        reporter.port_unavailable(options.port, error)
+        return 1
+    with server:
+        reporter.dashboard_listening(options.port, options.api_port)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
     return 0
 
 
@@ -438,6 +491,8 @@ def main(argv: list[str] | None = None) -> int:
         return index(options, reporter)
     if isinstance(options, ApiOptions):
         return api(options, reporter, translate, language)
+    if isinstance(options, DashboardOptions):
+        return dashboard(options, reporter)
     return update(reporter, update_checker())
 
 
@@ -454,9 +509,13 @@ def _record_with_window(options: RecordOptions | StartOptions, translate: Transl
         remove_leftover_unpacks(unpacked)
     printer = BackgroundPrinter()
     reporter = ConsoleReporter(translate, printer)
-    start_background = functools.partial(_start_kalmetra, language, PackagedEnvironment.take_from(os.environ))
+    packaged = PackagedEnvironment.take_from(os.environ)
+    start_background = functools.partial(_start_kalmetra, language, packaged)
     # Beside the settings, not the recordings: the dashboard and the recorder must find the same file.
     settings_file = options.settings_file if isinstance(options, StartOptions) else default_settings_file()
+    dashboard_installed = importlib.util.find_spec("kalmetra_dashboard") is not None
+    if isinstance(options, StartOptions) and not dashboard_installed:
+        options = replace(options, api_port=options.dashboard_port)  # the API takes the usual address
     api_port = options.api_port if isinstance(options, StartOptions) else DEFAULT_API_PORT
     care_of = care_starter(translate, printer, settings_file.parent, api_port)
     stop, finished = threading.Event(), threading.Event()
@@ -468,10 +527,12 @@ def _record_with_window(options: RecordOptions | StartOptions, translate: Transl
 
             game = GAMES[options.record.game_id]
             return start(options, reporter, start_background,
-                         lambda url: open_in_background(options.api_port, url, reporter.dashboard_unavailable),
+                         lambda url: open_in_background(options.dashboard_port, url, reporter.dashboard_unavailable),
                          functools.partial(_wait_for_enter, printer, finished),
                          settings=_settings_file(options.settings_file, game).load(),
-                         game_setup=game.telemetry_setup, stop=stop, care_of=care_of)
+                         game_setup=game.telemetry_setup, stop=stop, care_of=care_of,
+                         start_page=functools.partial(_start_normal, language, packaged),
+                         dashboard_installed=dashboard_installed)
         return record(options, reporter, start_background, stop, care_of)
     finally:
         finished.set()  # before the last lines: Windows gives a closed window only about 5 s
@@ -480,6 +541,10 @@ def _record_with_window(options: RecordOptions | StartOptions, translate: Transl
 
 def _start_kalmetra(language: str, packaged: PackagedEnvironment, arguments: list[str]):
     return start_low_priority(["--lang", language, *arguments], packaged.for_helpers(os.environ))
+
+
+def _start_normal(language: str, packaged: PackagedEnvironment, arguments: list[str]):
+    return start_normal_priority(["--lang", language, *arguments], packaged.for_helpers(os.environ))
 
 
 def _wait_for_enter(printer: BackgroundPrinter, finished: threading.Event) -> None:

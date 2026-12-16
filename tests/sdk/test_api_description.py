@@ -26,7 +26,7 @@ SDK_MODELS = ["Info", "Player", "Session", "SessionList", "Car", "SessionWithCar
 
 def current_description() -> dict:
     app = create_app(SqliteHistoryReader(Path("never-read.db")), load_translator("en"), version="unused",
-                     locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
+                     locales=LocaleCatalogs((CORE_CATALOG,), "en"),
                      updates=UpdateChecker("unused", FakeReleases(), "unused"),
                      settings=FakeSettings(), game=fake_game(), folder=FakeFolder())
     description = app.openapi()

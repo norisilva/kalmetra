@@ -15,6 +15,12 @@ def start_low_priority(arguments: list[str], environment: dict[str, str] | None 
     return subprocess.Popen(command, creationflags=creation_flags, env=environment)
 
 
+def start_normal_priority(arguments: list[str], environment: dict[str, str] | None = None) -> subprocess.Popen:
+    """Runs another Kalmetra command at the normal priority: for what has to answer while the game runs."""
+    command, _ = low_priority_launch(arguments)
+    return subprocess.Popen(command, env=environment)
+
+
 def lower_own_priority() -> None:
     if sys.platform == "win32":
         _enter_windows_class(subprocess.IDLE_PRIORITY_CLASS)

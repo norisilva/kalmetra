@@ -18,7 +18,7 @@ export function RecordingsFolder() {
     try {
       await api.openRecordingsFolder()
     } catch (error) {
-      setFailure(error instanceof KalmetraApiError ? error.message : t('dashboard.folder.unavailable'))
+      setFailure(error instanceof KalmetraApiError && error.message !== '' ? error.message : t('dashboard.folder.unavailable'))
     } finally {
       setOpening(false)
     }

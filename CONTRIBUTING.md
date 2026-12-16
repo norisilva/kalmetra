@@ -14,7 +14,7 @@ Kalmetra is open so that anyone can use it, understand it and extend it. Contrib
 
 ```
 python -m venv .venv
-.venv/Scripts/python -m pip install -e .[dev]     # .venv/bin/python on Linux and macOS
+.venv/Scripts/python -m pip install -e ./dashboard/server -e .[dev]     # .venv/bin/python on Linux and macOS
 .venv/Scripts/python -m pytest -q
 ```
 
@@ -25,7 +25,7 @@ cd dashboard && npm ci && npm test && npm run build
 cd sdk/typescript && npm ci && npm test
 ```
 
-`npm run build` in `dashboard` writes the built dashboard into `kalmetra/adapters/inbound/http_api/dashboard/`, which is kept in the repository so that people who install Kalmetra need no Node. Commit it with any dashboard change.
+The dashboard is a program of its own, apart from the backend: its pages are the React app in `dashboard/` and its small server is `dashboard/server/` (`kalmetra-dashboard`, which serves the pages and passes the requests for data on to the API). `npm run build` writes the pages into `dashboard/server/kalmetra_dashboard/site/`, which is not kept in the repository: run it once after cloning to see the dashboard, and again after changing it. The packages and the Windows program build it themselves, so people who install Kalmetra need no Node. It is optional for them: `pip install "kalmetra[dashboard]"`; without it `kalmetra` runs the recorder and the API only, and says so.
 
 ## How the code is laid out
 
@@ -48,7 +48,7 @@ The loop that receives packets only receives, timestamps and queues. Compression
 
 - **Tests first.** Write the test that shows the change, then the code. Every pull request keeps `pytest`, the dashboard tests and the kit tests green.
 - **English** for names, comments, log messages, commit messages and file names.
-- **No user-facing text in code.** Every text a person reads comes from a language file: `kalmetra/locales/<lang>.json`, or `kalmetra/games/<game>/locales/` for a game's own texts. Add each new key to `en` and `pt-BR`.
+- **No user-facing text in code.** Every text a person reads comes from a language file: `kalmetra/locales/<lang>.json`, `kalmetra/games/<game>/locales/` for a game's own texts, or `dashboard/src/locales/` for the dashboard's. Add each new key to `en` and `pt-BR`.
 - **Names that say what things do.** A comment only when the code cannot say why, in one line.
 - **No new dependency** without discussing it in an issue first.
 - **Privacy.** Other human drivers are shown by car index, never by name. Nothing is sent outside the computer. Never commit recordings, databases or personal data.

@@ -13,13 +13,13 @@ export default defineConfig({
     },
   },
   build: {
-    // Shipped inside the Python package, so users never need Node.
-    outDir: path.resolve(import.meta.dirname, '../kalmetra/adapters/inbound/http_api/dashboard'),
+    // Into the dashboard program's own package, which ships it, so users never need Node. Not kept in the repository.
+    outDir: path.resolve(import.meta.dirname, 'server/kalmetra_dashboard/site'),
     emptyOutDir: true,
   },
   server: {
     proxy: { '/v1': 'http://127.0.0.1:8720' },
-    fs: { allow: ['.', '../kalmetra/locales', '../kalmetra/games', '../sdk/typescript/src'] }, // language files and the kit live outside
+    fs: { allow: ['.', '../sdk/typescript/src'] }, // the kit lives outside
   },
   test: {
     environment: 'jsdom',

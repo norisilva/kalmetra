@@ -20,7 +20,7 @@ The name comes from the Kalman filter, which turns noisy measurements into one c
 
 The [manual](https://github.com/norisilva/kalmetra/blob/main/docs/en/manual.md) covers the rest: using Kalmetra next to another telemetry program, a game on a console or another PC, getting your data out, and what to do when something goes wrong.
 
-**Windows, Linux and macOS.** Kalmetra runs on any of them with Python 3.12 or newer: `pip install kalmetra`, then `kalmetra`. The ready-to-run `Kalmetra.exe` is Windows only for now, because the only source it reads today, F1 25, runs on Windows. A ready-to-run build for another system comes with the first source that runs there.
+**Windows, Linux and macOS.** Kalmetra runs on any of them with Python 3.12 or newer: `pip install "kalmetra[dashboard]"`, then `kalmetra`. Plain `pip install kalmetra` leaves the dashboard out: you still get the recorder and the API. The ready-to-run `Kalmetra.exe` is Windows only for now, because the only source it reads today, F1 25, runs on Windows. A ready-to-run build for another system comes with the first source that runs there.
 
 ## What you get
 
@@ -28,6 +28,7 @@ The [manual](https://github.com/norisilva/kalmetra/blob/main/docs/en/manual.md) 
 - **A history dashboard** at `http://127.0.0.1:8720`: every session with your result, the results of each race, lap and sector times, and charts of lap times and top speed against any other car.
 - **Works alongside.** Already using another telemetry program? Kalmetra takes the game's packets and passes every one on to that program's port. Nothing changes on its side.
 - **Light on the race.** 1.6% of one processor core with zero packets lost, measured on a 6-minute time trial replayed at game speed. Everything heavy runs afterwards, at idle priority.
+- **Alerts while you drive.** Kalmetra Care turns what the game already shows into beeps in your headset and an **Alerts** page for a second screen: start lights, flags, safety car, pit limiter, penalties. On by default, light on the race, and it only reads what the game publishes. See [Kalmetra Care](https://github.com/norisilva/kalmetra/blob/main/docs/en/care.md).
 - **Your data, open.** Recordings in a [documented format](https://github.com/norisilva/kalmetra/blob/main/docs/en/recording-format.md), the history in a [SQLite database](https://github.com/norisilva/kalmetra/blob/main/docs/en/database.md) with a versioned schema, a local [HTTP API](https://github.com/norisilva/kalmetra/blob/main/docs/en/api.md), and [kits for Python and TypeScript](https://github.com/norisilva/kalmetra/blob/main/docs/en/sdk.md). Each session's laps and sectors export to CSV from the dashboard, and its **Recordings** button opens the folder with your files.
 
 ## For developers
@@ -46,7 +47,7 @@ The API, the kits and the file formats are versioned: `v1` only gains fields and
 
 ## Coming up
 
-- **Accessibility, in development.** An accessibility module that turns what the game already publishes into cues a driver can use another way: beeps in the left or right ear for a car alongside, warnings for flags, safety car and pit limiter with a sound and an on-screen version each, accessibility profiles and a break reminder. The same cues will come through the API and the kits, so any tool can offer them without writing its own accessibility code. Information only: Kalmetra never acts in the game for anyone.
+- **More accessibility.** Beeps in the left or right ear for a car alongside, accessibility profiles and a break reminder, and the alerts as a versioned feed for other programs and the kits, so any tool can offer them without writing its own accessibility code.
 - **More games.** Other sims, such as iRacing and Assetto Corsa, each as a separate module behind the same interface.
 - **More languages**, through language files.
 
@@ -56,7 +57,7 @@ The API, the kits and the file formats are versioned: `v1` only gains fields and
 - **Light.** The race comes first: receiving a packet never waits for disk, compression or the database.
 - **Alongside.** Kalmetra works next to any program and never takes the game's port away from it.
 - **Yours.** Everything stays on your computer. Only an update check you ask for reaches GitHub, carrying none of your sessions or settings. The dashboard and the API only answer on this machine. Other human drivers show up by car index, not by name.
-- **For everyone.** Accessibility planned from the start, now in development.
+- **For everyone.** Accessibility from the start: Kalmetra Care alerts you to flags, the safety car and more, by sound and on screen.
 
 ## Contributing
 

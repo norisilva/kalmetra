@@ -11,7 +11,10 @@ from kalmetra.domain.settings import DEFAULT_TELEMETRY_PORT as DEFAULT_PORT
 from kalmetra.i18n.translator import SUPPORTED_LANGUAGES, Translator
 
 DEFAULT_BIND_ADDRESS = "127.0.0.1"
-DEFAULT_API_PORT = 8720
+DEFAULT_API_PORT = 8720  # the data, for programs; the dashboard program listens on its own port
+DEFAULT_DASHBOARD_PORT = 8730
+START_DASHBOARD_PORT = 8720  # what `kalmetra` opens for the driver: the address the dashboard has always had
+START_API_PORT = 8721  # behind it, only for the dashboard program
 
 
 def default_data_directory() -> Path:
@@ -57,6 +60,12 @@ class ApiOptions:
 
 
 @dataclass(frozen=True)
+class DashboardOptions:
+    port: int
+    api_port: int
+
+
+@dataclass(frozen=True)
 class UpdateOptions:
     pass
 
@@ -66,6 +75,7 @@ class StartOptions:
     record: RecordOptions
     api_port: int
     settings_file: Path
+    dashboard_port: int = START_DASHBOARD_PORT
 
 
 def _port_number(translate: Translator):
@@ -154,6 +164,11 @@ def parse_command(
                      help=translate("cli.data_dir.help", default=data_directory))
     api.add_argument("--game", choices=game_ids, default=game_ids[0],
                      help=translate("cli.api.game.help", default=game_ids[0]))
+    dashboard = commands.add_parser("dashboard", help=translate("cli.dashboard.help"))
+    dashboard.add_argument("--port", type=port_number, default=DEFAULT_DASHBOARD_PORT,
+                           help=translate("cli.dashboard.port.help", default=DEFAULT_DASHBOARD_PORT))
+    dashboard.add_argument("--api-port", type=port_number, default=DEFAULT_API_PORT,
+                           help=translate("cli.dashboard.api_port.help", default=DEFAULT_API_PORT))
     commands.add_parser("update", help=translate("cli.update.help"))
     for add_commands in module_commands:
         add_commands(commands, translate)
@@ -164,13 +179,15 @@ def parse_command(
         record.error(translate("cli.forward_port.same", port=args.port))
     if args.command is None:
         return StartOptions(RecordOptions(DEFAULT_PORT, DEFAULT_BIND_ADDRESS, data_directory, game_ids[0]),
-                            DEFAULT_API_PORT, default_settings_file())
+                            START_API_PORT, default_settings_file())
     if args.command == "recover":
         return RecoverOptions(args.files, args.data_dir)
     if args.command == "index":
         return IndexOptions(args.files, args.data_dir)
     if args.command == "api":
         return ApiOptions(args.port, args.data_dir, default_settings_file(), args.game)
+    if args.command == "dashboard":
+        return DashboardOptions(args.port, args.api_port)
     if args.command == "update":
         return UpdateOptions()
     modules = {name: options_of(args) for name, options_of in getattr(args, "module_options", {}).items()}

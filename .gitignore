@@ -3,6 +3,8 @@ __pycache__/
 .venv/
 .pytest_cache/
 node_modules/
+# Built from dashboard/ by `npm run build`; never kept in the repository.
+dashboard/server/kalmetra_dashboard/site/
 dist/
 build/
 

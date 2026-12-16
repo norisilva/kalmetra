@@ -31,7 +31,7 @@
   "care.sound.overtake_aid": "Ultrapassagem liberada",
   "care.sound.rules": "Regra: punição, corte de curva ou volta invalidada",
   "care.cli.no_care.help": "Grava sem o Kalmetra Care: nenhum aviso.",
-  "care.cli.screen_port.help": "Porta do painel cuja tela de avisos acompanha esta gravação, quando não é a de costume (padrão: 8720).",
+  "care.cli.screen_port.help": "Porta da API do Kalmetra que acompanha esta gravação, quando não é a de costume (padrão: 8720).",
   "care.cli.no_sound.help": "Avisos sem som.",
   "care.console.alerts_on": "Kalmetra Care ligado: avisos como bandeiras e luzes da largada tocam como bipes curtos enquanto você dirige. Para desligar: kalmetra record --no-care ou --no-sound.",
   "care.console.sound_opened": "Os avisos tocam em: {device}",

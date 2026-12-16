@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import quote, urlencode
 
-from kalmetra_sdk.errors import KalmetraApiError, KalmetraUnavailable
+from kalmetra_sdk.errors import KalmetraApiError, KalmetraError, KalmetraUnavailable
 from kalmetra_sdk.models import (
     Info,
     Json,
@@ -130,10 +130,12 @@ def _text(value: Any) -> str:
     return str(value)
 
 
-def _api_error(failure: urllib.error.HTTPError) -> KalmetraApiError:
+def _api_error(failure: urllib.error.HTTPError) -> KalmetraError:
     with failure:
         try:
             error = json.load(failure)["error"]
-            return KalmetraApiError(failure.code, error["code"], error["message"])
+            if error["code"] == "api-unavailable":  # the dashboard program answers when the API behind it is down
+                return KalmetraUnavailable("the Kalmetra API behind this address is not running")
+            return KalmetraApiError(failure.code, error["code"], error.get("message", ""))
         except (ValueError, KeyError, TypeError, OSError, http.client.HTTPException):
             return KalmetraApiError(failure.code, "http-error", failure.reason or "")

@@ -21,7 +21,8 @@ notices = [(str(root / name), ".") for name in ("LICENSE", "NOTICE")]
 notices += [(str(root / "third_party_licenses"), "third_party_licenses"),
             (str(Path(sys.base_prefix) / "LICENSE.txt"), "third_party_licenses/python")]
 # Every bundled package's metadata, which carries its license, and the version the update check reads.
-metadata = copy_metadata("kalmetra", recursive=True) + copy_metadata("sounddevice", recursive=True)
+metadata = (copy_metadata("kalmetra", recursive=True) + copy_metadata("kalmetra-dashboard")
+            + copy_metadata("sounddevice", recursive=True))
 # Shown in the file's Properties, so the download says what it is and which version.
 properties = VSVersionInfo(
     ffi=FixedFileInfo(filevers=numbers, prodvers=numbers),
@@ -41,7 +42,7 @@ properties = VSVersionInfo(
 
 analysis = Analysis(
     [str(root / "kalmetra" / "__main__.py")],
-    datas=collect_data_files("kalmetra") + metadata + notices,
+    datas=collect_data_files("kalmetra") + collect_data_files("kalmetra_dashboard") + metadata + notices,
     excludes=["tkinter", "unittest", "pydoc", "test"],
 )
 

@@ -52,7 +52,7 @@ def test_the_api_listens_only_on_this_computer(tmp_path):
     assert exit_code == 0
     [(app, (address, port))] = served
     assert address == "127.0.0.1" and app.openapi()["info"]["title"] == "Kalmetra"
-    assert lines == [f"History dashboard and API at http://127.0.0.1:{port}. Press Ctrl+C to stop."]
+    assert lines == [f"History API at http://127.0.0.1:{port}. Press Ctrl+C to stop."]
 
 
 def serve_nothing(tmp_path, lines: list[str] | None = None) -> int:
@@ -88,7 +88,7 @@ def test_a_history_from_a_newer_kalmetra_is_reported_and_still_served(tmp_path):
 
     assert serve_nothing(tmp_path, lines) == 0
 
-    assert len(lines) == 2 and lines[1].startswith("History dashboard and API")
+    assert len(lines) == 2 and lines[1].startswith("History API")
 
 
 def test_a_current_history_is_served_without_waiting_for_the_indexer(tmp_path):
@@ -136,14 +136,15 @@ def test_the_recorder_does_not_load_the_api_libraries():
     assert loaded == "False"
 
 
-def test_the_built_dashboard_ships_with_every_file_its_page_asks_for():
-    from kalmetra.adapters.inbound.http_api.server import built_dashboard
+def test_the_api_package_holds_no_page_and_loads_no_dashboard_code():
+    import kalmetra
 
-    dashboard = built_dashboard()
-    assert dashboard is not None, "build it with: cd dashboard && npm run build"
-    page = (dashboard / "index.html").read_text("utf-8")
-    for asset in re.findall(r'(?:src|href)="/([^"]+)"', page):
-        assert (dashboard / asset).is_file(), asset
+    root = Path(kalmetra.__file__).parent
+    assert not [file for file in root.rglob("*") if file.suffix in (".html", ".js", ".css")]
+    assert not list(root.rglob("dashboard"))
+    code = "import sys, kalmetra.main; print('kalmetra_dashboard' in sys.modules)"
+    imported = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.strip()
+    assert imported == "False"
 
 
 def test_programs_the_dashboard_opens_do_not_get_the_packaged_programs_variables(tmp_path, monkeypatch):
