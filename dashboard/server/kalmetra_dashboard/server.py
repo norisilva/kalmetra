@@ -2,6 +2,7 @@ import http.client
 import json
 import socket
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -21,6 +22,7 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
          ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2"}
 FORWARDED = ("Content-Type", "X-Kalmetra-Request", "Accept", "Accept-Language", "Origin")
 MOST_BODY_BYTES = 1 << 20  # what the API takes is a few lines of settings
+LONGEST_GOODBYE = 1.0  # seconds
 NOT_FORWARDED_BACK = frozenset({"transfer-encoding", "connection", "content-length", "keep-alive", "server", "date"})
 
 
@@ -156,6 +158,19 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+        self._take_the_rest()
+
+    def _take_the_rest(self) -> None:
+        # Windows throws an answer away when the connection closes with part of the request still unread.
+        until = time.monotonic() + LONGEST_GOODBYE
+        try:
+            self.connection.shutdown(socket.SHUT_WR)
+            while (left := until - time.monotonic()) > 0:
+                self.connection.settimeout(left)
+                if not self.connection.recv(65536):
+                    return
+        except OSError:  # gone, or silent for too long
+            pass
 
 
 def _length_of(text: str | None) -> int | None:

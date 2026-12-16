@@ -3,6 +3,7 @@ import socket
 import struct
 import sys
 import threading
+import time
 from contextlib import closing
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -195,6 +196,15 @@ def test_it_listens_only_on_this_computer(site):
 def test_only_reading_pages_is_allowed_outside_the_data(running):
     assert call(running, "POST", "/")[0] == 405
     assert call(running, "PUT", "/index.html", body=b"x")[0] == 405
+
+
+@pytest.mark.parametrize(("path", "size", "status"), [("/index.html", 200_000, 405), ("/v1/settings", 1_100_000, 413)])
+def test_a_refusal_reaches_who_sent_a_body_that_is_never_read(running, path, size, status):
+    with socket.create_connection(("127.0.0.1", running.server_address[1]), timeout=5) as client:
+        client.sendall(f"PUT {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: {size}\r\n\r\n".encode())
+        client.sendall(bytes(size))
+        time.sleep(0.2)  # time for a connection closed too early to lose the answer
+        assert client.recv(12) == f"HTTP/1.0 {status}".encode()
 
 
 def test_closing_does_not_wait_for_a_page_that_follows_a_stream(site):
