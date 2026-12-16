@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Header, Response
 from pydantic import BaseModel, ConfigDict
 
-from kalmetra.care.adapters.live.live_alerts_api import LiveAlertsApi
+from kalmetra.care.adapters.live.live_care_api import LiveCareApi
 from kalmetra.care.application.alert_rules import ALERT_SPECS
 from kalmetra.care.application.ports import PreferencesDamaged, PreferencesUnavailable, PreferenceStore
 from kalmetra.care.domain.preferences import CarePreferences, InvalidPreferences
@@ -30,7 +30,7 @@ class AlertNames(BaseModel):
     alerts: list[str]
 
 
-def care_router(store: PreferenceStore, refuse: Callable[[int, str], Exception], live: LiveAlertsApi) -> APIRouter:
+def care_router(store: PreferenceStore, refuse: Callable[[int, str], Exception], live: LiveCareApi) -> APIRouter:
     """`refuse(status, code)` makes the error the API answers with."""
     router = APIRouter(prefix="/v1/care")
     router.include_router(live.router())

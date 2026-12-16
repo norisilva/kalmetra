@@ -94,6 +94,8 @@ def _f1_25_telemetry_setup() -> GameTelemetrySetup:
 GAMES = {"f1_25": GamePlugin(F125Game, "kalmetra.games.f1_25.locales", 20777, _f1_25_telemetry_setup)}
 CARE_TRANSLATORS = {"f1_25": F125SignalTranslator}  # the games whose packets Kalmetra Care understands
 LOCALE_PACKAGES = (CORE_CATALOG, "kalmetra.care.locales", *(game.locale_catalog for game in GAMES.values()))
+# What a page of an address the user allows may read: never the history or the settings.
+SHARED_PATHS = ("/v1/care/alerts", "/v1/care/signals", "/v1/locales")
 RELEASES_REPOSITORY = "norisilva/kalmetra"
 UPGRADE_COMMAND = "python -m pip install --upgrade kalmetra"
 
@@ -196,7 +198,9 @@ def start(options: StartOptions, reporter: ConsoleReporter, start_background: St
     failure: Exception | None = None
     try:
         launched.append(start_background(["api", "--port", str(options.api_port), "--data-dir",
-                                          str(options.record.data_directory), "--game", options.record.game_id]))
+                                          str(options.record.data_directory), "--game", options.record.game_id,
+                                          *(part for origin in options.allowed_origins
+                                            for part in ("--allow-origin", origin))]))
         if dashboard_installed:
             launched.append((start_page or start_background)(["dashboard", "--port", str(options.dashboard_port),
                                                               "--api-port", str(options.api_port)]))
@@ -267,10 +271,10 @@ def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, l
         serve: "Callable[[FastAPI, socket.socket], None] | None" = None) -> int:
     # Imported here: FastAPI and pydantic would add their load time and memory to the recorder, which never serves.
     from kalmetra.adapters.inbound.http_api import server
-    from kalmetra.adapters.inbound.http_api.app import create_app
+    from kalmetra.adapters.inbound.http_api.app import SharedReading, create_app
     from kalmetra.adapters.process.system import DesktopFolder
     from kalmetra.care.adapters.http_api import care_router
-    from kalmetra.care.adapters.live.live_alerts_api import LiveAlertsApi
+    from kalmetra.care.adapters.live.live_care_api import LiveCareApi
 
     # The file manager would pass them on to a Kalmetra.exe opened from it, which would reuse this run's files.
     PackagedEnvironment.take_from(os.environ)
@@ -285,8 +289,8 @@ def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, l
     boards = _care_board_port(port, settings.load().telemetry_port, translate)
     with listener, boards or contextlib.nullcontext():
         _set_priority(lower_priority)  # the API answers with the time the game leaves idle
-        # Except while somebody follows the alerts: at idle priority they would come late.
-        live = LiveAlertsApi(boards, lambda watched: _set_priority(normal_priority if watched else lower_priority))
+        # Except while somebody follows the alerts or the signals: at idle priority they would come late.
+        live = LiveCareApi(boards, lambda watched: _set_priority(normal_priority if watched else lower_priority))
         database = options.data_directory / DATABASE_FILE_NAME
         _upgrade_history(database, reporter)
         history = SqliteHistoryReader(database)
@@ -295,7 +299,8 @@ def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, l
                          GameProfile(options.game_id, game.default_port, game.telemetry_setup is not None),
                          DesktopFolder(options.data_directory),
                          {"care": lambda refuse: care_router(care_preferences(options.settings_file.parent), refuse,
-                                                             live)})
+                                                             live)},
+                         SharedReading(frozenset(options.allowed_origins), SHARED_PATHS))
         reporter.api_listening(port)
         (serve or server.serve)(app, listener)
     return 0
@@ -344,11 +349,11 @@ def care_preferences(directory: Path) -> "SqlitePreferences":
 
 def _care_board_port(port: int, telemetry_port: int, translate: Translator) -> socket.socket | None:
     from kalmetra.care.adapters.console import CareConsole
-    from kalmetra.care.adapters.live.live_board import board_port
+    from kalmetra.care.adapters.live.live_feed import live_port
 
     try:
         if port != telemetry_port:  # Windows would give this program the game's packets instead of the recorder
-            return board_port(port)
+            return live_port(port)
     except OSError:
         pass
     CareConsole(translate, functools.partial(print, flush=True)).screen_unavailable(port)

@@ -53,7 +53,7 @@ class Recording:
     """The alerts of a recording that goes on while the preferences change."""
 
     def __init__(self, monkeypatch, output: FakeOutput, saved: CarePreferences, options: CareOptions,
-                 screen: "FakeScreen | None") -> None:
+                 screens: "list[FakeScreen]") -> None:
         monkeypatch.setattr("kalmetra.care.adapters.sound.sounddevice_output.SounddeviceOutput", lambda: output)
         monkeypatch.setattr("kalmetra.care.adapters.live_alerts.PreferenceWatch",
                             functools.partial(PreferenceWatch, every=0.01))
@@ -61,7 +61,7 @@ class Recording:
         self._store = FakeStore(saved)
         console = CareConsole(load_translator("en", ["kalmetra.care.locales"]), self.lines.append)
         outputs = [SoundAlerts(options.over(saved), console)] if options.sound else []
-        self.alerts = LiveAlerts(None, self._store, saved, options, console, [*outputs, *([screen] if screen else [])])
+        self.alerts = LiveAlerts(None, self._store, saved, options, console, [*outputs, *screens])
 
     def until(self, happened) -> None:
         deadline = time.monotonic() + 5
@@ -84,8 +84,8 @@ def recording(monkeypatch):
     started = []
 
     def start(output: FakeOutput, saved: CarePreferences = CarePreferences(), options: CareOptions = CareOptions(),
-              screen: FakeScreen | None = None) -> Recording:
-        started.append(Recording(monkeypatch, output, saved, options, screen))
+              screens: tuple[FakeScreen, ...] = ()) -> Recording:
+        started.append(Recording(monkeypatch, output, saved, options, list(screens)))
         return started[-1]
 
     yield start
@@ -123,7 +123,7 @@ def test_what_is_turned_off_while_it_records_is_said(recording):
 
 def test_without_sound_for_this_run_the_dashboard_cannot_turn_it_on(recording):
     output = FakeOutput()
-    race = recording(output, NO_SOUND, CareOptions(sound=False), FakeScreen())
+    race = recording(output, NO_SOUND, CareOptions(sound=False), (FakeScreen(),))
     assert "without sound" in race.lines[0]
     assert "is off" in race.change(OFF)
     assert "without sound" in race.change(CarePreferences())
@@ -132,11 +132,29 @@ def test_without_sound_for_this_run_the_dashboard_cannot_turn_it_on(recording):
 
 def test_the_screen_knows_whether_alerts_are_on_and_when_the_recorder_closes(recording):
     screen = FakeScreen()
-    race = recording(FakeOutput(), NO_SOUND, screen=screen)
+    race = recording(FakeOutput(), NO_SOUND, screens=(screen,))
     race.alerts.tick()
     assert screen.state == (False, True)  # on, with no game yet
     race.change(OFF)
     assert screen.state == (False, False)
+    race.alerts.close()
+    assert screen.state == "closed"
+
+
+def test_an_output_that_breaks_takes_no_other_with_it_and_is_told_once(recording):
+    class Broken(FakeScreen):
+        def tick(self, playing: bool, enabled: bool) -> None:
+            raise RuntimeError("broken screen")
+
+        def close(self) -> None:
+            raise RuntimeError("broken screen")
+
+    screen = FakeScreen()
+    race = recording(FakeOutput(), NO_SOUND, screens=(Broken(), screen))
+    for _ in range(3):
+        race.alerts.tick()
+    assert screen.state == (False, True)
+    assert len([line for line in race.lines if "broken screen" in line]) == 1
     race.alerts.close()
     assert screen.state == "closed"
 

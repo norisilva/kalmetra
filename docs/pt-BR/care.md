@@ -52,6 +52,8 @@ Sob `/v1/care`, com as mesmas proteções do resto da [API](api.md).
 | `GET /v1/care/preferences/alerts` | Os nomes dos avisos que podem ser calados, o mais urgente primeiro |
 | `GET /v1/care/alerts` | Os avisos à mostra agora: `state` (`playing`, `waiting`, `off` ou `absent`) e `alerts` |
 | `GET /v1/care/alerts/stream` | O mesmo como eventos do servidor: o quadro inteiro a cada mudança, e um sinal de vida a cada 15 segundos |
+| `GET /v1/care/alerts/stats` | `state`, como nos avisos, e `sound`: o que aconteceu com o som de cada aviso desde que a gravação abriu: `played` (tocou), `expired` (tarde demais para servir), `queue_full` (fila cheia), `muted` (som desligado) e `no_output` (sem saída de som). Vazio quando nenhuma gravação com som está aberta |
+| `GET /v1/care/signals`, `GET /v1/care/signals/stream` | O que o jogo mostra ao piloto, para programas com regras próprias |
 
 ## Avisos no seu programa
 
@@ -69,7 +71,7 @@ O fluxo entrega o quadro quando você conecta e o quadro inteiro de novo a cada 
 - Uma pausa esvazia a lista, e o que já estava acontecendo quando o jogo volta não é avisado de novo.
 - Os avisos que o piloto desligou não vêm.
 
-Então nunca leia uma lista vazia como pista livre: mostre os avisos que vierem, e nada no lugar deles.
+Então nunca leia uma lista vazia como pista livre: mostre os avisos que vierem, e nada no lugar deles. Para saber que bandeira e que safety car o piloto vê agora, leia os [sinais](#sinais-para-as-suas-próprias-regras).
 
 | Campo | O que é |
 |---|---|
@@ -95,4 +97,40 @@ Então nunca leia uma lista vazia como pista livre: mostre os avisos que vierem,
 
 Quando a conexão cai, ou nem o sinal de vida chega, avise o piloto: uma tela vazia pareceria pista livre. Os dois kits entregam o estado `lost` nessa hora.
 
-**Com o que você pode contar.** Dentro da `v1`, campos e nomes de aviso só são acrescentados, nunca renomeados nem tirados, então ignore os que você não conhece. Uma mudança que quebre isso vira `v2`, e a `v1` continua por pelo menos mais uma versão do Kalmetra. O [`sdk/openapi-care.json`](../../sdk/openapi-care.json) descreve o contrato, e um teste mantém a API igual a ele.
+**Com o que você pode contar.** Dentro da `v1`, para os avisos e para os sinais abaixo, campos e nomes só são acrescentados, nunca renomeados nem tirados, então ignore os que você não conhece. Uma mudança que quebre isso vira `v2`, e a `v1` continua por pelo menos mais uma versão do Kalmetra. O [`sdk/openapi-care.json`](../../sdk/openapi-care.json) descreve o contrato, e um teste mantém a API igual a ele.
+
+## Sinais, para as suas próprias regras
+
+Os sinais são o que o jogo mostra ao piloto, antes de o Care decidir o que avisar, em palavras iguais para todo jogo. O `GET /v1/care/signals/stream` funciona como o fluxo dos avisos: tudo o que se sabe, quando você conecta e de novo a cada mudança.
+
+```json
+{"schema": "kalmetra.care.signals.v1", "state": "playing",
+ "signals": {"flag": "yellow", "safety_car": "none", "in_pit_lane": false, "pit_limiter": false,
+             "pit_speed_margin_kmh": null, "pending_penalties": 0, "track_limit_warnings": 1,
+             "lap_invalid": false, "overtake_aid": "none"},
+ "moments": [{"id": 1797181509251, "moment": "start_light", "at": 1797181509.25, "params": {"count": 3}}]}
+```
+
+| Sinal | Valores |
+|---|---|
+| `flag` | A bandeira mostrada a este piloto, não o estado da pista toda: `none` (nenhuma), `green` (verde), `blue` (azul) ou `yellow` (amarela). A bandeira vermelha vem só em `moments` |
+| `safety_car` | `none`, `full` (na pista), `virtual` ou `formation` (volta de apresentação) |
+| `in_pit_lane`, `pit_limiter`, `lap_invalid` | `true` ou `false`: no box, limitador ligado, volta anulada |
+| `pit_speed_margin_kmh` | Quanto o carro está acima do limite do box, abaixo de zero quando está dentro dele; `null` fora do box. Vem até umas 20 vezes por segundo |
+| `pending_penalties` | Punições ainda a cumprir no box |
+| `track_limit_warnings` | Advertências de limite de pista até agora |
+| `overtake_aid` | `none`, `wing` (a asa traseira móvel) ou `energy` (potência elétrica extra) |
+
+Um sinal é `null` enquanto não se sabe: numa pausa, com os avisos desligados ou antes de o jogo dizer. `moments` traz o que aconteceu nos últimos 5 segundos: `start_light` (com `count`), `lights_out` e `red_flag`. O jogo diz quando a bandeira vermelha sai, não quando ela acaba, então deixe-a na sua tela pelo tempo que o seu programa precisar. O `state` é o mesmo dos avisos.
+
+Para usar os seus avisos no lugar dos bipes, o piloto desliga o som e deixa os avisos ligados: com os avisos desligados, os sinais também param.
+
+## Páginas suas
+
+Uma página que não seja o painel, como uma sobreposição de transmissão, lê os avisos, os sinais e os textos (`/v1/locales`) depois que você permite o endereço dela:
+
+```
+kalmetra --allow-origin http://localhost:3000
+```
+
+Escreva como o navegador escreve, com `http://` ou `https://` e a porta, se o endereço mostrar uma, e repita a opção para cada endereço. Para uma página que não foi permitida, o navegador só mostra uma conexão que falhou, então o kit dá o estado `lost`: se ele nunca sair disso, confira o endereço. O `kalmetra api` também aceita a opção. Uma página aberta de um arquivo não tem endereço para permitir: sirva a página, por exemplo com `python -m http.server 3000`.

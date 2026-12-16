@@ -124,12 +124,12 @@ If a recording stopped in the middle, for example after a crash or a power cut, 
 
 ## 9. Command line
 
-`Kalmetra.exe` and, with Python, `kalmetra` (`pip install "kalmetra[dashboard]"`; without `[dashboard]` there is no dashboard, and Kalmetra says so) take the same commands. Without a command, they record and open the dashboard, using the settings of the dashboard.
+`Kalmetra.exe` and, with Python, `kalmetra` (`pip install "kalmetra[dashboard]"`; without `[dashboard]` there is no dashboard, and Kalmetra says so) take the same commands. Without a command, they record and open the dashboard, using the settings of the dashboard, and take `--allow-origin` for [pages of your own](care.md#pages-of-your-own).
 
 | Command | What it does |
 |---|---|
 | `record` | Only records. It uses only its options below, not the settings of the dashboard |
-| `api` | Only serves the API, with the data and no pages |
+| `api` | Only serves the API, with the data and no pages (`--port`, `--data-dir`, `--game`, `--allow-origin`) |
 | `dashboard` | Only serves the dashboard pages and passes their requests on to the API (`--port`, `--api-port`) |
 | `index` | Adds missing recordings to the history |
 | `recover` | Recovers recordings that stopped in the middle |

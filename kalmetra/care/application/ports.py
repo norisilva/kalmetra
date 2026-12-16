@@ -47,3 +47,15 @@ class AlertOutput(AlertSink, Protocol):
         """About every 50 ms. `playing`: the game is sending. `enabled`: the alerts are on."""
 
     def close(self) -> None: ...
+
+
+class SignalOutput(Protocol):
+    """Where the signals go as the game tells them, before any rule of the alerts."""
+
+    def hear(self, signals: list[Signal]) -> None:
+        """Returns at once: it runs on the line that must never wait."""
+
+    def tick(self, playing: bool, enabled: bool) -> None:
+        """As in `AlertOutput`."""
+
+    def close(self) -> None: ...

@@ -1,4 +1,5 @@
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, FastAPI, Request
@@ -22,6 +23,18 @@ LOCAL_HOST_NAMES = frozenset({"127.0.0.1", "localhost"})
 _HTTP_ERROR_CODES = {404: "not-found", 405: "method-not-allowed"}
 
 
+@dataclass(frozen=True)
+class SharedReading:
+    """The pages of other addresses that the user allows, and the paths they may read."""
+
+    origins: frozenset[str] = frozenset()
+    paths: tuple[str, ...] = ()
+
+    def allows(self, origin: str, method: str, path: str) -> bool:
+        return origin in self.origins and method == "GET" and any(
+            path == shared or path.startswith(shared + "/") for shared in self.paths)
+
+
 def _origin_host(origin: str) -> str | None:
     try:
         return urlsplit(origin).hostname
@@ -32,7 +45,8 @@ def _origin_host(origin: str) -> str | None:
 def create_app(history: HistoryReader, translate: Translator, version: str, locales: LocaleCatalogs,
                updates: UpdateChecker, settings: SettingsStore,
                game: GameProfile, folder: RecordingsFolder,
-               modules: Mapping[str, Callable[[Callable[[int, str], Exception]], APIRouter]] | None = None) -> FastAPI:
+               modules: Mapping[str, Callable[[Callable[[int, str], Exception]], APIRouter]] | None = None,
+               shared: SharedReading = SharedReading()) -> FastAPI:
     """Each module makes its routes, given how to make an error that this API answers with."""
     # No /docs or /redoc: those pages load their scripts from the internet.
     app = FastAPI(title="Kalmetra", version=version, docs_url=None, redoc_url=None, responses=ERROR_RESPONSES,
@@ -48,9 +62,13 @@ def create_app(history: HistoryReader, translate: Translator, version: str, loca
         if request.url.hostname not in LOCAL_HOST_NAMES:
             return error(403, "invalid-host")
         origin = request.headers.get("origin")
-        if origin is not None and _origin_host(origin) not in LOCAL_HOST_NAMES:
+        allowed = origin is not None and shared.allows(origin, request.method, request.url.path)
+        if origin is not None and not allowed and _origin_host(origin) not in LOCAL_HOST_NAMES:
             return error(403, "invalid-origin")
         response = await call_next(request)
+        if allowed:
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Vary"] = "Origin"
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 

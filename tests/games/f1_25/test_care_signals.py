@@ -128,9 +128,18 @@ def test_the_first_two_session_packets_are_ignored_because_the_game_sends_them_z
 
 
 def test_nothing_for_a_spectator():
-    translator = started(F125SignalTranslator())
+    translator = F125SignalTranslator()
 
     assert translator.signals_of(1.0, lap_data(player=255)) == []
+
+
+def test_a_driver_who_becomes_a_spectator_leaves_nothing_of_the_car_behind():
+    translator = started(F125SignalTranslator())
+    translator.signals_of(1.0, lap_data(pit_status=1))
+
+    assert [signal.topic for signal in translator.signals_of(2.0, lap_data(player=255))] == [Topic.SESSION_RESET]
+    assert translator.signals_of(3.0, lap_data(player=255)) == []
+    assert values(translator.signals_of(4.0, lap_data(pit_status=0)))[Topic.IN_PIT_LANE] is False
 
 
 def test_lap_data_gives_the_state_of_the_drivers_car_and_nothing_of_the_others():
@@ -167,10 +176,11 @@ def test_car_status_gives_flag_and_limiter_of_the_drivers_car():
     assert values(signals) == {Topic.FLAG: Flag.BLUE, Topic.PIT_LIMITER: True}
 
 
-def test_an_unknown_flag_gives_no_signal():
+def test_a_flag_or_a_safety_car_the_game_does_not_know_is_told_as_unknown():
     translator = started(F125SignalTranslator())
 
-    assert Topic.FLAG not in values(translator.signals_of(1.0, status(flag=-1)))
+    assert values(translator.signals_of(1.0, status(flag=-1)))[Topic.FLAG] is None
+    assert values(translator.signals_of(1.0, session(safety_car=9))) == {Topic.SAFETY_CAR: None}
 
 
 def test_the_2026_car_takes_the_overtake_aid_from_its_own_packet_and_ignores_the_wing_flag():

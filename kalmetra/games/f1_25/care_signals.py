@@ -52,12 +52,11 @@ _SMALLEST = {
 _F1_26_CAR, _GENERIC_CAR = 13, 3
 
 
-def _known(values: type[IntEnum], value: int) -> bool:
+def _known(values: type[IntEnum], value: int) -> IntEnum | None:
     try:
-        values(value)
+        return values(value)
     except ValueError:
-        return False
-    return True
+        return None
 
 
 def _event_code(packet: bytes) -> bytes:
@@ -71,6 +70,7 @@ class F125SignalTranslator:
         self._session_uid: int | None = None
         self._frame = 0
         self._session_packets = 0
+        self._has_car = False
         self._forget_session()
         self._in_pit_lane: bool | None = None  # unknown until the lap data says where the car is
         self._readers = {
@@ -94,31 +94,34 @@ class F125SignalTranslator:
             return None
         if packet_id == _EVENT and _event_code(packet) not in _EVENTS:
             return None
-        signals = self._reset_if_needed(received_at, session_uid, frame)
+        has_car = player < _MAX_CARS  # a spectator has none: the game sends 255
+        signals = self._reset_if_needed(received_at, session_uid, frame, has_car)
         if packet_id == _SESSION:
             self._session_packets += 1
             if self._session_packets <= _ZEROED_SESSION_PACKETS:
                 return signals
         if packet_id == _EVENT:
             signals += self._event(received_at, packet)
-        elif player < _MAX_CARS:  # a spectator has no car: the game sends 255
+        elif has_car:
             state = self._readers[packet_id](packet, player)
             signals += [Signal(topic, value, received_at) for topic, value in state.items()]
         return signals
 
-    def _reset_if_needed(self, at: float, session_uid: int, frame: int) -> list[Signal]:
+    def _reset_if_needed(self, at: float, session_uid: int, frame: int, has_car: bool) -> list[Signal]:
         had_session = self._session_uid is not None
         new_session = session_uid != self._session_uid
         flashback = had_session and not new_session and frame < self._frame - _FLASHBACK_FRAMES
+        lost_car = self._has_car and not has_car
+        self._has_car = has_car
         if new_session:
             self._session_uid, self._session_packets = session_uid, 0
             self._forget_session()
-        if new_session or flashback:
+        if new_session or flashback or lost_car:
             self._in_pit_lane = None  # a flashback keeps the pit limit and the car: those do not change
             self._frame = frame
         else:
             self._frame = max(self._frame, frame)
-        return [Signal(Topic.SESSION_RESET, None, at)] if (new_session and had_session) or flashback else []
+        return [Signal(Topic.SESSION_RESET, None, at)] if (new_session and had_session) or flashback or lost_car else []
 
     def _event(self, at: float, packet: bytes) -> list[Signal]:
         code = _event_code(packet)
@@ -135,8 +138,7 @@ class F125SignalTranslator:
     def _session_state(self, packet: bytes, player: int) -> dict[Topic, object]:
         body = memoryview(packet)[_HEADER_BYTES:]
         self._formula, self._pit_limit = body[_SESSION_FORMULA], body[_SESSION_PIT_LIMIT]
-        safety_car = body[_SESSION_SAFETY_CAR]
-        return {Topic.SAFETY_CAR: SafetyCar(safety_car)} if _known(SafetyCar, safety_car) else {}
+        return {Topic.SAFETY_CAR: _known(SafetyCar, body[_SESSION_SAFETY_CAR])}
 
     def _lap_state(self, packet: bytes, player: int) -> dict[Topic, object]:
         start = _HEADER_BYTES + player * _LAP_CAR_BYTES
@@ -152,10 +154,8 @@ class F125SignalTranslator:
     def _status_state(self, packet: bytes, player: int) -> dict[Topic, object]:
         start = _HEADER_BYTES + player * _STATUS_CAR_BYTES
         car = memoryview(packet)[start:start + _STATUS_CAR_BYTES]
-        state: dict[Topic, object] = {Topic.PIT_LIMITER: bool(car[_STATUS_PIT_LIMITER])}
-        flag = struct.unpack_from("<b", car, _STATUS_FLAG)[0]
-        if _known(Flag, flag):
-            state[Topic.FLAG] = Flag(flag)
+        state: dict[Topic, object] = {Topic.PIT_LIMITER: bool(car[_STATUS_PIT_LIMITER]),
+                                      Topic.FLAG: _known(Flag, struct.unpack_from("<b", car, _STATUS_FLAG)[0])}
         if self._formula == _GENERIC_CAR:
             state[Topic.OVERTAKE_AID] = OvertakeAid.WING if car[_STATUS_DRS_ALLOWED] else OvertakeAid.NONE
         return state

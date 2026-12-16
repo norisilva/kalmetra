@@ -49,7 +49,8 @@ class Signal:
     """What the game shows the driver, in words that belong to no game.
 
     A state comes with every packet that tells it, changed or not; a moment only when it happens.
-    PENDING_PENALTIES carries the total; PIT_SPEED_MARGIN_KMH is None while the car is out of the pit lane.
+    PENDING_PENALTIES carries the total; PIT_SPEED_MARGIN_KMH is None while the car is out of the pit lane. Any other
+    state is None when the game gives a value that is not known.
     """
 
     topic: Topic

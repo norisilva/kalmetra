@@ -114,3 +114,22 @@ def test_packets_that_do_not_show_the_game_running_never_keep_a_repeated_alert_a
         announcer.tick()
 
     assert sink.alerts == []
+
+
+def test_whoever_listens_to_the_signals_gets_them_after_the_rules_and_cannot_break_them():
+    order = []
+
+    class Sink(RecordingSink):
+        def announce(self, alert):
+            order.append("alert")
+
+    def listener(signals):
+        order.append([signal.topic for signal in signals])
+        raise OSError("gone")
+
+    announcer = AlertAnnouncer(FakeTranslator([Signal(Topic.RED_FLAG, None, 5.0)]), AlertRules(Sink()),
+                               listeners=[listener])
+    announcer.handle(5.0, b"packet")
+    announcer.handle(5.1, b"packet")
+
+    assert order == ["alert", [Topic.RED_FLAG]] * 2

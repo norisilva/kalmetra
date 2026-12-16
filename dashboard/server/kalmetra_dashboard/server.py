@@ -1,6 +1,7 @@
 import http.client
 import json
 import socket
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -44,6 +45,10 @@ class DashboardServer(ThreadingHTTPServer):
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         super().server_bind()
 
+    def handle_error(self, request: object, client_address: object) -> None:
+        if not isinstance(sys.exception(), ConnectionError):  # a page closed before its answer is no error
+            super().handle_error(request, client_address)
+
 
 class _Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"  # each answer ends with the connection, so a stream needs no framing
@@ -72,20 +77,25 @@ class _Handler(BaseHTTPRequestHandler):
         pass
 
     def _answer(self) -> None:
-        if not self._from_this_computer():
+        if not self._asked_by_a_local_name():
             return self._problem(403, "invalid-host-or-origin")
         path = urlsplit(self.path).path
         if path == DATA_PREFIX or path.startswith(DATA_PREFIX + "/"):
-            return self._pass_to_api()
+            return self._pass_to_api()  # the Origin goes along: the API knows which pages the user allowed
+        if not self._from_a_local_page():
+            return self._problem(403, "invalid-host-or-origin")
         if self.command not in ("GET", "HEAD"):
             return self._problem(405, "method-not-allowed")
         self._serve_page(unquote(path))
 
-    def _from_this_computer(self) -> bool:
+    def _asked_by_a_local_name(self) -> bool:
         # A web page can point its own host name at 127.0.0.1 to read local services through the browser.
         host = urlsplit("//" + (self.headers.get("Host") or LOOPBACK)).hostname
+        return host in LOCAL_HOST_NAMES
+
+    def _from_a_local_page(self) -> bool:
         origin = self.headers.get("Origin")
-        return host in LOCAL_HOST_NAMES and (origin is None or _host_of(origin) in LOCAL_HOST_NAMES)
+        return origin is None or _host_of(origin) in LOCAL_HOST_NAMES
 
     def _serve_page(self, path: str) -> None:
         site = self.server.site

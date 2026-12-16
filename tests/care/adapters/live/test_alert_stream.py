@@ -12,9 +12,10 @@ from kalmetra.adapters.inbound.http_api.app import create_app
 from kalmetra.application.updates import UpdateChecker
 from kalmetra.care.adapters.http_api import care_router
 from kalmetra.care.adapters.live.board_sender import BoardSender
-from kalmetra.care.adapters.live.live_alerts_api import LiveAlertsApi
-from kalmetra.care.adapters.live.live_board import board_port
-from kalmetra.care.domain.alerts import Alert, Topic
+from kalmetra.care.adapters.live.live_care_api import LiveCareApi
+from kalmetra.care.adapters.live.live_feed import live_port
+from kalmetra.care.adapters.live.signal_sender import SignalSender
+from kalmetra.care.domain.alerts import Alert, Flag, Signal, Topic
 from kalmetra.i18n.translator import LocaleCatalogs, load_translator
 from kalmetra.main import LOCALE_PACKAGES
 from tests.care.adapters.test_http_api import Store
@@ -30,9 +31,9 @@ def blue_flag() -> Alert:
 class Reader:
     """A page that follows the alerts."""
 
-    def __init__(self, port: int) -> None:
+    def __init__(self, port: int, path: str = "/v1/care/alerts/stream") -> None:
         self.connection = HTTPConnection("127.0.0.1", port, timeout=5)
-        self.connection.request("GET", "/v1/care/alerts/stream")
+        self.connection.request("GET", path)
         self.response = self.connection.getresponse()
 
     def next_board(self) -> dict:
@@ -55,8 +56,8 @@ class Reader:
 class LiveApi:
     def __init__(self, boards=None) -> None:
         self.watched: list[bool] = []
-        self.boards = board_port(0) if boards is None else boards
-        live = LiveAlertsApi(self.boards or None, self.watched.append)
+        self.boards = live_port(0) if boards is None else boards
+        live = LiveCareApi(self.boards or None, self.watched.append)
         app = create_app(FakeHistory(), load_translator("en", LOCALE_PACKAGES), version="1.0.0",
                          locales=LocaleCatalogs(LOCALE_PACKAGES, "en"),
                          updates=UpdateChecker("1.0.0", FakeReleases(None), None), settings=FakeSettings(),
@@ -164,3 +165,30 @@ def test_a_page_of_another_web_site_cannot_follow_the_alerts(api):
     connection.request("GET", "/v1/care/alerts/stream", headers={"Origin": "https://example.com"})
     assert connection.getresponse().status == 403
     connection.close()
+
+
+def test_the_signals_have_a_stream_of_their_own(api):
+    page = Reader(api.port, "/v1/care/signals/stream")
+    assert page.next_board()["state"] == "absent"
+    sender = SignalSender(api.boards.getsockname()[1])
+    sender.hear([Signal(Topic.FLAG, Flag.BLUE, time.time())])
+
+    told = page.next_board()
+    assert (told["schema"], told["state"], told["signals"]["flag"]) == ("kalmetra.care.signals.v1", "playing", "blue")
+    assert api.get("/v1/care/signals") == (200, told)
+    page.close()
+    sender.close()
+
+
+def test_the_api_is_held_up_while_anyone_follows_either_stream(api):
+    alerts, signals = Reader(api.port), Reader(api.port, "/v1/care/signals/stream")
+    alerts.next_board(), signals.next_board()
+    alerts.close()
+    api.sender.announce(blue_flag())  # only a write finds the page gone
+    time.sleep(0.2)
+    assert api.watched == [True]
+    signals.close()
+
+
+def test_what_became_of_the_sounds_is_told_on_request(api):
+    assert api.get("/v1/care/alerts/stats") == (200, {"state": "absent", "sound": None})

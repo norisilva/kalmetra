@@ -52,6 +52,8 @@ Under `/v1/care`, with the same protections as the rest of the [API](api.md).
 | `GET /v1/care/preferences/alerts` | The names of the alerts that can be muted, the most urgent first |
 | `GET /v1/care/alerts` | The alerts showing now: `state` (`playing`, `waiting`, `off` or `absent`) and `alerts` |
 | `GET /v1/care/alerts/stream` | The same as server-sent events: the whole board when it changes, and a sign of life every 15 seconds |
+| `GET /v1/care/alerts/stats` | `state`, as in the alerts, and `sound`: what became of the sound of each alert since the recording opened: `played`, `expired` (too late to be of use), `queue_full`, `muted` and `no_output`. Empty when no recording with sound is open |
+| `GET /v1/care/signals`, `GET /v1/care/signals/stream` | What the game shows the driver, for programs with rules of their own |
 
 ## Alerts in your own program
 
@@ -69,7 +71,7 @@ The stream gives the board when you connect and the whole board again on each ch
 - A pause empties the list, and what was already happening when the game comes back is not told again.
 - Alerts the driver turned off do not come.
 
-So never read an empty list as a clear track: show the alerts that come, and nothing in their place.
+So never read an empty list as a clear track: show the alerts that come, and nothing in their place. To know which flag and which safety car the driver sees now, read the [signals](#signals-for-rules-of-your-own).
 
 | Field | What |
 |---|---|
@@ -95,4 +97,40 @@ So never read an empty list as a clear track: show the alerts that come, and not
 
 When the connection drops, or not even the sign of life comes, tell the driver: an empty screen would look like a clear track. Both kits give the state `lost` for that.
 
-**What you can count on.** Within `v1`, fields and alert names are only added, never renamed or removed, so ignore the ones you do not know. A change that breaks this becomes `v2`, and `v1` stays for at least one more version of Kalmetra. [`sdk/openapi-care.json`](../../sdk/openapi-care.json) describes the contract, and a test keeps the API equal to it.
+**What you can count on.** Within `v1`, for the alerts and for the signals below, fields and names are only added, never renamed or removed, so ignore the ones you do not know. A change that breaks this becomes `v2`, and `v1` stays for at least one more version of Kalmetra. [`sdk/openapi-care.json`](../../sdk/openapi-care.json) describes the contract, and a test keeps the API equal to it.
+
+## Signals, for rules of your own
+
+The signals are what the game shows the driver, before Care decides what to alert, in words that are the same for every game. `GET /v1/care/signals/stream` works as the stream of the alerts: everything known, when you connect and again on each change.
+
+```json
+{"schema": "kalmetra.care.signals.v1", "state": "playing",
+ "signals": {"flag": "yellow", "safety_car": "none", "in_pit_lane": false, "pit_limiter": false,
+             "pit_speed_margin_kmh": null, "pending_penalties": 0, "track_limit_warnings": 1,
+             "lap_invalid": false, "overtake_aid": "none"},
+ "moments": [{"id": 1797181509251, "moment": "start_light", "at": 1797181509.25, "params": {"count": 3}}]}
+```
+
+| Signal | Values |
+|---|---|
+| `flag` | The flag shown to this driver, not the state of the whole track: `none`, `green`, `blue` or `yellow`. A red flag comes only in `moments` |
+| `safety_car` | `none`, `full`, `virtual` or `formation` (the formation lap) |
+| `in_pit_lane`, `pit_limiter`, `lap_invalid` | `true` or `false` |
+| `pit_speed_margin_kmh` | How far over the pit lane speed limit the car is, below zero when under it; `null` out of the pit lane. Comes up to about 20 times a second |
+| `pending_penalties` | Penalties still to serve in the pits |
+| `track_limit_warnings` | Track limits warnings so far |
+| `overtake_aid` | `none`, `wing` (the movable rear wing) or `energy` (extra electric power) |
+
+A signal is `null` while it is not known: in a pause, with the alerts off, or before the game tells it. `moments` has what happened in the last 5 seconds: `start_light` (with `count`), `lights_out` and `red_flag`. The game tells when a red flag comes out, not when it ends, so keep it on your screen for as long as your program needs. `state` is the same as in the alerts.
+
+To use your own alerts in place of the beeps, the driver turns off the sound and leaves the alerts on: with the alerts off, the signals stop too.
+
+## Pages of your own
+
+A web page that is not the dashboard, such as an overlay for a broadcast, reads the alerts, the signals and the texts (`/v1/locales`) once you allow its address:
+
+```
+kalmetra --allow-origin http://localhost:3000
+```
+
+Write it as the browser does, with `http://` or `https://` and the port if the address shows one, and repeat the option for each address. To a page that was not allowed, the browser shows only a failed connection, so the kit gives the state `lost`: if it never leaves it, check the address. `kalmetra api` takes the option too. A page opened from a file has no address to allow: serve it, for example with `python -m http.server 3000`.

@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import datetime
 from typing import Any
 
@@ -209,3 +209,72 @@ class AlertBoard:
     @classmethod
     def from_json(cls, data: Json) -> "AlertBoard":
         return cls(data["schema"], data["state"], tuple(map(Alert.from_json, data["alerts"])))
+
+
+@dataclass(frozen=True, slots=True)
+class SignalStates:
+    """What the game shows the driver now. None: not known, as in a pause."""
+
+    flag: str | None
+    safety_car: str | None
+    in_pit_lane: bool | None
+    pit_limiter: bool | None
+    pit_speed_margin_kmh: int | None
+    pending_penalties: int | None
+    track_limit_warnings: int | None
+    lap_invalid: bool | None
+    overtake_aid: str | None
+
+    @classmethod
+    def from_json(cls, data: Json) -> "SignalStates":
+        return cls(**{field.name: data[field.name] for field in fields(cls)})
+
+
+@dataclass(frozen=True, slots=True)
+class Moment:
+    id: int
+    moment: str
+    at: float
+    params: dict[str, int]
+
+    @classmethod
+    def from_json(cls, data: Json) -> "Moment":
+        return cls(data["id"], data["moment"], data["at"], data["params"])
+
+
+@dataclass(frozen=True, slots=True)
+class Signals:
+    """What the game shows the driver, before any rule of the alerts. `state` as in `AlertBoard`."""
+
+    schema: str
+    state: str
+    signals: SignalStates
+    moments: tuple[Moment, ...]
+
+    @classmethod
+    def from_json(cls, data: Json) -> "Signals":
+        return cls(data["schema"], data["state"], SignalStates.from_json(data["signals"]),
+                   tuple(map(Moment.from_json, data["moments"])))
+
+
+@dataclass(frozen=True, slots=True)
+class SoundCounts:
+    played: int
+    expired: int
+    queue_full: int
+    muted: int
+    no_output: int
+
+    @classmethod
+    def from_json(cls, data: Json) -> "SoundCounts":
+        return cls(**{field.name: data[field.name] for field in fields(cls)})
+
+
+@dataclass(frozen=True, slots=True)
+class AlertStats:
+    state: str
+    sound: SoundCounts | None
+
+    @classmethod
+    def from_json(cls, data: Json) -> "AlertStats":
+        return cls(data["state"], None if data["sound"] is None else SoundCounts.from_json(data["sound"]))

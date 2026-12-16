@@ -124,12 +124,12 @@ Se uma gravação parou no meio, por exemplo por uma queda do programa ou falta 
 
 ## 9. Linha de comando
 
-O `Kalmetra.exe` e, com Python, o `kalmetra` (`pip install "kalmetra[dashboard]"`; sem o `[dashboard]` não há painel, e o Kalmetra avisa) aceitam os mesmos comandos. Sem comando, eles gravam e abrem o painel, com as configurações do painel.
+O `Kalmetra.exe` e, com Python, o `kalmetra` (`pip install "kalmetra[dashboard]"`; sem o `[dashboard]` não há painel, e o Kalmetra avisa) aceitam os mesmos comandos. Sem comando, eles gravam e abrem o painel, com as configurações do painel, e aceitam `--allow-origin` para [páginas suas](care.md#páginas-suas).
 
 | Comando | O que faz |
 |---|---|
 | `record` | Só grava. Usa só as opções abaixo, não as configurações do painel |
-| `api` | Só serve a API, com os dados e sem páginas |
+| `api` | Só serve a API, com os dados e sem páginas (`--port`, `--data-dir`, `--game`, `--allow-origin`) |
 | `dashboard` | Só serve as páginas do painel e repassa os pedidos delas para a API (`--port`, `--api-port`) |
 | `index` | Põe no histórico as gravações que faltam |
 | `recover` | Recupera gravações que pararam no meio |

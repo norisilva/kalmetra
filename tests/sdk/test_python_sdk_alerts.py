@@ -1,13 +1,15 @@
 """The alerts through the Python kit, from a real API and from answers it must survive."""
-import dataclasses
 import json
 import socket
 import threading
+import types
+import typing
 
 import pytest
 
 import kalmetra_sdk
-from kalmetra.care.domain.alerts import Topic
+from kalmetra.care.adapters.live.signal_sender import SignalSender
+from kalmetra.care.domain.alerts import Flag, Signal, Topic
 from kalmetra_sdk import AlertBoard, KalmetraApiError, KalmetraClient, KalmetraUnavailable
 from tests.care.adapters.live.test_alert_stream import LiveApi, blue_flag
 from tests.sdk.test_care_description import saved_description
@@ -57,12 +59,32 @@ def follow(url: str):
     return KalmetraClient(url, timeout=2).follow_alerts(retry_after=0.01)
 
 
-@pytest.mark.parametrize(("kit", "schema"), [("AlertBoard", "Board"), ("Alert", "LiveAlert")])
+@pytest.mark.parametrize(("kit", "schema"), [
+    ("AlertBoard", "Board"), ("Alert", "LiveAlert"), ("Signals", "Signals"), ("SignalStates", "SignalStates"),
+    ("Moment", "Moment"), ("AlertStats", "AlertStats"), ("SoundCounts", "SoundCounts")])
 def test_the_kit_has_every_field_of_the_contract(kit, schema):
     described = saved_description()["components"]["schemas"][schema]
 
-    assert {field.name for field in dataclasses.fields(getattr(kalmetra_sdk, kit))} == set(described["properties"])
+    hints = typing.get_type_hints(getattr(kalmetra_sdk, kit))
+    assert {name: kinds_of(a_type) for name, a_type in hints.items()} == {
+        name: described_kinds(field) for name, field in described["properties"].items()}
     assert set(described["required"]) == set(described["properties"])
+
+
+def kinds_of(a_type: object) -> set[str]:
+    if isinstance(a_type, types.UnionType):
+        return set().union(*map(kinds_of, typing.get_args(a_type)))
+    plain = typing.get_origin(a_type) or a_type
+    return {{str: "string", int: "integer", float: "number", bool: "boolean", tuple: "array",
+             types.NoneType: "null"}.get(plain, "object")}
+
+
+def described_kinds(field: dict) -> set[str]:
+    if "anyOf" in field:
+        return set().union(*map(described_kinds, field["anyOf"]))
+    if "$ref" in field:
+        return described_kinds(saved_description()["components"]["schemas"][field["$ref"].rsplit("/", 1)[1]])
+    return {field["type"]}
 
 
 def test_the_alerts_that_hold_now(api):
@@ -114,7 +136,7 @@ def test_what_is_no_board_counts_as_a_lost_connection(other):
 
 
 def test_not_even_a_sign_of_life_counts_as_a_lost_connection(monkeypatch):
-    monkeypatch.setattr("kalmetra_sdk.alerts.SILENCE", 0.2)
+    monkeypatch.setattr("kalmetra_sdk.live.SILENCE", 0.2)
     with socket.create_server(("127.0.0.1", 0)) as silent:  # it takes the connection and never answers
         boards = follow(f"http://127.0.0.1:{silent.getsockname()[1]}")
         assert next(boards).state == "lost"
@@ -155,3 +177,35 @@ def test_asking_once_with_no_api_says_it_is_unavailable():
         port = taken.getsockname()[1]
     with pytest.raises(KalmetraUnavailable):
         KalmetraClient(f"http://127.0.0.1:{port}", timeout=2).alerts()
+
+
+def test_the_signals_come_as_they_change_and_a_lost_connection_leaves_nothing_known(api):
+    client = KalmetraClient(f"http://127.0.0.1:{api.port}")
+    told = client.follow_signals(retry_after=0.01)
+    assert (next(told).state, client.signals().state) == ("absent", "absent")
+    sender = SignalSender(api.boards.getsockname()[1])
+    sender.hear([Signal(Topic.FLAG, Flag.BLUE, 5.0), Signal(Topic.START_LIGHTS, 2, 6.0)])
+    now = next(told)
+    told.close()
+    sender.close()
+
+    assert (now.schema, now.state, now.signals.flag, now.signals.safety_car) == (
+        "kalmetra.care.signals.v1", "playing", "blue", None)
+    assert [(moment.moment, moment.at, moment.params) for moment in now.moments] == [("start_light", 6.0, {"count": 2})]
+
+    with Answers(EVENTS) as server:
+        lost = next(KalmetraClient(server.url, timeout=2).follow_signals())
+    assert (lost.state, lost.signals.flag, lost.moments) == ("lost", None, ())
+
+
+def test_what_became_of_the_sounds():
+    counts = {"played": 3, "expired": 1, "queue_full": 0, "muted": 0, "no_output": 2}
+    body = json.dumps({"state": "playing", "sound": counts}).encode()
+    with Answers(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n%s" % (len(body), body)) as server:
+        stats = KalmetraClient(server.url, timeout=2).alert_stats()
+
+    assert (stats.state, stats.sound.played, stats.sound.no_output) == ("playing", 3, 2)
+
+
+def test_without_a_recording_there_is_nothing_about_the_sounds(api):
+    assert KalmetraClient(f"http://127.0.0.1:{api.port}").alert_stats() == kalmetra_sdk.AlertStats("absent", None)

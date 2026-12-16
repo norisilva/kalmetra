@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from kalmetra.adapters.inbound.http_api.app import create_app
 from kalmetra.application.updates import UpdateChecker
 from kalmetra.care.adapters.http_api import care_router
-from kalmetra.care.adapters.live.live_alerts_api import LiveAlertsApi
+from kalmetra.care.adapters.live.live_care_api import LiveCareApi
 from kalmetra.care.application.alert_rules import ALERT_SPECS
 from kalmetra.care.application.ports import PreferencesDamaged, PreferencesUnavailable
 from kalmetra.care.domain.preferences import CarePreferences
@@ -39,7 +39,7 @@ def client_with(store: Store, language: str = "en") -> TestClient:
                      locales=LocaleCatalogs(LOCALE_PACKAGES, "en"),
                      updates=UpdateChecker("1.0.0", FakeReleases(None), None), settings=FakeSettings(),
                      game=fake_game(), folder=FakeFolder(),
-                     modules={"care": lambda refuse: care_router(store, refuse, LiveAlertsApi(None))})
+                     modules={"care": lambda refuse: care_router(store, refuse, LiveCareApi(None))})
     return TestClient(app, base_url="http://127.0.0.1:8720", raise_server_exceptions=False)
 
 

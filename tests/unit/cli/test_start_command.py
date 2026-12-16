@@ -1,6 +1,8 @@
 import json
 import socket
 import threading
+import time
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -108,8 +110,11 @@ class _Info(BaseHTTPRequestHandler):
 
 
 class kalmetra_dashboard:
+    def __init__(self, handler=_Info) -> None:
+        self._handler = handler
+
     def __enter__(self) -> int:
-        self._server = ThreadingHTTPServer(("127.0.0.1", 0), _Info)
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler)
         threading.Thread(target=self._server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
         return self._server.server_address[1]
 
@@ -126,6 +131,18 @@ def test_the_browser_opens_once_the_dashboard_answers():
         assert open_when_listening(port, "http://127.0.0.1/", lambda url: opened.append(url) or True, timeout=2.0)
 
     assert opened == ["http://127.0.0.1/"]
+
+
+def test_the_browser_opens_on_a_busy_computer_where_the_first_answers_are_slow():
+    from kalmetra.adapters.process.browser import open_when_listening
+
+    class Slow(_Info):
+        def do_GET(self):
+            time.sleep(1.5)  # the API runs at idle priority
+            super().do_GET()
+
+    with kalmetra_dashboard(Slow) as port:
+        assert open_when_listening(port, "http://127.0.0.1/", lambda url: True, timeout=8.0)
 
 
 def test_the_browser_stays_closed_when_the_dashboard_never_answers():
@@ -289,6 +306,18 @@ def test_the_dashboard_program_is_started_apart_from_the_idle_helpers(monkeypatc
 
     assert [arguments[0] for arguments in helpers] == ["api", "index"]
     assert pages == [["dashboard", "--port", "8720", "--api-port", "8721"]]
+
+
+def test_the_allowed_addresses_go_to_the_api(monkeypatch, tmp_path):
+    monkeypatch.setattr("kalmetra.main.UdpPacketFeed", ClosedFeed)
+    helpers: list[list[str]] = []
+
+    start(replace(options(tmp_path), allowed_origins=("http://a.example", "http://b.example")),
+          ConsoleReporter(load_translator("en"), lambda line: None),
+          lambda arguments: helpers.append(arguments) or FakeProcess([]), lambda url: None,
+          wait_to_close=lambda: None, settings=Settings(), game_setup=None)
+
+    assert helpers[0][-4:] == ["--allow-origin", "http://a.example", "--allow-origin", "http://b.example"]
 
 
 def test_without_the_dashboard_program_only_the_api_is_started_and_the_recording_goes_on(monkeypatch, tmp_path):

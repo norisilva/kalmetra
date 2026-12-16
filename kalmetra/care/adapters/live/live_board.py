@@ -1,30 +1,18 @@
-import asyncio
-import socket
 import time
 from collections.abc import Callable
-from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, computed_field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
+from kalmetra.care.adapters.live.live_feed import FromRecorder, LiveFeed, State
 from kalmetra.care.application.alert_rules import ALERT_SPECS
 
 ALERTS_CONTRACT = "kalmetra.care.alerts.v1"  # inside v1 fields and alerts are only added, never renamed or taken out
-QUIET_MEANS_GONE_AFTER = 3.0  # the recorder says once a second that it is there
-MOST_BYTES = 16_384  # a whole board is under 2 KiB
-
-
-class State(Enum):
-    PLAYING = "playing"
-    WAITING = "waiting"  # the recorder is open and nothing comes from the game, as in a pause
-    OFF = "off"
-    ABSENT = "absent"  # no recorder with alerts is open, or Care was off when it opened
 
 
 class LiveAlert(BaseModel):
     """An alert that is showing now."""
 
-    # Any program on this computer can send to the port, so only what the recorder could send is taken.
     model_config = ConfigDict(allow_inf_nan=False, json_schema_serialization_defaults_required=True)
 
     id: int = Field(ge=0)
@@ -62,46 +50,34 @@ class Board(BaseModel):
     alerts: list[LiveAlert] = []
 
 
-class _Message(Board):
-    format: Literal[1]
+class _BoardSent(Board, FromRecorder):
+    alerts: list[LiveAlert]
 
 
-_ABSENT = Board(state=State.ABSENT)
+class SoundCounts(BaseModel):
+    """What became of the sound of each alert since the recording opened."""
+
+    played: int
+    expired: int = Field(description="Too late to be of use when its turn came.")
+    queue_full: int
+    muted: int = Field(description="The sound was turned off.")
+    no_output: int = Field(description="There was no sound output to play it.")
 
 
-class LiveBoard:
-    """The last board the recorder sent."""
+class AlertStats(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
-    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
-        self.changed = asyncio.Event()  # a new one for each change: whoever waits on the old one wakes up
-        self._clock = clock
-        self._board = _ABSENT
-        self._received_at = clock()
-
-    def received(self, data: bytes) -> None:
-        if len(data) > MOST_BYTES:
-            return
-        try:
-            message = _Message.model_validate_json(data)
-        except ValidationError:
-            return
-        before = self.now()
-        self._received_at = self._clock()
-        self._board = Board(state=message.state, alerts=message.alerts)
-        if self._board != before:
-            changed, self.changed = self.changed, asyncio.Event()
-            changed.set()
-
-    def now(self) -> Board:
-        return _ABSENT if self._clock() - self._received_at > QUIET_MEANS_GONE_AFTER else self._board
+    state: State
+    sound: SoundCounts | None = Field(None, description="Empty when no recording with sound is open.")
 
 
-def board_port(port: int) -> socket.socket:
-    """Where the recorder sends its board: the UDP port with the number of the API's own."""
-    receiver = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        receiver.bind(("127.0.0.1", port))
-    except OSError:
-        receiver.close()
-        raise
-    return receiver
+class _StatsSent(AlertStats, FromRecorder):
+    sound: SoundCounts | None
+
+
+def live_board(clock: Callable[[], float] = time.monotonic) -> LiveFeed[Board]:
+    return LiveFeed(_BoardSent(format=1, state=State.ABSENT, alerts=[]), clock)
+
+
+def live_sound(clock: Callable[[], float] = time.monotonic) -> LiveFeed[AlertStats]:
+    return LiveFeed(_StatsSent(format=1, state=State.ABSENT, sound=None), clock)

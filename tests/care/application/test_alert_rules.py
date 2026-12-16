@@ -88,6 +88,16 @@ def test_going_back_to_normal_ends_the_alert_without_a_new_one():
     assert sink.ended == [Topic.FLAG]
 
 
+def test_a_value_that_is_not_known_for_a_while_changes_no_alert():
+    rules, sink = make()
+    primed(rules, Topic.FLAG, None)
+    feed(rules, (Topic.FLAG, Flag.YELLOW, 1.0))
+    assert sink.alerts == []  # still the first reading
+    feed(rules, (Topic.FLAG, Flag.BLUE, 2.0), (Topic.FLAG, None, 3.0), (Topic.FLAG, Flag.BLUE, 4.0))
+
+    assert (sink.keys, sink.ended) == (["care.alert.blue_flag"], [])
+
+
 def test_penalties_and_warnings_only_raise_when_they_go_up():
     rules, sink = make()
     primed(rules, Topic.PENDING_PENALTIES, 2)

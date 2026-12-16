@@ -1,9 +1,12 @@
+import ast
 import socket
 import threading
+import tomllib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -22,6 +25,8 @@ from kalmetra_sdk import (
 )
 from tests.history_data import key_of
 from tests.sdk.live_api import RELEASE_PAGE, UPGRADE, live_api
+
+KIT = Path(__file__).parents[2] / "sdk" / "python"
 
 
 @pytest.fixture(scope="module")
@@ -217,3 +222,11 @@ def test_settings_that_cannot_work_come_back_as_an_api_error(client):
         client.change_settings(KalmetraSettings(telemetry_port=20777, forward_port=20777, configure_game=False))
 
     assert (refused.value.status, refused.value.code) == (422, "settings-same-port")
+
+
+def test_the_kit_is_written_for_the_oldest_python_it_promises():
+    oldest = tomllib.loads((KIT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["requires-python"]
+    version = tuple(map(int, oldest.removeprefix(">=").split(".")))
+
+    for source in (KIT / "src").rglob("*.py"):
+        ast.parse(source.read_text(encoding="utf-8"), feature_version=version)

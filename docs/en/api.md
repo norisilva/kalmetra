@@ -17,7 +17,7 @@ kalmetra api
 Opened with a double click or with plain `kalmetra`, Kalmetra runs this API on port `8721` behind the dashboard, and everything is at `http://127.0.0.1:8720`, as always. `kalmetra api` alone, at `8720`, answers only with data: its address no longer shows the dashboard. Open `kalmetra`, or run `kalmetra dashboard` too (or `kalmetra-dashboard`, the same program, which comes with `pip install "kalmetra[dashboard]"`). Without the dashboard installed, `kalmetra` runs the API at `8720` itself.
 | `--lang` | language of the error messages |
 
-The live alerts and their preferences, under `/v1/care`, are in [Kalmetra Care](care.md).
+The live alerts, the signals behind them and their preferences, under `/v1/care`, are in [Kalmetra Care](care.md).
 
 The description of every route and field, in OpenAPI 3, is at `http://127.0.0.1:8720/openapi.json`.
 
@@ -25,7 +25,7 @@ The description of every route and field, in OpenAPI 3, is at `http://127.0.0.1:
 
 - Only `GET`, except `PUT /v1/settings`, `PUT /v1/care/preferences` ([Kalmetra Care](care.md)) and `POST /v1/recordings/folder/open`. Any other method is refused, with `405` or `404`. The history is never changed.
 - Only the host names `127.0.0.1` and `localhost`. A request for another name answers `403`: this stops a web page from reading the history through your browser.
-- A request sent by a page from anywhere but `127.0.0.1` or `localhost` (its `Origin` header) answers `403`.
+- A request sent by a page from anywhere but `127.0.0.1` or `localhost` (its `Origin` header) answers `403`, except for the live alerts, signals and texts on [pages you allow](care.md#pages-of-your-own).
 - The API is versioned in the path. `v1` only gains fields and routes; a change that breaks a client becomes `v2`.
 - Times are UTC in ISO 8601 with milliseconds. Durations are in milliseconds.
 - Privacy is the database's: only your name and, offline, the AI drivers' names.
@@ -174,4 +174,4 @@ Every error has the same shape, with a fixed `code` for programs and a `message`
 | 503 | `update-source-unavailable`: the releases page could not be reached |
 | other | `http-error` |
 
-When you use the dashboard's address (port 8720 with `kalmetra start`) instead of the API's own, its small program can answer before the API does. Its errors carry only the `code`, with no `message`: `502 api-unavailable` (the API behind it is not running), `400 invalid-length`, `408 request-timeout`, `411 length-required`, `413 too-large` and `403 invalid-host-or-origin`.
+When you use the dashboard's address (port 8720 when you open Kalmetra) instead of the API's own, its small program can answer before the API does. Its errors carry only the `code`, with no `message`: `502 api-unavailable` (the API behind it is not running), `400 invalid-length`, `408 request-timeout`, `411 length-required`, `413 too-large` and `403 invalid-host-or-origin`.

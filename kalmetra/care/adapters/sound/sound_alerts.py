@@ -33,6 +33,10 @@ class SoundAlerts:
     def close(self) -> None:
         self._player.close()
 
+    def counts(self) -> dict[str, int]:
+        """What became of each sound since the recording opened."""
+        return {outcome.value: count for outcome, count in self._player.log.counts().items()}
+
     def tick(self, playing: bool, enabled: bool) -> None:
         pass
 

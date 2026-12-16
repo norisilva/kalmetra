@@ -1,6 +1,7 @@
 import argparse
 import functools
 import os
+import re
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -57,6 +58,7 @@ class ApiOptions:
     data_directory: Path
     settings_file: Path
     game_id: str
+    allowed_origins: tuple[str, ...] = ()  # the pages of other addresses that may read the live alerts
 
 
 @dataclass(frozen=True)
@@ -76,6 +78,7 @@ class StartOptions:
     api_port: int
     settings_file: Path
     dashboard_port: int = START_DASHBOARD_PORT
+    allowed_origins: tuple[str, ...] = ()
 
 
 def _port_number(translate: Translator):
@@ -85,6 +88,23 @@ def _port_number(translate: Translator):
         return int(text)
 
     return port_number
+
+
+_SITE = re.compile(r"(https?)://([a-z0-9._-]+|\[[0-9a-f:.]+\])(?::([0-9]*))?/?")
+_DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
+def _origin(translate: Translator):
+    def origin(text: str) -> str:
+        site = _SITE.fullmatch(text.lower())
+        port = int(site[3] or _DEFAULT_PORTS[site[1]]) if site else 0
+        # `null` is refused too: any page that hides its address sends it.
+        if site is None or port > 65_535:
+            raise argparse.ArgumentTypeError(translate("cli.allow_origin.invalid", value=text))
+        # As a browser writes it, without the default port, or it would never match.
+        return f"{site[1]}://{site[2]}" + ("" if port == _DEFAULT_PORTS[site[1]] else f":{port}")
+
+    return origin
 
 
 def requested_language(argv: list[str]) -> str | None:
@@ -136,6 +156,9 @@ def parse_command(
     language.add_argument("--lang", choices=SUPPORTED_LANGUAGES,
                           help=translate("cli.language.help", choices=", ".join(SUPPORTED_LANGUAGES)))
     parser = _TranslatedParser(translate, language, prog="kalmetra", description=translate("cli.description"))
+    origins = {"action": "append", "type": _origin(translate), "metavar": "URL",
+               "help": translate("cli.allow_origin.help")}
+    parser.add_argument("--allow-origin", dest="start_allow_origin", **origins)
     commands = parser.add_subparsers(dest="command", title=translate("cli.commands"))
     record = commands.add_parser("record", help=translate("cli.record.help"))
     data_directory = default_data_directory()
@@ -164,6 +187,7 @@ def parse_command(
                      help=translate("cli.data_dir.help", default=data_directory))
     api.add_argument("--game", choices=game_ids, default=game_ids[0],
                      help=translate("cli.api.game.help", default=game_ids[0]))
+    api.add_argument("--allow-origin", **origins)
     dashboard = commands.add_parser("dashboard", help=translate("cli.dashboard.help"))
     dashboard.add_argument("--port", type=port_number, default=DEFAULT_DASHBOARD_PORT,
                            help=translate("cli.dashboard.port.help", default=DEFAULT_DASHBOARD_PORT))
@@ -179,13 +203,16 @@ def parse_command(
         record.error(translate("cli.forward_port.same", port=args.port))
     if args.command is None:
         return StartOptions(RecordOptions(DEFAULT_PORT, DEFAULT_BIND_ADDRESS, data_directory, game_ids[0]),
-                            START_API_PORT, default_settings_file())
+                            START_API_PORT, default_settings_file(),
+                            allowed_origins=tuple(args.start_allow_origin or ()))
+    if args.start_allow_origin:
+        parser.error(translate("cli.allow_origin.place"))
     if args.command == "recover":
         return RecoverOptions(args.files, args.data_dir)
     if args.command == "index":
         return IndexOptions(args.files, args.data_dir)
     if args.command == "api":
-        return ApiOptions(args.port, args.data_dir, default_settings_file(), args.game)
+        return ApiOptions(args.port, args.data_dir, default_settings_file(), args.game, tuple(args.allow_origin or ()))
     if args.command == "dashboard":
         return DashboardOptions(args.port, args.api_port)
     if args.command == "update":

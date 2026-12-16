@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from fastapi.testclient import TestClient
 
 from kalmetra.adapters.inbound.cli.arguments import ApiOptions, default_settings_file, parse_command
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
@@ -156,3 +157,49 @@ def test_programs_the_dashboard_opens_do_not_get_the_packaged_programs_variables
 
     assert "_PYI_APPLICATION_HOME_DIR" not in os.environ
     assert os.environ["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
+
+
+@pytest.mark.parametrize("command", [[], ["api"]])
+def test_pages_of_other_addresses_are_allowed_one_by_one(command):
+    options = parse_command([*command, "--allow-origin", "http://localhost:3000", "--allow-origin",
+                             "HTTPS://Overlay.example/"], load_translator("en"), ["f1_25"])
+
+    assert options.allowed_origins == ("http://localhost:3000", "https://overlay.example")
+    assert parse_command(command, load_translator("en"), ["f1_25"]).allowed_origins == ()
+
+
+@pytest.mark.parametrize(("typed", "as_the_browser_says"), [
+    ("http://localhost:80", "http://localhost"), ("https://overlay.example:443/", "https://overlay.example"),
+    ("http://localhost:", "http://localhost"), ("https://overlay.example:80", "https://overlay.example:80"),
+    ("http://[::1]:3000", "http://[::1]:3000"), ("http://my_pc.local:03000", "http://my_pc.local:3000"),
+])
+def test_an_address_is_taken_as_the_browser_writes_it(typed, as_the_browser_says):
+    options = parse_command(["api", "--allow-origin", typed], load_translator("en"), ["f1_25"])
+
+    assert options.allowed_origins == (as_the_browser_says,)
+
+
+@pytest.mark.parametrize("origin", ["null", "*", "overlay.example", "file:///C:/page.html", "https://a.example/page",
+                                    "https://", "https://a.example:port", "https://user@a.example", "https://*.example.com",
+                                    "http://a b", "http://münchen.example", "http://a.example:70000",
+                                    "http://a.example?x", "http://a.example#x"])
+def test_what_is_no_address_of_a_site_is_refused_in_the_users_language(origin, capsys):
+    with pytest.raises(SystemExit):
+        parse_command(["api", "--allow-origin", origin], load_translator("pt-BR"), ["f1_25"])
+
+    assert "endereço inválido" in capsys.readouterr().err
+
+
+def test_an_allowed_page_reads_the_live_alerts_of_the_running_api_and_not_its_history(tmp_path):
+    answers = []
+
+    def serve(app, listener) -> None:
+        client = TestClient(app, base_url="http://127.0.0.1:8720")
+        answers.extend(client.get(path, headers={"Origin": "http://overlay.example"}).status_code for path in (
+            "/v1/care/alerts", "/v1/care/signals", "/v1/locales/en", "/v1/care/preferences", "/v1/info"))
+
+    api(ApiOptions(0, tmp_path, tmp_path / "settings.json", "f1_25", ("http://overlay.example",)),
+        ConsoleReporter(load_translator("en"), lambda line: None), load_translator("en"), "en",
+        lower_priority=lambda: None, serve=serve)
+
+    assert answers == [200, 200, 200, 403, 403]

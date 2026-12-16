@@ -123,9 +123,55 @@ export interface Alert {
   text_key: string
 }
 
+/** `lost` comes from the kit itself, while the API cannot be reached. */
+export type LiveState = 'playing' | 'waiting' | 'off' | 'absent' | 'lost'
+
 export interface AlertBoard {
   schema: string
-  /** `lost` comes from the kit itself, while the API cannot be reached. */
-  state: 'playing' | 'waiting' | 'off' | 'absent' | 'lost'
+  state: LiveState
   alerts: Alert[]
+}
+
+/** What the game shows the driver now. Null: not known, as in a pause. */
+export interface SignalStates {
+  flag: 'none' | 'green' | 'blue' | 'yellow' | null
+  safety_car: 'none' | 'full' | 'virtual' | 'formation' | null
+  in_pit_lane: boolean | null
+  pit_limiter: boolean | null
+  /** How far over the pit lane speed limit the car is; null out of the pit lane. */
+  pit_speed_margin_kmh: number | null
+  pending_penalties: number | null
+  track_limit_warnings: number | null
+  lap_invalid: boolean | null
+  overtake_aid: 'none' | 'wing' | 'energy' | null
+}
+
+/** Something that happened in the last 5 seconds. */
+export interface Moment {
+  id: number
+  moment: string
+  /** Seconds since 1970. */
+  at: number
+  params: { count?: number }
+}
+
+export interface Signals {
+  schema: string
+  state: LiveState
+  signals: SignalStates
+  moments: Moment[]
+}
+
+export interface SoundCounts {
+  played: number
+  expired: number
+  queue_full: number
+  muted: number
+  no_output: number
+}
+
+export interface AlertStats {
+  state: LiveState
+  /** Null when no recording with sound is open. */
+  sound: SoundCounts | null
 }

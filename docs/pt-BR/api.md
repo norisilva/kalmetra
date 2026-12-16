@@ -17,7 +17,7 @@ kalmetra api
 Aberto com dois cliques ou com `kalmetra` puro, o Kalmetra roda esta API na porta `8721` atrás do painel, e tudo fica em `http://127.0.0.1:8720`, como sempre. O `kalmetra api` sozinho, na `8720`, responde só com dados: o endereço dele já não mostra o painel. Abra o `kalmetra`, ou rode também o `kalmetra dashboard` (ou `kalmetra-dashboard`, o mesmo programa, que vem com `pip install "kalmetra[dashboard]"`). Sem o painel instalado, o `kalmetra` roda a API na `8720` por conta própria.
 | `--lang` | idioma das mensagens de erro |
 
-Os avisos ao vivo e as preferências deles, sob `/v1/care`, estão em [Kalmetra Care](care.md).
+Os avisos ao vivo, os sinais por trás deles e as preferências, sob `/v1/care`, estão em [Kalmetra Care](care.md).
 
 A descrição de cada rota e campo, em OpenAPI 3, está em `http://127.0.0.1:8720/openapi.json`.
 
@@ -25,7 +25,7 @@ A descrição de cada rota e campo, em OpenAPI 3, está em `http://127.0.0.1:872
 
 - Só `GET`, menos o `PUT /v1/settings`, o `PUT /v1/care/preferences` ([Kalmetra Care](care.md)) e o `POST /v1/recordings/folder/open`. Qualquer outro método é recusado, com `405` ou `404`. O histórico nunca é mudado.
 - Só os nomes `127.0.0.1` e `localhost`. Um pedido com outro nome responde `403`: isso impede uma página da internet de ler o histórico pelo seu navegador.
-- Um pedido mandado por uma página que não venha de `127.0.0.1` nem de `localhost` (o cabeçalho `Origin` dela) responde `403`.
+- Um pedido mandado por uma página que não venha de `127.0.0.1` nem de `localhost` (o cabeçalho `Origin` dela) responde `403`, menos para os avisos, os sinais e os textos nas [páginas que você permitir](care.md#páginas-suas).
 - A versão da API está no caminho. A `v1` só ganha campos e rotas; uma mudança que quebre quem usa vira `v2`.
 - Horários em UTC, no formato ISO 8601 com milissegundos. Durações em milissegundos.
 - A privacidade é a do banco: só o seu nome e, offline, os dos pilotos da IA.
@@ -174,4 +174,4 @@ Todo erro tem a mesma forma, com um `code` fixo para programas e uma `message` n
 | 503 | `update-source-unavailable`: a página de versões não respondeu |
 | outro | `http-error` |
 
-Quando você usa o endereço do painel (porta 8720 com `kalmetra start`) em vez do da API, o pequeno programa dele pode responder antes da API. Os erros dele trazem só o `code`, sem `message`: `502 api-unavailable` (a API por trás não está rodando), `400 invalid-length`, `408 request-timeout`, `411 length-required`, `413 too-large` e `403 invalid-host-or-origin`.
+Quando você usa o endereço do painel (porta 8720 quando você abre o Kalmetra) em vez do da API, o pequeno programa dele pode responder antes da API. Os erros dele trazem só o `code`, sem `message`: `502 api-unavailable` (a API por trás não está rodando), `400 invalid-length`, `408 request-timeout`, `411 length-required`, `413 too-large` e `403 invalid-host-or-origin`.

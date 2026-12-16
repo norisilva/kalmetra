@@ -1,4 +1,7 @@
 import json
+import socket
+import struct
+import sys
 import threading
 from contextlib import closing
 from http.client import HTTPConnection
@@ -38,7 +41,8 @@ class FakeApi(BaseHTTPRequestHandler):
     def _echo(self):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         seen = {"method": self.command, "path": self.path, "host": self.headers["Host"], "body": body.decode(),
-                "asked": self.headers.get("X-Kalmetra-Request"), "type": self.headers.get("Content-Type")}
+                "asked": self.headers.get("X-Kalmetra-Request"), "type": self.headers.get("Content-Type"),
+                "origin": self.headers.get("Origin")}
         data = json.dumps(seen).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -147,15 +151,40 @@ def test_an_api_that_is_not_there_is_told_at_once(site):
     assert json.loads(body)["error"]["code"] == "api-unavailable"
 
 
+def test_a_page_that_leaves_before_its_answer_writes_nothing_on_the_console(site, capfd):
+    answered = threading.Event()
+
+    class Watched(DashboardServer):
+        def shutdown_request(self, request) -> None:
+            super().shutdown_request(request)
+            answered.set()
+
+    with Watched(0, 1, site) as dashboard:
+        serve_in_thread(dashboard)
+        page = socket.create_connection(("127.0.0.1", dashboard.server_address[1]), timeout=5)
+        page.sendall(b"GET /v1/info HTTP/1.0\r\n\r\n")
+        page.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("hh" if sys.platform == "win32" else "ii", 1, 0))
+        page.close()  # at once, as a browser tab that is closed while the API still opens
+        assert answered.wait(10)
+        dashboard.shutdown()
+
+    assert capfd.readouterr().err == ""
+
+
 @pytest.mark.parametrize("path", ["/", "/v1/info"])
 def test_a_request_for_another_host_name_is_refused(running, path):
     assert call(running, path=path, headers={"Host": "attacker.example"})[0] == 403
 
 
-@pytest.mark.parametrize("path", ["/", "/v1/info"])
-def test_a_page_from_another_web_site_is_refused(running, path):
-    assert call(running, path=path, headers={"Origin": "https://example.com"})[0] == 403
-    assert call(running, path=path, headers={"Origin": "http://localhost:5173"})[0] == 200
+def test_a_page_from_another_web_site_is_refused(running):
+    assert call(running, headers={"Origin": "https://example.com"})[0] == 403
+    assert call(running, headers={"Origin": "http://localhost:5173"})[0] == 200
+
+
+def test_which_pages_read_the_data_is_for_the_api_to_say(running):
+    status, _, body = call(running, path="/v1/care/alerts", headers={"Origin": "https://example.com"})
+
+    assert (status, json.loads(body)["origin"]) == (200, "https://example.com")
 
 
 def test_it_listens_only_on_this_computer(site):
@@ -199,8 +228,6 @@ def test_closing_does_not_wait_for_a_page_that_follows_a_stream(site):
 
 
 def raw(dashboard, request: bytes) -> bytes:
-    import socket
-
     with socket.create_connection(("127.0.0.1", dashboard.server_address[1]), timeout=5) as connection:
         connection.sendall(request)
         connection.shutdown(socket.SHUT_WR)
@@ -225,8 +252,6 @@ def test_a_body_in_pieces_is_refused_instead_of_being_dropped(running):
 
 
 def test_a_request_that_never_finishes_is_given_up_on(site, monkeypatch):
-    import socket
-
     monkeypatch.setattr("kalmetra_dashboard.server._Handler.timeout", 0.3)
     api = ThreadingHTTPServer(("127.0.0.1", 0), FakeApi)
     serve_in_thread(api)

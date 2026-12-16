@@ -134,6 +134,8 @@ class AlertRules:
             self._apply_state(topic, value, at)
 
     def _apply_state(self, topic: Topic, value: object, at: float) -> None:
+        if value is None and topic is not Topic.PIT_SPEED_MARGIN_KMH:
+            return  # not known for now: what was known still holds
         values = self._state.values
         first = topic not in values
         previous = values.get(topic)

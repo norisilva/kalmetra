@@ -1,7 +1,8 @@
-import { follow, type FollowOptions } from './alerts.js'
+import { ALERTS, follow, type FollowOptions, SIGNALS, type Stream } from './live.js'
 import { KalmetraApiError, type KalmetraError, KalmetraUnavailable } from './errors.js'
 import type {
-  AlertBoard, FolderPath, Info, KalmetraGame, KalmetraSettings, Lap, Languages, Session, SessionList, SessionQuery, SessionWithCars, Update,
+  AlertBoard, AlertStats, FolderPath, Info, KalmetraGame, KalmetraSettings, Lap, Languages, Session, SessionList, SessionQuery, SessionWithCars, Signals,
+  Update,
 } from './models.js'
 
 export const DEFAULT_URL = 'http://127.0.0.1:8720'
@@ -111,8 +112,26 @@ export class KalmetraClient {
    * the state `lost` and tries again. Leave the loop or abort `signal` to stop.
    */
   followAlerts(options: FollowOptions = {}): AsyncGenerator<AlertBoard> {
-    return follow((signal) => this.#answer('/v1/care/alerts/stream', { headers: { Accept: 'text/event-stream' }, signal }),
-      options)
+    return this.#follow(ALERTS, options)
+  }
+
+  /** What became of the sounds of the alerts in the recording that is open. */
+  alertStats(): Promise<AlertStats> {
+    return this.#request('/v1/care/alerts/stats')
+  }
+
+  /** What the game shows the driver now, before any rule of the alerts. */
+  signals(): Promise<Signals> {
+    return this.#request('/v1/care/signals')
+  }
+
+  /** What the game shows the driver now and again on each change, without end, as `followAlerts` does. */
+  followSignals(options: FollowOptions = {}): AsyncGenerator<Signals> {
+    return this.#follow(SIGNALS, options)
+  }
+
+  #follow<Told>(stream: Stream<Told>, options: FollowOptions): AsyncGenerator<Told> {
+    return follow(stream, (signal) => this.#answer(stream.path, { headers: { Accept: 'text/event-stream' }, signal }), options)
   }
 
   async #request<T>(path: string, query: object = {}, headers: Record<string, string> = {},

@@ -14,7 +14,7 @@ from kalmetra import main as program
 from kalmetra.adapters.inbound.cli.arguments import RecordOptions
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
 from kalmetra.care.adapters.command_line import CareOptions
-from kalmetra.care.adapters.live.live_board import board_port
+from kalmetra.care.adapters.live.live_feed import live_port
 from kalmetra.care.adapters.preferences.sqlite_preferences import SqlitePreferences
 from kalmetra.care.adapters.sound.audio_output import SoundLibraryMissing
 from kalmetra.care.adapters.sound.sound_table import SOUNDS
@@ -22,6 +22,7 @@ from kalmetra.care.adapters.sound.tones import render
 from kalmetra.care.domain.alerts import Side
 from kalmetra.care.domain.preferences import CarePreferences
 from kalmetra.i18n.translator import load_translator
+from tests.care.adapters.live.test_alert_stream import LiveApi
 from tests.care.adapters.sound.fakes import FakeOutput
 from tests.games.f1_25.packets_2026 import HEADER
 from tests.unit.cli.test_record_command import FakeProcess
@@ -78,7 +79,7 @@ def test_the_start_of_a_race_is_heard_while_it_is_recorded(tmp_path, monkeypatch
 
 def test_turned_off_for_this_run_it_does_nothing_at_all(tmp_path, monkeypatch):
     output = FakeOutput()
-    with board_port(0) as screen:
+    with live_port(0) as screen:
         screen.settimeout(0.5)
         deadline = time.monotonic() + 0.5
         code, lines = race(tmp_path, monkeypatch, output, CareOptions(enabled=False),
@@ -92,7 +93,7 @@ def test_turned_off_for_this_run_it_does_nothing_at_all(tmp_path, monkeypatch):
 def test_without_sound_for_this_run_the_alerts_still_reach_the_screen(tmp_path, monkeypatch):
     output = FakeOutput()
     boards = []
-    with board_port(0) as screen:
+    with live_port(0) as screen:
         screen.setblocking(False)
 
         def shown(lines):
@@ -100,7 +101,7 @@ def test_without_sound_for_this_run_the_alerts_still_reach_the_screen(tmp_path, 
                 boards.append(json.loads(screen.recv(65536)))
             except BlockingIOError:
                 pass
-            return any(board["alerts"] for board in boards)
+            return any(board.get("alerts") for board in boards)
 
         code, lines = race(tmp_path, monkeypatch, output, CareOptions(sound=False), until=shown,
                            screen_port=screen.getsockname()[1])
@@ -108,6 +109,20 @@ def test_without_sound_for_this_run_the_alerts_still_reach_the_screen(tmp_path, 
     assert boards[-1]["alerts"][0]["alert"] == "lights_out"
     assert len([line for line in lines if "without sound" in line]) == 1
     assert not any("play as short beeps" in line for line in lines)
+
+
+def test_what_became_of_the_sounds_goes_from_the_recorder_to_the_api(tmp_path, monkeypatch):
+    api, told = LiveApi(), []
+
+    def played(lines) -> bool:
+        told.append(api.get("/v1/care/alerts/stats")[1])
+        return bool(told[-1]["sound"] and told[-1]["sound"]["played"])
+
+    try:
+        race(tmp_path, monkeypatch, FakeOutput(), until=played, screen_port=api.boards.getsockname()[1])
+    finally:
+        api.close()
+    assert told[-1]["state"] == "playing" and told[-1]["sound"]["played"] > 0
 
 
 def test_the_alerts_are_never_sent_to_the_port_of_the_telemetry(tmp_path, monkeypatch):
@@ -224,12 +239,13 @@ def test_without_the_sound_library_it_records_and_says_how_to_get_it(tmp_path, m
 def test_the_alerts_go_to_the_port_asked_for_and_never_to_where_the_game_or_the_forward_go(tmp_path, monkeypatch):
     sent_to = []
     monkeypatch.setattr("kalmetra.care.adapters.live.board_sender.BoardSender.__init__",
-                        lambda self, port, *args: sent_to.append(port))
+                        lambda self, port, *args, **more: sent_to.append(port))
     monkeypatch.setattr("kalmetra.care.adapters.live.board_sender.BoardSender.start", lambda self: None)
+    monkeypatch.setattr("kalmetra.care.adapters.live.board_sender.BoardSender.close", lambda self: None)
     for care, forward in ((CareOptions(screen_port=9001), None), (CareOptions(screen_port=9002), 9002),
                           (CareOptions(), None)):
         options = RecordOptions(7001, "127.0.0.1", tmp_path, "f1_25", forward, {"care": care})
         line = program.care_starter(ENGLISH, lambda text: None, tmp_path / "settings", 7001)(options)
         assert line is not None
-        line._build()
+        line._build().close()
     assert sent_to == [9001]
