@@ -50,7 +50,49 @@ Under `/v1/care`, with the same protections as the rest of the [API](api.md).
 | `GET /v1/care/preferences` | The preferences: `enabled`, `sound`, `volume`, `muted` |
 | `PUT /v1/care/preferences` | Replaces them. Needs the header `X-Kalmetra-Request: change-care-preferences` |
 | `GET /v1/care/preferences/alerts` | The names of the alerts that can be muted, the most urgent first |
-| `GET /v1/care/alerts` | The alerts that hold now: `state` (`playing`, `waiting`, `off` or `absent`) and `alerts` |
+| `GET /v1/care/alerts` | The alerts showing now: `state` (`playing`, `waiting`, `off` or `absent`) and `alerts` |
 | `GET /v1/care/alerts/stream` | The same as server-sent events: the whole board when it changes, and a sign of life every 15 seconds |
 
-`absent` means no recording with alerts is open, or Care was off when it opened. Each alert has `id`, `alert` (its name), `priority` (1 is the most urgent), `side` (`both`, `left` or `right`), `at` (seconds since 1970) and `params` (`count` for a start light or a warning). The text of an alert comes from the language files: `care.alert.<name>`. A formal contract with a version for other programs comes later.
+## Alerts in your own program
+
+An overlay, a vest that vibrates, a broadcast tool or a screen reader can follow the alerts, ready to show or play, with no knowledge of the game's telemetry. The kits do it in a few lines: see [SDK](sdk.md#alerts). In any other language, read `GET /v1/care/alerts/stream`, which is plain HTTP with one JSON board in each `data:` line:
+
+```json
+{"schema": "kalmetra.care.alerts.v1", "state": "playing", "alerts": [
+  {"id": 1797181509251, "alert": "blue_flag", "priority": 2, "side": "both", "at": 1797181509.25,
+   "params": {}, "text_key": "care.alert.blue_flag"}]}
+```
+
+The stream gives the board when you connect and the whole board again on each change, so keep only the last one. The list says what to show the driver now, which is not the same as the state of the track:
+
+- `start_light`, `lights_out`, `red_flag`, `penalty_pending`, `track_limit_warning` and `lap_invalidated` tell of a moment and stay for up to 5 seconds. The others stay while what they tell of lasts.
+- A pause empties the list, and what was already happening when the game comes back is not told again.
+- Alerts the driver turned off do not come.
+
+So never read an empty list as a clear track: show the alerts that come, and nothing in their place.
+
+| Field | What |
+|---|---|
+| `schema` | The contract: `kalmetra.care.alerts.v1` |
+| `state` | `playing`: the game is sending. `waiting`: the recording is open and nothing comes from the game, as in a pause. `off`: the alerts are turned off. `absent`: no recording with alerts is open, or Care was off when it opened |
+| `alerts` | The alerts showing now, the most urgent first |
+| `id` | Changes each time an alert plays again, so you can tell a repeat from one that stays |
+| `alert` | The name of the alert, from the table below |
+| `priority` | 1 is the most urgent |
+| `side` | `both`, `left` or `right` |
+| `at` | When it was raised, in seconds since 1970 |
+| `params` | `count`: the number of the start light or of the warning |
+| `text_key` | The key of its text in `GET /v1/locales/{language}`, with `{count}` where the number goes |
+
+| `alert` | What |
+|---|---|
+| `start_light`, `lights_out` | The start |
+| `red_flag`, `yellow_flag`, `blue_flag` | The flags |
+| `safety_car`, `virtual_safety_car` | The safety car |
+| `pit_speeding`, `pit_limiter_on` | Over the pit lane speed limit; pit limiter left on |
+| `overtake_aid` | Overtake aid available |
+| `penalty_pending`, `track_limit_warning`, `lap_invalidated` | Penalty to serve, track limits warning, lap invalidated |
+
+When the connection drops, or not even the sign of life comes, tell the driver: an empty screen would look like a clear track. Both kits give the state `lost` for that.
+
+**What you can count on.** Within `v1`, fields and alert names are only added, never renamed or removed, so ignore the ones you do not know. A change that breaks this becomes `v2`, and `v1` stays for at least one more version of Kalmetra. [`sdk/openapi-care.json`](../../sdk/openapi-care.json) describes the contract, and a test keeps the API equal to it.

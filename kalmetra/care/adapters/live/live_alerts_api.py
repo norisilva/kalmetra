@@ -35,13 +35,16 @@ class LiveAlertsApi:
 
         @router.get("")
         async def current(response: Response) -> Board:
-            """The alerts that hold now."""
+            """The alerts showing now."""
             response.headers["Cache-Control"] = "no-store"
             return self._live.now()
 
-        @router.get("/stream", response_class=StreamingResponse)
+        @router.get("/stream", response_class=StreamingResponse, responses={200: {
+                "description": "Server-sent events: each `data:` line is one `Board`, sent when it changes and when a "
+                               "program connects, with a `: still here` line every 15 seconds.",
+                "content": {"text/event-stream": {"schema": {"type": "string"}}}}})
         async def stream() -> StreamingResponse:
-            """The alerts that hold now, and again on each change, as server-sent events."""
+            """The alerts showing now, and again on each change, as server-sent events."""
             return StreamingResponse(self._boards(), media_type="text/event-stream",
                                      headers={"Cache-Control": "no-store"})
 
@@ -67,7 +70,7 @@ class LiveAlertsApi:
                 changed = self._live.changed  # taken before looking, so no change is missed in between
                 board = self._live.now()
                 if board != sent:
-                    yield f"data: {board.model_dump_json()}\n\n"
+                    yield f"data: {board.model_dump_json(by_alias=True)}\n\n"
                     sent, sent_at = board, time.monotonic()
                 elif time.monotonic() - sent_at >= SIGN_OF_LIFE_EVERY:
                     yield ": still here\n\n"

@@ -108,7 +108,7 @@ def test_whoever_follows_gets_what_holds_now_and_then_each_change(api):
     assert page.response.getheader("Cache-Control") == "no-store"
     assert [alert["alert"] for alert in page.next_board()["alerts"]] == ["blue_flag"]
     api.sender.end(Topic.FLAG)
-    assert page.next_board() == {"state": "playing", "alerts": []}
+    assert page.next_board() == {"schema": "kalmetra.care.alerts.v1", "state": "playing", "alerts": []}
     page.close()
 
 
@@ -155,7 +155,7 @@ def test_closing_the_api_does_not_wait_for_who_follows():
 
 def test_without_a_port_for_the_alerts_the_api_still_answers():
     api = LiveApi(boards=False)
-    assert api.get("/v1/care/alerts") == (200, {"state": "absent", "alerts": []})
+    assert api.get("/v1/care/alerts") == (200, {"schema": "kalmetra.care.alerts.v1", "state": "absent", "alerts": []})
     api.close()
 
 

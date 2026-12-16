@@ -52,7 +52,7 @@ The loop that receives packets only receives, timestamps and queues. Compression
 - **Names that say what things do.** A comment only when the code cannot say why, in one line.
 - **No new dependency** without discussing it in an issue first.
 - **Privacy.** Other human drivers are shown by car index, never by name. Nothing is sent outside the computer. Never commit recordings, databases or personal data.
-- **The API and the file formats keep their promises.** `v1` only gains fields and routes; `tests/sdk/test_api_description.py` guards it. When the API changes, update `sdk/openapi.json` and both kits in the same pull request.
+- **The API and the file formats keep their promises.** `v1` only gains fields and routes; `tests/sdk/test_api_description.py` and, for the live alerts, `test_care_description.py` guard it. When the API changes, update `sdk/openapi.json` or `sdk/openapi-care.json` and both kits in the same pull request.
 
 ## Pull requests
 

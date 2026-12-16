@@ -180,3 +180,32 @@ class KalmetraSettings:
     @classmethod
     def from_json(cls, data: Json) -> "KalmetraSettings":
         return cls(data["telemetry_port"], data["forward_port"], data["configure_game"])
+
+
+@dataclass(frozen=True, slots=True)
+class Alert:
+    id: int
+    alert: str
+    priority: int
+    side: str
+    at: float
+    params: dict[str, int]
+    text_key: str
+
+    @classmethod
+    def from_json(cls, data: Json) -> "Alert":
+        return cls(data["id"], data["alert"], data["priority"], data["side"], data["at"], data["params"],
+                   data["text_key"])
+
+
+@dataclass(frozen=True, slots=True)
+class AlertBoard:
+    """The alerts showing now. `state` is also `lost`, from the kit itself, while the API cannot be reached."""
+
+    schema: str
+    state: str
+    alerts: tuple[Alert, ...]
+
+    @classmethod
+    def from_json(cls, data: Json) -> "AlertBoard":
+        return cls(data["schema"], data["state"], tuple(map(Alert.from_json, data["alerts"])))

@@ -58,12 +58,13 @@ O Kalmetra Care é o módulo de acessibilidade do Kalmetra. Os jogos de corrida 
 
 - **Som e palavras.** Bipes no fone e uma página de **Avisos** para uma segunda tela: luzes da largada, bandeiras, safety car, limitador do box, ajuda de ultrapassagem, punições e voltas invalidadas. Cada aviso tem seu símbolo, nunca só uma cor.
 - **Do jeito de cada pessoa.** Os avisos, o som, o volume e cada aviso separado, pelo painel. Vem ligado.
+- **Para outros programas também.** Os mesmos avisos num fluxo ao vivo versionado, com uma chamada nos kits Python e TypeScript, para qualquer ferramenta oferecê-los.
 
 Veja o [guia do Kalmetra Care](docs/pt-BR/care.md).
 
 ## O que vem por aí
 
-- **Mais acessibilidade.** Bipes no ouvido esquerdo ou direito para carro ao lado, perfis de acessibilidade e lembrete de pausa, e os avisos como um fluxo versionado para outros programas e para os kits, para qualquer ferramenta oferecer acessibilidade sem escrever esse código.
+- **Mais acessibilidade.** Bipes no ouvido esquerdo ou direito para carro ao lado, perfis de acessibilidade e lembrete de pausa.
 - **Outros jogos.** Outros simuladores, como iRacing e Assetto Corsa, cada um como um módulo separado atrás da mesma interface.
 - **Outros idiomas**, por arquivos de idioma.
 

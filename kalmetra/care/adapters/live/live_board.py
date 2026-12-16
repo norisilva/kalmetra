@@ -5,10 +5,11 @@ from collections.abc import Callable
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, computed_field, field_validator
 
 from kalmetra.care.application.alert_rules import ALERT_SPECS
 
+ALERTS_CONTRACT = "kalmetra.care.alerts.v1"  # inside v1 fields and alerts are only added, never renamed or taken out
 QUIET_MEANS_GONE_AFTER = 3.0  # the recorder says once a second that it is there
 MOST_BYTES = 16_384  # a whole board is under 2 KiB
 
@@ -21,9 +22,10 @@ class State(Enum):
 
 
 class LiveAlert(BaseModel):
-    """Any program on this computer can send to the port, so only what the recorder could send is taken."""
+    """An alert that is showing now."""
 
-    model_config = ConfigDict(allow_inf_nan=False)
+    # Any program on this computer can send to the port, so only what the recorder could send is taken.
+    model_config = ConfigDict(allow_inf_nan=False, json_schema_serialization_defaults_required=True)
 
     id: int = Field(ge=0)
     alert: str
@@ -43,10 +45,19 @@ class LiveAlert(BaseModel):
         if self.priority != ALERT_SPECS[self.alert].priority:
             raise ValueError("priority")
 
+    @computed_field
+    @property
+    def text_key(self) -> str:
+        """The key of its text in the language files, which `GET /v1/locales/{language}` serves."""
+        return f"care.alert.{self.alert}"
+
 
 class Board(BaseModel):
-    """The alerts that hold now, the most urgent first."""
+    """The alerts showing now, the most urgent first."""
 
+    model_config = ConfigDict(populate_by_name=True, json_schema_serialization_defaults_required=True)
+
+    contract: Literal["kalmetra.care.alerts.v1"] = Field(ALERTS_CONTRACT, alias="schema")
     state: State
     alerts: list[LiveAlert] = []
 

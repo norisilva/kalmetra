@@ -162,6 +162,18 @@ describe('KalmetraClient', () => {
     expect(error).toMatchObject({ name: 'KalmetraUnavailable', cause: failure })
   })
 
+  it('reports a fetch that fails at once as any other', async () => {
+    const fetch = () => { throw new TypeError('blocked') }
+
+    await expect(new KalmetraClient({ fetch }).info()).rejects.toBeInstanceOf(KalmetraUnavailable)
+  })
+
+  it('takes a dashboard without its API as an API that is not running', async () => {
+    const fetch = answering({ status: 502, body: { error: { code: 'api-unavailable' } } })
+
+    await expect(new KalmetraClient({ fetch }).info()).rejects.toBeInstanceOf(KalmetraUnavailable)
+  })
+
   it('tells apart another program at the address', async () => {
     const fetch = answering({ body: 'hello' })
 

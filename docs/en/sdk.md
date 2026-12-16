@@ -2,7 +2,7 @@
 
 **English** | [Português (Brasil)](../pt-BR/sdk.md)
 
-Two small kits read the history from another program, through `kalmetra api`: one for Python and one for TypeScript or JavaScript. Both have no dependencies, offer the same calls and answer with the fields described in [api](api.md). Start `kalmetra api` first; the kits talk to `http://127.0.0.1:8720` unless told otherwise.
+Two small kits read the history and follow the live alerts of [Kalmetra Care](care.md) from another program, through `kalmetra api`: one for Python and one for TypeScript or JavaScript. Both have no dependencies, offer the same calls and answer with the fields described in [api](api.md). Start `kalmetra api` first; the kits talk to `http://127.0.0.1:8720` unless told otherwise.
 
 ## Install
 
@@ -45,6 +45,31 @@ for await (const session of client.allSessions({ category: 'race', online: false
 
 Answers are the API's JSON, typed. Times are ISO 8601 text; `since` and `until` also take a `Date`, which carries its zone. A text without a zone is UTC, as in the API.
 
+## Alerts
+
+The alerts of [Kalmetra Care](care.md#alerts-in-your-own-program), live, while a recording is open:
+
+```python
+from kalmetra_sdk import KalmetraClient
+
+client = KalmetraClient()
+texts = client.messages("en")
+for board in client.follow_alerts():
+    print(board.state, [texts[alert.text_key].format(**alert.params) for alert in board.alerts])
+```
+
+```ts
+import { KalmetraClient } from 'kalmetra-sdk'
+
+for await (const board of new KalmetraClient().followAlerts()) {
+  console.log(board.state, board.alerts.map((alert) => alert.alert))
+}
+```
+
+Each step of the loop is the whole board: the state and every alert showing now. The loop has no end. When the connection drops it gives one board with the state `lost`, then reconnects by itself, every 2.5 seconds (`retry_after`, `retryAfterMs`). An error on the API's side (status 500 and up) counts as a lost connection too; a refusal raises `KalmetraApiError`, such as 404 from a Kalmetra that has no alerts. Only the loop waits for Kalmetra to open: `messages` raises `KalmetraUnavailable` if it is not open yet.
+
+In Python the loop waits for each change, so in a program that does anything else give it a thread of its own, with `daemon=True` so it does not hold the program open. In TypeScript, leave the loop or pass a `signal` to stop it.
+
 ## Calls
 
 | Python | TypeScript | Route |
@@ -62,6 +87,8 @@ Answers are the API's JSON, typed. Times are ISO 8601 text; `since` and `until` 
 | `recordings_folder()` | `recordingsFolder()` | `GET /v1/recordings/folder` |
 | `open_recordings_folder()` | `openRecordingsFolder()` | `POST /v1/recordings/folder/open`, with the header it needs |
 | `change_settings(settings)` | `changeSettings(settings)` | `PUT /v1/settings`, with the header it needs; the only call that changes anything |
+| `alerts()` | `alerts()` | `GET /v1/care/alerts`, the alerts showing now |
+| `follow_alerts()` | `followAlerts()` | `GET /v1/care/alerts/stream`, each change as it happens |
 
 The client takes the address and a timeout: `KalmetraClient("http://127.0.0.1:9000", timeout=5)` in Python, `new KalmetraClient({ baseUrl: 'http://127.0.0.1:9000', timeoutMs: 5000 })` in TypeScript, which also accepts its own `fetch`.
 
@@ -81,4 +108,4 @@ Both kits raise the same three kinds:
 
 ## Other languages
 
-[`sdk/openapi.json`](../../sdk/openapi.json) is the OpenAPI 3 description of the API, the same one `kalmetra api` serves at `/openapi.json`, with `info.version` set to the API version. A test keeps it equal to the API, and the fields, filters and limits of both kits equal to it. Any OpenAPI tool can make a client in another language from it.
+[`sdk/openapi.json`](../../sdk/openapi.json) is the OpenAPI 3 description of the history API, with `info.version` set to the API version, and [`sdk/openapi-care.json`](../../sdk/openapi-care.json) is the one of the alerts. `kalmetra api` serves both together at `/openapi.json`. Tests keep them equal to the API, and the fields, filters and limits of both kits equal to them. Any OpenAPI tool can make a client in another language from them; for the live alerts, read the stream as [Kalmetra Care](care.md#alerts-in-your-own-program) shows.

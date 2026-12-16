@@ -108,3 +108,24 @@ export interface KalmetraSettings {
   forward_port: number | null
   configure_game: boolean
 }
+
+export interface Alert {
+  id: number
+  /** A stable name, such as `blue_flag`. Ignore the ones you do not know: new ones may appear. */
+  alert: string
+  /** 1 is the most urgent. */
+  priority: number
+  side: 'both' | 'left' | 'right'
+  /** Seconds since 1970. */
+  at: number
+  params: { count?: number }
+  /** The key of its text in `messages(language)`. */
+  text_key: string
+}
+
+export interface AlertBoard {
+  schema: string
+  /** `lost` comes from the kit itself, while the API cannot be reached. */
+  state: 'playing' | 'waiting' | 'off' | 'absent' | 'lost'
+  alerts: Alert[]
+}

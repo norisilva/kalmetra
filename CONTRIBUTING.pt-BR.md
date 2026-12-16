@@ -52,7 +52,7 @@ O laço que recebe os pacotes só recebe, anota a hora e enfileira. Comprimir, g
 - **Nomes que dizem o que a coisa faz.** Comentário só quando o código não consegue dizer o porquê, em uma linha.
 - **Nenhuma dependência nova** sem conversar numa issue antes.
 - **Privacidade.** Outros pilotos humanos aparecem pelo índice do carro, nunca pelo nome. Nada é mandado para fora do computador. Nunca faça commit de gravação, banco ou dado pessoal.
-- **A API e os formatos de arquivo cumprem o que prometem.** A `v1` só ganha campos e rotas; o `tests/sdk/test_api_description.py` garante isso. Quando a API mudar, atualize o `sdk/openapi.json` e os dois kits no mesmo pull request.
+- **A API e os formatos de arquivo cumprem o que prometem.** A `v1` só ganha campos e rotas; o `tests/sdk/test_api_description.py` e, para os avisos ao vivo, o `test_care_description.py` garantem isso. Quando a API mudar, atualize o `sdk/openapi.json` ou o `sdk/openapi-care.json` e os dois kits no mesmo pull request.
 
 ## Pull requests
 

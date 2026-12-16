@@ -17,6 +17,8 @@ kalmetra api
 Opened with a double click or with plain `kalmetra`, Kalmetra runs this API on port `8721` behind the dashboard, and everything is at `http://127.0.0.1:8720`, as always. `kalmetra api` alone, at `8720`, answers only with data: its address no longer shows the dashboard. Open `kalmetra`, or run `kalmetra dashboard` too (or `kalmetra-dashboard`, the same program, which comes with `pip install "kalmetra[dashboard]"`). Without the dashboard installed, `kalmetra` runs the API at `8720` itself.
 | `--lang` | language of the error messages |
 
+The live alerts and their preferences, under `/v1/care`, are in [Kalmetra Care](care.md).
+
 The description of every route and field, in OpenAPI 3, is at `http://127.0.0.1:8720/openapi.json`.
 
 ## Rules

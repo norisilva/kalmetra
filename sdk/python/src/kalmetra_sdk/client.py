@@ -3,13 +3,16 @@ import http.client
 import json
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Any
 from urllib.parse import quote, urlencode
 
+from kalmetra_sdk import alerts as live_alerts
 from kalmetra_sdk.errors import KalmetraApiError, KalmetraError, KalmetraUnavailable
 from kalmetra_sdk.models import (
+    AlertBoard,
     Info,
     Json,
     FolderPath,
@@ -105,6 +108,25 @@ class KalmetraClient:
         headers = {"X-Kalmetra-Request": "change-settings", "Content-Type": "application/json"}
         return KalmetraSettings.from_json(self._request("/v1/settings", headers=headers, method="PUT", body=body))
 
+    def alerts(self) -> AlertBoard:
+        """The alerts of Kalmetra Care showing now."""
+        return AlertBoard.from_json(self._request("/v1/care/alerts"))
+
+    def follow_alerts(self, *, retry_after: float = 2.5) -> Generator[AlertBoard, None, None]:
+        """The alerts showing now and again on each change, without end.
+
+        It waits for each change, so give it a thread of its own in a program that does anything else. When the
+        connection drops it gives one board with the state `lost` and tries again every `retry_after` seconds.
+        """
+        return live_alerts.follow(self._alert_stream, retry_after)
+
+    @contextmanager
+    def _alert_stream(self) -> Iterator[http.client.HTTPResponse]:
+        request = urllib.request.Request(f"{self._base_url}/v1/care/alerts/stream",
+                                         headers={"Accept": "text/event-stream"})
+        with self._reaching(), self._opener.open(request, timeout=live_alerts.SILENCE) as response:
+            yield response
+
     def _request(self, path: str, query: dict[str, Any] | None = None, headers: dict[str, str] | None = None,
              method: str = "GET", body: bytes | None = None) -> Json:
         url = self._base_url + path
@@ -113,9 +135,13 @@ class KalmetraClient:
             url += "?" + urlencode(parameters)
         request = urllib.request.Request(url, data=body, method=method,
                                          headers={"Accept": "application/json", **(headers or {})})
+        with self._reaching(), self._opener.open(request, timeout=self._timeout) as response:
+            return json.load(response)
+
+    @contextmanager
+    def _reaching(self) -> Iterator[None]:
         try:
-            with self._opener.open(request, timeout=self._timeout) as response:
-                return json.load(response)
+            yield
         except urllib.error.HTTPError as failure:
             raise _api_error(failure) from None
         except (OSError, http.client.HTTPException, ValueError) as failure:

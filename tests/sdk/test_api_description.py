@@ -72,6 +72,18 @@ def test_only_additions_keep_the_promise():
         "Session.track is gone"]
 
 
+def test_a_value_renamed_or_a_field_not_always_sent_breaks_the_promise():
+    def with_model(**schema) -> dict:
+        return {"paths": {}, "components": {"schemas": {"State": schema}}}
+
+    saved = with_model(enum=["playing", "waiting"], properties={"at": {}}, required=["at"])
+
+    assert broken_promises(saved, with_model(enum=["playing", "waiting", "new"], properties={"at": {}},
+                                             required=["at"])) == []
+    assert broken_promises(saved, with_model(enum=["playing", "paused"], properties={"at": {}}, required=[])) == [
+        "State lost the value waiting", "State.at is not always sent"]
+
+
 @pytest.mark.parametrize("model", SDK_MODELS)
 def test_the_python_kit_has_every_field_of_the_api(model):
     properties = saved_description()["components"]["schemas"][model]["properties"]
@@ -139,12 +151,17 @@ def broken_promises(saved: dict, current: dict) -> list[str]:
             broken += [f"{method.upper()} {path} now requires {name}" for name, parameter in after.items()
                        if name not in before and parameter.get("required")]
     for model, schema in saved["components"]["schemas"].items():
-        properties = current["components"]["schemas"].get(model, {}).get("properties", {})
+        now = current["components"]["schemas"].get(model, {})
+        broken += [f"{model} lost the value {value}" for value in schema.get("enum", [])
+                   if value not in now.get("enum", [])]
+        properties = now.get("properties", {})
         for field, kind in schema.get("properties", {}).items():
             if field not in properties:
                 broken.append(f"{model}.{field} is gone")
             elif _meaning(kind) != _meaning(properties[field]):
                 broken.append(f"{model}.{field} changed")
+            elif field in schema.get("required", []) and field not in now.get("required", []):
+                broken.append(f"{model}.{field} is not always sent")
     return sorted(broken)
 
 

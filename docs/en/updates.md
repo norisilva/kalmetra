@@ -33,6 +33,7 @@ What the promise covers:
 | Part | Within one major version |
 |---|---|
 | [API](api.md) | `/v1` only gains routes, fields and optional parameters. A field that may be empty is said in its description and stays so. A test keeps the API from losing or changing anything [`sdk/openapi.json`](../../sdk/openapi.json) describes |
+| [Live alerts](care.md#alerts-in-your-own-program) | `kalmetra.care.alerts.v1` only gains fields and alerts. A test compares it with [`sdk/openapi-care.json`](../../sdk/openapi-care.json) |
 | [SDK](sdk.md) | Calls, their parameters and the fields of their answers are kept |
 | [Database](database.md) | The schema only gains tables and columns; the version in `PRAGMA user_version` says which |
 | [Recording files](recording-format.md) | Kalmetra keeps reading every `.f1pcap` it wrote |

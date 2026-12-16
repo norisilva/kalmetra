@@ -17,6 +17,8 @@ kalmetra api
 Aberto com dois cliques ou com `kalmetra` puro, o Kalmetra roda esta API na porta `8721` atrás do painel, e tudo fica em `http://127.0.0.1:8720`, como sempre. O `kalmetra api` sozinho, na `8720`, responde só com dados: o endereço dele já não mostra o painel. Abra o `kalmetra`, ou rode também o `kalmetra dashboard` (ou `kalmetra-dashboard`, o mesmo programa, que vem com `pip install "kalmetra[dashboard]"`). Sem o painel instalado, o `kalmetra` roda a API na `8720` por conta própria.
 | `--lang` | idioma das mensagens de erro |
 
+Os avisos ao vivo e as preferências deles, sob `/v1/care`, estão em [Kalmetra Care](care.md).
+
 A descrição de cada rota e campo, em OpenAPI 3, está em `http://127.0.0.1:8720/openapi.json`.
 
 ## Regras

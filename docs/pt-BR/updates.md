@@ -33,6 +33,7 @@ O que a promessa cobre:
 | Parte | Dentro de uma mesma versão maior |
 |---|---|
 | [API](api.md) | `/v1` só ganha rotas, campos e parâmetros opcionais. Um campo que pode vir vazio está dito na descrição e continua assim. Um teste impede a API de perder ou mudar o que o [`sdk/openapi.json`](../../sdk/openapi.json) descreve |
+| [Avisos ao vivo](care.md#avisos-no-seu-programa) | O `kalmetra.care.alerts.v1` só ganha campos e avisos. Um teste o compara com o [`sdk/openapi-care.json`](../../sdk/openapi-care.json) |
 | [Kit](sdk.md) | As chamadas, os parâmetros e os campos das respostas continuam |
 | [Banco](database.md) | O esquema só ganha tabelas e colunas; a versão em `PRAGMA user_version` diz qual |
 | [Arquivos de gravação](recording-format.md) | O Kalmetra continua lendo todo `.f1pcap` que gravou |
