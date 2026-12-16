@@ -17,17 +17,22 @@ def start_low_priority(arguments: list[str], environment: dict[str, str] | None 
 
 def lower_own_priority() -> None:
     if sys.platform == "win32":
-        _enter_windows_idle_class()
+        _enter_windows_class(subprocess.IDLE_PRIORITY_CLASS)
     else:
         os.nice(19)
 
 
-def _enter_windows_idle_class() -> None:
+def restore_own_priority() -> None:
+    if sys.platform == "win32":  # elsewhere only an administrator can raise it again
+        _enter_windows_class(subprocess.NORMAL_PRIORITY_CLASS)
+
+
+def _enter_windows_class(priority_class: int) -> None:
     # Not PROCESS_MODE_BACKGROUND_BEGIN: it trims the working set and made recovery 24x slower (measured).
     import ctypes
 
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.GetCurrentProcess.restype = ctypes.c_void_p
     kernel32.SetPriorityClass.argtypes = (ctypes.c_void_p, ctypes.c_uint32)
-    if not kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), subprocess.IDLE_PRIORITY_CLASS):
+    if not kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), priority_class):
         raise ctypes.WinError(ctypes.get_last_error())

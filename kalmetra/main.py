@@ -1,3 +1,4 @@
+import contextlib
 import functools
 import locale
 import os
@@ -12,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from kalmetra.adapters.inbound.cli.arguments import (
+    DEFAULT_API_PORT,
     ApiOptions,
     IndexOptions,
     RecordOptions,
@@ -42,7 +44,7 @@ from kalmetra.adapters.outbound.sqlite.session_store import (
     upgrade_history,
 )
 from kalmetra.adapters.process.background_work import BackgroundWork, StartBackground
-from kalmetra.adapters.process.low_priority import lower_own_priority, start_low_priority
+from kalmetra.adapters.process.low_priority import lower_own_priority, restore_own_priority, start_low_priority
 from kalmetra.adapters.process.packaged_program import (
     PackagedEnvironment,
     remove_leftover_unpacks,
@@ -211,7 +213,7 @@ def _set_game_telemetry(game_setup: Callable[[], GameTelemetrySetup], port: int,
 def recover(options: RecoverOptions, reporter: ConsoleReporter,
             lower_priority: Callable[[], None] = lower_own_priority) -> int:
     try:
-        _lower(lower_priority)
+        _set_priority(lower_priority)
         recovered = [_recover_one(leftover, reporter) for leftover in options.files]
         indexed = _index_all(IndexOptions([], options.data_directory), reporter)
     except KeyboardInterrupt:
@@ -222,7 +224,7 @@ def recover(options: RecoverOptions, reporter: ConsoleReporter,
 def index(options: IndexOptions, reporter: ConsoleReporter,
           lower_priority: Callable[[], None] = lower_own_priority) -> int:
     try:
-        _lower(lower_priority)
+        _set_priority(lower_priority)
         return 0 if _index_all(options, reporter) else 1
     except KeyboardInterrupt:
         return 130
@@ -230,12 +232,14 @@ def index(options: IndexOptions, reporter: ConsoleReporter,
 
 def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, language: str,
         lower_priority: Callable[[], None] = lower_own_priority,
+        normal_priority: Callable[[], None] = restore_own_priority,
         serve: "Callable[[FastAPI, socket.socket], None] | None" = None) -> int:
     # Imported here: FastAPI and pydantic would add their load time and memory to the recorder, which never serves.
     from kalmetra.adapters.inbound.http_api import server
     from kalmetra.adapters.inbound.http_api.app import create_app
     from kalmetra.adapters.process.system import DesktopFolder
     from kalmetra.care.adapters.http_api import care_router
+    from kalmetra.care.adapters.live.live_alerts_api import LiveAlertsApi
 
     # The file manager would pass them on to a Kalmetra.exe opened from it, which would reuse this run's files.
     PackagedEnvironment.take_from(os.environ)
@@ -244,18 +248,24 @@ def api(options: ApiOptions, reporter: ConsoleReporter, translate: Translator, l
     except OSError as error:
         reporter.port_unavailable(options.port, error)
         return 1
-    with listener:
-        _lower(lower_priority)  # the API answers with the time the game leaves idle
+    game = GAMES[options.game_id]
+    settings = _settings_file(options.settings_file, game)
+    port = listener.getsockname()[1]
+    boards = _care_board_port(port, settings.load().telemetry_port, translate)
+    with listener, boards or contextlib.nullcontext():
+        _set_priority(lower_priority)  # the API answers with the time the game leaves idle
+        # Except while somebody follows the alerts: at idle priority they would come late.
+        live = LiveAlertsApi(boards, lambda watched: _set_priority(normal_priority if watched else lower_priority))
         database = options.data_directory / DATABASE_FILE_NAME
         _upgrade_history(database, reporter)
         history = SqliteHistoryReader(database)
-        game = GAMES[options.game_id]
         app = create_app(history, translate, version("kalmetra"), LocaleCatalogs(LOCALE_PACKAGES, language),
-                         server.built_dashboard(), update_checker(), _settings_file(options.settings_file, game),
+                         server.built_dashboard(), update_checker(), settings,
                          GameProfile(options.game_id, game.default_port, game.telemetry_setup is not None),
                          DesktopFolder(options.data_directory),
-                         {"care": lambda refuse: care_router(care_preferences(options.settings_file.parent), refuse)})
-        reporter.api_listening(listener.getsockname()[1])
+                         {"care": lambda refuse: care_router(care_preferences(options.settings_file.parent), refuse,
+                                                             live)})
+        reporter.api_listening(port)
         (serve or server.serve)(app, listener)
     return 0
 
@@ -279,16 +289,29 @@ def care_preferences(directory: Path) -> "SqlitePreferences":
     return SqlitePreferences(directory / DATABASE_FILE_NAME)
 
 
-def care_starter(translate: Translator, emit: Callable[[str], object],
-                 preferences_directory: Path) -> "Callable[[RecordOptions], CareLine | None]":
+def _care_board_port(port: int, telemetry_port: int, translate: Translator) -> socket.socket | None:
+    from kalmetra.care.adapters.console import CareConsole
+    from kalmetra.care.adapters.live.live_board import board_port
+
+    try:
+        if port != telemetry_port:  # Windows would give this program the game's packets instead of the recorder
+            return board_port(port)
+    except OSError:
+        pass
+    CareConsole(translate, functools.partial(print, flush=True)).screen_unavailable(port)
+    return None
+
+
+def care_starter(translate: Translator, emit: Callable[[str], object], preferences_directory: Path,
+                 default_screen_port: int) -> "Callable[[RecordOptions], CareLine | None]":
     """Makes the line of the alerts for a recording, or none when they are off or the game has none."""
     def care_of(options: RecordOptions) -> "CareLine | None":
         care = options.modules.get("care", CareOptions())
-        if not (care.enabled and care.sound and options.game_id in CARE_TRANSLATORS):
+        if not care.enabled or options.game_id not in CARE_TRANSLATORS:
             return None
         try:
             from kalmetra.care.adapters.console import CareConsole
-            from kalmetra.care.adapters.live_alerts import LiveAlerts
+            from kalmetra.care.adapters.live_alerts import live_alerts
             from kalmetra.care.application.care_line import CareLine
             from kalmetra.care.application.ports import PreferencesUnavailable
             from kalmetra.care.domain.preferences import CarePreferences
@@ -302,7 +325,10 @@ def care_starter(translate: Translator, emit: Callable[[str], object],
             if not saved.enabled:
                 console.alerts_off()
                 return None
-            return CareLine(lambda: LiveAlerts(CARE_TRANSLATORS[options.game_id](), store, saved, care.over, console),
+            port = care.screen_port or default_screen_port
+            if port in (options.port, options.forward_port):  # the alerts would come back as packets of the game
+                port = None
+            return CareLine(lambda: live_alerts(CARE_TRANSLATORS[options.game_id](), store, saved, care, console, port),
                             console.alerts_stopped)
         except Exception as error:
             emit(translate("care.console.alerts_stopped", error=error))  # the race is recorded all the same
@@ -344,9 +370,9 @@ def _upgrade_history(database: Path, reporter: ConsoleReporter) -> None:
         reporter.history_upgrade_failed(str(database), error)
 
 
-def _lower(lower_priority: Callable[[], None]) -> None:
+def _set_priority(change: Callable[[], None]) -> None:
     try:
-        lower_priority()
+        change()
     except OSError:
         pass  # started by the recorder, the process is already in the idle class
 
@@ -431,7 +457,8 @@ def _record_with_window(options: RecordOptions | StartOptions, translate: Transl
     start_background = functools.partial(_start_kalmetra, language, PackagedEnvironment.take_from(os.environ))
     # Beside the settings, not the recordings: the dashboard and the recorder must find the same file.
     settings_file = options.settings_file if isinstance(options, StartOptions) else default_settings_file()
-    care_of = care_starter(translate, printer, settings_file.parent)
+    api_port = options.api_port if isinstance(options, StartOptions) else DEFAULT_API_PORT
+    care_of = care_starter(translate, printer, settings_file.parent, api_port)
     stop, finished = threading.Event(), threading.Event()
     stop_when_closed(stop, finished)
     try:

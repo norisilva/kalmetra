@@ -51,6 +51,26 @@ def test_a_change_raises_its_alert_with_the_priority_and_deadline_of_the_table(t
     assert alert.side is Side.BOTH
 
 
+def test_an_alert_of_a_moment_says_how_long_it_is_shown_and_one_that_lasts_does_not():
+    rules, sink = make()
+    primed(rules, Topic.FLAG, Flag.NONE)
+    feed(rules, (Topic.FLAG, Flag.BLUE, 1.0), (Topic.LIGHTS_OUT, None, 2.0))
+
+    assert [alert.shown_for for alert in sink.alerts] == [None, 5.0]
+
+
+def test_it_knows_whether_the_game_is_playing():
+    rules, _ = make()
+    assert not rules.playing
+    rules.heard(1.0)
+    rules.tick(1.4)
+    assert rules.playing
+    rules.tick(1.6)
+    assert not rules.playing
+    rules.heard(2.0)
+    assert rules.playing
+
+
 def test_the_same_value_again_raises_nothing():
     rules, sink = make()
     primed(rules, Topic.FLAG, Flag.NONE)

@@ -8,18 +8,20 @@ LIMITER_GRACE = 1.0
 LIMITER_REPEAT = 2.0
 SPEEDING_REPEAT = 1.0
 SPEEDING_REARMS_BELOW = -2.0
+MOMENT = 5.0  # seconds on the screen for what happened and is over
 
 
 @dataclass(frozen=True)
 class AlertSpec:
     priority: int  # 1 is the most urgent
     deadline: float  # seconds an alert may wait before it is no use
+    shown_for: float | None = None  # on a screen; None while the condition behind it holds
 
 
 ALERT_SPECS = {
-    "start_light": AlertSpec(1, 0.2),
-    "lights_out": AlertSpec(1, 0.2),
-    "red_flag": AlertSpec(2, 1.0),
+    "start_light": AlertSpec(1, 0.2, MOMENT),
+    "lights_out": AlertSpec(1, 0.2, MOMENT),
+    "red_flag": AlertSpec(2, 1.0, MOMENT),
     "safety_car": AlertSpec(2, 1.0),
     "virtual_safety_car": AlertSpec(2, 1.0),
     "yellow_flag": AlertSpec(2, 1.0),
@@ -27,9 +29,9 @@ ALERT_SPECS = {
     "pit_speeding": AlertSpec(2, 0.3),
     "pit_limiter_on": AlertSpec(3, 1.0),
     "overtake_aid": AlertSpec(4, 1.0),
-    "penalty_pending": AlertSpec(5, 3.0),
-    "track_limit_warning": AlertSpec(5, 3.0),
-    "lap_invalidated": AlertSpec(6, 3.0),
+    "penalty_pending": AlertSpec(5, 3.0, MOMENT),
+    "track_limit_warning": AlertSpec(5, 3.0, MOMENT),
+    "lap_invalidated": AlertSpec(6, 3.0, MOMENT),
 }
 
 
@@ -62,6 +64,11 @@ class AlertRules:
         self._state = _State()
         self._last_heard: float | None = None
         self._silent = False
+
+    @property
+    def playing(self) -> bool:
+        """Whether the game was heard from a moment ago."""
+        return self._last_heard is not None and not self._silent
 
     def heard(self, at: float) -> None:
         self._last_heard = at
@@ -208,4 +215,5 @@ class AlertRules:
             return
         spec = ALERT_SPECS[key]
         self._state.open_alerts[topic] = key
-        self._sink.announce(Alert(topic, f"care.alert.{key}", spec.priority, at, at + spec.deadline, params=params))
+        self._sink.announce(Alert(topic, f"care.alert.{key}", spec.priority, at, at + spec.deadline, params=params,
+                                  shown_for=spec.shown_for))

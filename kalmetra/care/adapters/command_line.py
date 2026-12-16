@@ -12,6 +12,7 @@ class CareOptions:
     enabled: bool = True
     sound: bool = True
     volume: int | None = None
+    screen_port: int | None = None  # where the API listens for the alerts; None is the one of the dashboard
 
     def over(self, saved: CarePreferences) -> CarePreferences:
         return replace(saved, sound=saved.sound and self.sound,
@@ -39,7 +40,18 @@ def _add_record_options(record, translate: Callable[..., str]) -> None:
     record.add_argument("--no-care", action="store_true", help=translate("care.cli.no_care.help"))
     record.add_argument("--no-sound", action="store_true", help=translate("care.cli.no_sound.help"))
     record.add_argument("--volume", type=_volume(translate), help=translate("care.cli.volume_once.help"))
-    record.add_module_options("care", lambda args: CareOptions(not args.no_care, not args.no_sound, args.volume))
+    record.add_argument("--screen-port", type=_port(translate), help=translate("care.cli.screen_port.help"))
+    record.add_module_options("care", lambda args: CareOptions(not args.no_care, not args.no_sound, args.volume,
+                                                               args.screen_port))
+
+
+def _port(translate: Callable[..., str]) -> Callable[[str], int]:
+    def port(text: str) -> int:
+        if not (text.isascii() and text.isdigit() and 1 <= int(text) <= 65535):
+            raise argparse.ArgumentTypeError(translate("cli.port.invalid", value=text))
+        return int(text)
+
+    return port
 
 
 def _volume(translate: Callable[..., str]) -> Callable[[str], int]:

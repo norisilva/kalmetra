@@ -31,6 +31,7 @@
   "care.sound.overtake_aid": "Overtake aid available",
   "care.sound.rules": "Rules: penalty, track limits or lap invalidated",
   "care.cli.no_care.help": "Record without Kalmetra Care: no alerts.",
+  "care.cli.screen_port.help": "Port of the dashboard whose alerts screen follows this recording, when it is not the usual one (default: 8720).",
   "care.cli.no_sound.help": "No sound for the alerts.",
   "care.console.alerts_on": "Kalmetra Care is on: alerts such as flags and start lights play as short beeps while you drive. To turn them off: kalmetra record --no-care, or --no-sound.",
   "care.console.sound_opened": "Alerts play on: {device}",
@@ -44,5 +45,7 @@
   "care.error.unknown_alert": "There is no alert with that name.",
   "care.error.preferences_unavailable": "The preferences of Kalmetra Care could not be read or saved now. Try again, or update Kalmetra.",
   "care.console.alerts_silent": "Kalmetra Care is on, with its sound off as saved in the dashboard: no alert plays until it is turned on there.",
-  "care.console.alerts_turned_off": "Kalmetra Care is off now, as saved in the dashboard: no alerts until it is turned on there."
+  "care.console.alerts_turned_off": "Kalmetra Care is off now, as saved in the dashboard: no alerts until it is turned on there.",
+  "care.console.alerts_without_sound": "Kalmetra Care is on, without sound in this run: the alerts only go to the dashboard.",
+  "care.console.screen_unavailable": "The dashboard cannot show the alerts while you drive: port {port} (UDP) is taken by another program or by the telemetry. The sounds still play."
 }

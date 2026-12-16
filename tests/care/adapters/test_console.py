@@ -18,7 +18,9 @@ def test_every_message_is_in_the_language_files_and_says_what_to_do(language):
     console.alerts_off()
     console.alerts_silent()
     console.alerts_turned_off()
-    assert len(lines) == 9 and not [line for line in lines if line.startswith("care.")]
+    console.alerts_without_sound()
+    console.screen_unavailable(8720)
+    assert len(lines) == 11 and not [line for line in lines if line.startswith("care.")]
     assert "--no-care" in lines[0] and "--no-sound" in lines[0]
     assert "Headset" in lines[1]
     assert "unplugged" in lines[2]

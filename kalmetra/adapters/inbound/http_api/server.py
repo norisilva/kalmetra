@@ -24,6 +24,10 @@ def local_listener(port: int) -> socket.socket:
     return listener
 
 
+def server_config(app: FastAPI) -> uvicorn.Config:
+    # A page that follows a stream never ends its request: closing must not wait for it.
+    return uvicorn.Config(app, log_level="warning", access_log=False, timeout_graceful_shutdown=1)
+
+
 def serve(app: FastAPI, listener: socket.socket) -> None:
-    server = uvicorn.Server(uvicorn.Config(app, log_level="warning", access_log=False))
-    server.run(sockets=[listener])
+    uvicorn.Server(server_config(app)).run(sockets=[listener])

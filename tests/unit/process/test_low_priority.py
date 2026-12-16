@@ -39,17 +39,21 @@ def test_posix_process_lowers_its_own_niceness(monkeypatch):
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows priority classes")
-def test_windows_process_moves_itself_to_the_idle_priority_class():
+@pytest.mark.parametrize(("change", "priority"), [
+    ("lower_own_priority()", "IDLE_PRIORITY_CLASS"),
+    ("lower_own_priority(); restore_own_priority()", "NORMAL_PRIORITY_CLASS"),
+])
+def test_windows_process_changes_its_own_priority_class(change, priority):
     # In a child process, so the test run itself keeps its priority.
     code = (
-        "import ctypes; from kalmetra.adapters.process.low_priority import lower_own_priority; lower_own_priority(); "
+        f"import ctypes; from kalmetra.adapters.process.low_priority import *; {change}; "
         "k = ctypes.WinDLL('kernel32'); k.GetCurrentProcess.restype = ctypes.c_void_p; "
         "k.GetPriorityClass.argtypes = (ctypes.c_void_p,); print(k.GetPriorityClass(k.GetCurrentProcess()))"
     )
 
     finished = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
 
-    assert int(finished.stdout) == subprocess.IDLE_PRIORITY_CLASS
+    assert int(finished.stdout) == getattr(subprocess, priority)
 
 
 def test_a_helper_can_be_given_its_own_environment(monkeypatch):

@@ -40,6 +40,7 @@ def test_the_program_runs_it(monkeypatch):
 
 def test_recording_takes_the_options_of_care():
     assert parse("record").modules == {"care": CareOptions(enabled=True, sound=True, volume=None)}
+    assert parse("record", "--screen-port", "9000").modules["care"].screen_port == 9000
     assert parse("record", "--no-care").modules["care"].enabled is False
     assert parse("record", "--no-sound", "--volume", "30").modules["care"] == CareOptions(sound=False, volume=30)
 

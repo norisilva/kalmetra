@@ -33,3 +33,17 @@ class AlertSink(Protocol):
 
     def end(self, topic: Topic) -> None:
         """The condition behind the alerts of this topic is over."""
+
+
+class AlertOutput(AlertSink, Protocol):
+    """Where the alerts of a recording go: the headset, a screen. Another is another one of these."""
+
+    def start(self) -> None: ...
+
+    def apply(self, wanted: CarePreferences) -> None:
+        """The driver changed the preferences."""
+
+    def tick(self, playing: bool, enabled: bool) -> None:
+        """About every 50 ms. `playing`: the game is sending. `enabled`: the alerts are on."""
+
+    def close(self) -> None: ...

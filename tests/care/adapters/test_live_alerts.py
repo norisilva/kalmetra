@@ -7,6 +7,7 @@ from kalmetra.care.adapters.command_line import CareOptions
 from kalmetra.care.adapters.console import CareConsole
 from kalmetra.care.adapters.live_alerts import LiveAlerts
 from kalmetra.care.adapters.sound.audio_output import SoundLibraryMissing, SoundUnavailable
+from kalmetra.care.adapters.sound.sound_alerts import SoundAlerts
 from kalmetra.care.application.preference_watch import PreferenceWatch
 from kalmetra.care.domain.preferences import CarePreferences
 from kalmetra.i18n.translator import load_translator
@@ -24,17 +25,43 @@ class FakeStore:
         return self.saved
 
 
+class FakeScreen:
+    def __init__(self) -> None:
+        self.told = []
+        self.state = None
+
+    def announce(self, alert) -> None:
+        self.told.append(alert)
+
+    def end(self, topic) -> None:
+        self.told.append(topic)
+
+    def start(self) -> None:
+        pass
+
+    def apply(self, wanted) -> None:
+        pass
+
+    def tick(self, playing: bool, enabled: bool) -> None:
+        self.state = (playing, enabled)
+
+    def close(self) -> None:
+        self.state = "closed"
+
+
 class Recording:
     """The alerts of a recording that goes on while the preferences change."""
 
-    def __init__(self, monkeypatch, output: FakeOutput, saved: CarePreferences) -> None:
+    def __init__(self, monkeypatch, output: FakeOutput, saved: CarePreferences, options: CareOptions,
+                 screen: "FakeScreen | None") -> None:
         monkeypatch.setattr("kalmetra.care.adapters.sound.sounddevice_output.SounddeviceOutput", lambda: output)
         monkeypatch.setattr("kalmetra.care.adapters.live_alerts.PreferenceWatch",
                             functools.partial(PreferenceWatch, every=0.01))
         self.lines: list[str] = []
         self._store = FakeStore(saved)
         console = CareConsole(load_translator("en", ["kalmetra.care.locales"]), self.lines.append)
-        self.alerts = LiveAlerts(None, self._store, saved, CareOptions().over, console)
+        outputs = [SoundAlerts(options.over(saved), console)] if options.sound else []
+        self.alerts = LiveAlerts(None, self._store, saved, options, console, [*outputs, *([screen] if screen else [])])
 
     def until(self, happened) -> None:
         deadline = time.monotonic() + 5
@@ -56,8 +83,9 @@ class Recording:
 def recording(monkeypatch):
     started = []
 
-    def start(output: FakeOutput, saved: CarePreferences = CarePreferences()) -> Recording:
-        started.append(Recording(monkeypatch, output, saved))
+    def start(output: FakeOutput, saved: CarePreferences = CarePreferences(), options: CareOptions = CareOptions(),
+              screen: FakeScreen | None = None) -> Recording:
+        started.append(Recording(monkeypatch, output, saved, options, screen))
         return started[-1]
 
     yield start
@@ -91,6 +119,26 @@ def test_what_is_turned_off_while_it_records_is_said(recording):
     assert "is off" in off and "open Kalmetra again" not in off
     assert "sound off" in race.change(NO_SOUND)
     assert "Headset" in race.change(CarePreferences())
+
+
+def test_without_sound_for_this_run_the_dashboard_cannot_turn_it_on(recording):
+    output = FakeOutput()
+    race = recording(output, NO_SOUND, CareOptions(sound=False), FakeScreen())
+    assert "without sound" in race.lines[0]
+    assert "is off" in race.change(OFF)
+    assert "without sound" in race.change(CarePreferences())
+    assert output.opened == 0
+
+
+def test_the_screen_knows_whether_alerts_are_on_and_when_the_recorder_closes(recording):
+    screen = FakeScreen()
+    race = recording(FakeOutput(), NO_SOUND, screen=screen)
+    race.alerts.tick()
+    assert screen.state == (False, True)  # on, with no game yet
+    race.change(OFF)
+    assert screen.state == (False, False)
+    race.alerts.close()
+    assert screen.state == "closed"
 
 
 def test_a_change_that_keeps_the_alerts_playing_says_nothing(recording):

@@ -66,3 +66,4 @@ class Alert:
     expires_at: float
     side: Side = Side.BOTH
     params: dict[str, object] = field(default_factory=dict)
+    shown_for: float | None = None  # seconds on a screen; None while the condition behind it holds
