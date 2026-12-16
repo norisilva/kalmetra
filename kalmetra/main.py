@@ -372,14 +372,14 @@ def care_starter(translate: Translator, emit: Callable[[str], object], preferenc
             from kalmetra.care.adapters.live_alerts import live_alerts
             from kalmetra.care.application.care_line import CareLine
             from kalmetra.care.application.ports import PreferencesUnavailable
-            from kalmetra.care.domain.preferences import CarePreferences
+            from kalmetra.care.application.profiles import FACTORY
 
             console = CareConsole(translate, emit)
             store = care_preferences(preferences_directory)
             try:
-                saved = store.load(wait=0.0) or CarePreferences()  # the game may already be sending
+                saved = store.load(wait=0.0) or FACTORY  # the game may already be sending
             except PreferencesUnavailable:
-                saved = CarePreferences()  # read again a second later
+                saved = FACTORY  # read again a second later
             if not saved.enabled:
                 console.alerts_off()
                 return None

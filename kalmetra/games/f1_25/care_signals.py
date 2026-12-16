@@ -69,6 +69,7 @@ _SMALLEST = {
 
 _F1_26_CAR, _GENERIC_CAR = 13, 3
 _IN_GARAGE = 0
+_STANDING_KMH = 5  # at the finish the car still runs at full speed, and online it drives on for a while
 _ACTIVE = 2
 # One-shot qualifying, one-shot sprint shootout, time trial: each car runs alone and the others are ghosts.
 _SESSIONS_OF_GHOSTS = frozenset({9, 14, 18})
@@ -85,10 +86,17 @@ def _event_code(packet: bytes) -> bytes:
     return packet[_HEADER_BYTES:_HEADER_BYTES + _EVENT_CODE_BYTES]
 
 
+def _in_garage(packet: bytes, car: int) -> bool:
+    return packet[_HEADER_BYTES + car * _LAP_CAR_BYTES + _LAP_DRIVER_STATUS] == _IN_GARAGE
+
+
+def _is_racing(packet: bytes, car: int) -> bool:
+    return packet[_HEADER_BYTES + car * _LAP_CAR_BYTES + _LAP_RESULT_STATUS] == _ACTIVE
+
+
 def _on_track(packet: bytes, car: int) -> bool:
-    start = _HEADER_BYTES + car * _LAP_CAR_BYTES
-    return (packet[start + _LAP_RESULT_STATUS] == _ACTIVE and packet[start + _LAP_PIT_STATUS] == 0
-            and packet[start + _LAP_DRIVER_STATUS] != _IN_GARAGE)
+    in_pits = packet[_HEADER_BYTES + car * _LAP_CAR_BYTES + _LAP_PIT_STATUS] != 0
+    return _is_racing(packet, car) and not in_pits and not _in_garage(packet, car)
 
 
 class F125SignalTranslator:
@@ -117,6 +125,7 @@ class F125SignalTranslator:
         self._session_type: int | None = None
 
     def _forget_place(self) -> None:
+        self._speed = 0
         self._in_pit_lane: bool | None = None  # unknown until the lap data says where the car is
         self._cars_around: list[int] | None = None  # those that can be next to the driver; none out of the track
         self._alongside.forget()
@@ -184,6 +193,8 @@ class F125SignalTranslator:
         self._cars_around = [other for other in range(_MAX_CARS) if other != player and _on_track(packet, other)
                              ] if _on_track(packet, player) else []
         return {
+            Topic.DRIVING: not _in_garage(packet, player) and (_is_racing(packet, player)
+                                                                or self._speed > _STANDING_KMH),
             Topic.IN_PIT_LANE: self._in_pit_lane,
             Topic.PENDING_PENALTIES: car[_LAP_DRIVE_THROUGH] + car[_LAP_STOP_GO],
             Topic.TRACK_LIMIT_WARNINGS: car[_LAP_CORNER_CUTS],
@@ -200,12 +211,12 @@ class F125SignalTranslator:
         return state
 
     def _pit_speed_state(self, at: float, packet: bytes, player: int) -> dict[Topic, object]:
+        self._speed = struct.unpack_from("<H", packet, _HEADER_BYTES + player * _TELEMETRY_CAR_BYTES)[0]
         if self._pit_limit is None or self._in_pit_lane is None:
             return {}
         if not self._in_pit_lane:
             return {Topic.PIT_SPEED_MARGIN_KMH: None}
-        speed = struct.unpack_from("<H", packet, _HEADER_BYTES + player * _TELEMETRY_CAR_BYTES)[0]
-        return {Topic.PIT_SPEED_MARGIN_KMH: speed - self._pit_limit}
+        return {Topic.PIT_SPEED_MARGIN_KMH: self._speed - self._pit_limit}
 
     def _energy_state(self, at: float, packet: bytes, player: int) -> dict[Topic, object]:
         if self._formula != _F1_26_CAR:

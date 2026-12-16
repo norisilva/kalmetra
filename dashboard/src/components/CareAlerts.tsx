@@ -1,4 +1,4 @@
-import { type CareState, useLiveAlerts } from '@/lib/care'
+import { type CareState, useLiveAlerts, useReading } from '@/lib/care'
 import { useI18n } from '@/lib/i18n'
 import { symbolOf } from './careSymbols'
 
@@ -9,6 +9,7 @@ const PLACES: Record<string, string> = { left: 'self-start w-1/2', right: 'self-
 export function CareAlerts() {
   const { t } = useI18n()
   const { connected, board } = useLiveAlerts()
+  const { large_text: large, read_out: readOut } = useReading(connected)
   const state: CareState = !connected ? 'lost' : (board?.state ?? 'absent')
   const alerts = connected ? (board?.alerts ?? []) : []
 
@@ -16,7 +17,7 @@ export function CareAlerts() {
     <section aria-labelledby="care-alerts-title" className="flex flex-col gap-4">
       <h1 id="care-alerts-title" className="text-2xl font-semibold">{t('care.screen.title')}</h1>
       <p role="status" className="text-lg">{t(`care.screen.state.${state}`)}</p>
-      <ul aria-live="polite" aria-relevant="additions" className="flex flex-col gap-3">
+      <ul aria-live={readOut ? 'polite' : 'off'} aria-relevant="additions" className="flex flex-col gap-3">
         {alerts.map((alert) => {
           const Symbol = symbolOf(alert.alert, alert.side)
           const beside = alert.alert === 'car_alongside'
@@ -24,11 +25,11 @@ export function CareAlerts() {
           const key = beside ? `${alert.alert} ${alert.side}` : alert.id
           return (
             <li key={key} data-alert={alert.alert} data-side={beside ? alert.side : undefined}
-              className={`flex items-center gap-4 rounded-xl border-2 border-foreground bg-card p-4 text-3xl font-semibold text-card-foreground ${beside ? PLACES[alert.side] : ''}`}>
-              <Symbol aria-hidden className="size-10 shrink-0" />
+              className={`flex items-center gap-4 rounded-xl border-2 border-foreground bg-card p-4 font-semibold text-card-foreground ${large ? 'text-5xl' : 'text-3xl'} ${beside ? PLACES[alert.side] : ''}`}>
+              <Symbol aria-hidden className={`shrink-0 ${large ? 'size-16' : 'size-10'}`} />
               <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4">
                 <span>{t(`care.alert.${alert.alert}`, { count: alert.params.count ?? '' })}</span>
-                {(beside || alert.side !== 'both') && <span className="text-2xl">{t(`care.screen.side.${alert.side}`)}</span>}
+                {(beside || alert.side !== 'both') && <span className={large ? 'text-4xl' : 'text-2xl'}>{t(`care.screen.side.${alert.side}`)}</span>}
               </div>
             </li>
           )

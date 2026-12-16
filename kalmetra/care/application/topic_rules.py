@@ -2,13 +2,13 @@
 from collections.abc import Mapping
 from typing import Protocol
 
+from kalmetra.care.application.alert_switches import AlertSwitches
 from kalmetra.care.domain.alerts import Alongside, Flag, OvertakeAid, SafetyCar, Side, Topic
 
 LIMITER_GRACE = 1.0
 LIMITER_REPEAT = 2.0
 SPEEDING_REPEAT = 1.0
 SPEEDING_REARMS_BELOW = -2.0
-ALONGSIDE_REPEAT = 1.5
 
 NOT_READ = object()  # the value before the first reading of a topic
 
@@ -17,6 +17,7 @@ class AlertDesk(Protocol):
     """What a rule works with."""
 
     values: Mapping[Topic, object]  # the last known of each topic
+    switches: AlertSwitches  # as the driver wants them now
 
     def announce(self, key: str, topic: Topic, at: float, side: Side = Side.BOTH, **params: object) -> None:
         """Nothing when the driver switched it off."""
@@ -183,7 +184,8 @@ class CarAlongsideRule(Rule):
             self._alert(at)
 
     def tick(self, now: float) -> None:
-        if self._side is not None and now - self._last_alert >= ALONGSIDE_REPEAT:
+        every = self._desk.switches.car_alongside_repeat
+        if self._side is not None and every and now - self._last_alert >= every:
             self._alert(now)
 
     def _alert(self, at: float) -> None:
@@ -191,5 +193,15 @@ class CarAlongsideRule(Rule):
         self._desk.announce("car_alongside", Topic.CAR_ALONGSIDE, at, side=self._side)
 
 
+class DrivingRule(Rule):
+    """Who is back on the track has nothing of a break on the screen."""
+
+    topics = (Topic.DRIVING,)
+
+    def read(self, topic: Topic, previous: object, value: object, at: float) -> None:
+        if value:
+            self._desk.end(Topic.BREAK_REMINDER)
+
+
 RULES: tuple[type[Rule], ...] = (MomentRule, FlagRule, SafetyCarRule, OvertakeAidRule, LapInvalidRule, CountRule,
-                                 PitLimiterRule, PitSpeedRule, CarAlongsideRule)
+                                 PitLimiterRule, PitSpeedRule, CarAlongsideRule, DrivingRule)

@@ -1,7 +1,8 @@
 import logging
 
 from kalmetra.care.application.alert_announcer import AlertAnnouncer
-from kalmetra.care.application.alert_rules import AlertRules, AlertSwitches
+from kalmetra.care.application.alert_rules import AlertRules
+from kalmetra.care.application.alert_switches import AlertSwitches
 from kalmetra.care.domain.alerts import Flag, Signal, Topic
 from tests.care.fakes import FakeTranslator, RecordingSink
 

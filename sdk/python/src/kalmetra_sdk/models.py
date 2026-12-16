@@ -225,6 +225,7 @@ class SignalStates:
     lap_invalid: bool | None
     overtake_aid: str | None
     car_alongside: str | None
+    driving: bool | None
 
     @classmethod
     def from_json(cls, data: Json) -> "SignalStates":

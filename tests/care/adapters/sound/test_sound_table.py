@@ -8,5 +8,6 @@ def test_every_alert_has_a_sound():
 
 
 def test_there_are_few_enough_sounds_to_tell_apart():
-    tones = {tuple(beep.frequencies for beep in beeps) for beeps in SOUNDS.values()}
+    while_driving = [beeps for sound, beeps in SOUNDS.items() if sound != "break"]
+    tones = {tuple(beep.frequencies for beep in beeps) for beeps in while_driving}
     assert len(tones) <= 7

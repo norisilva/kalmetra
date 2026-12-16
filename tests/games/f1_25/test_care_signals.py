@@ -176,7 +176,7 @@ def test_lap_data_gives_the_state_of_the_drivers_car_and_nothing_of_the_others()
 
     signals = translator.signals_of(2.0, lap_data(pit_status=1, invalid=True, corner_cuts=2, drive_through=1, stop_go=1))
 
-    assert values(signals) == {Topic.IN_PIT_LANE: True, Topic.PENDING_PENALTIES: 2,
+    assert values(signals) == {Topic.DRIVING: True, Topic.IN_PIT_LANE: True, Topic.PENDING_PENALTIES: 2,
                                Topic.TRACK_LIMIT_WARNINGS: 2, Topic.LAP_INVALID: True}
     assert all(signal.at == 2.0 for signal in signals)
 
@@ -460,3 +460,33 @@ def test_after_a_flashback_the_car_alongside_waits_for_the_new_positions():
     assert translator.signals_of(10.52, motion(BESIDE)) == []
     translator.signals_of(10.53, lap_data(racing=(3,)))
     assert values(translator.signals_of(10.53, motion(BESIDE))) == {Topic.CAR_ALONGSIDE: Alongside.NONE}
+
+
+@pytest.mark.parametrize(("own", "driving"), [
+    ((0, 1, 2), True), ((0, 4, 2), True), ((1, 2, 2), True), ((2, 4, 2), True),  # the pit stop is part of the drive
+    ((0, 0, 2), False), ((1, 0, 2), False),  # in the garage
+    ((0, 4, 3), False), ((0, 4, 7), False),  # finished, retired, and the car is standing
+])
+def test_whether_the_driver_is_driving(own, driving):
+    signals = started(F125SignalTranslator()).signals_of(1.0, lap_data(drivers={0: own}))
+
+    assert values(signals)[Topic.DRIVING] is driving
+
+
+@pytest.mark.parametrize("result", [3, 7])
+def test_after_the_finish_the_drive_goes_on_until_the_car_stops(result):
+    translator = started(F125SignalTranslator())
+    over = lap_data(drivers={0: (0, 4, result)})
+    told = []
+    for speed in (310, 80, 0):
+        translator.signals_of(1.0, telemetry(speed=speed))
+        told.append(values(translator.signals_of(1.0, over))[Topic.DRIVING])
+
+    assert told == [True, True, False]
+
+
+def test_in_the_garage_nobody_drives_whatever_the_speed_says():
+    translator = started(F125SignalTranslator())
+    translator.signals_of(1.0, telemetry(speed=90))
+
+    assert values(translator.signals_of(1.0, lap_data(drivers={0: (1, 0, 2)})))[Topic.DRIVING] is False

@@ -417,6 +417,18 @@
               }
             ],
             "description": "Which sides of the car have another one next to it."
+          },
+          "driving": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving",
+            "description": "On the track or in the pit lane; not in the garage, nor once the car stops after the race."
           }
         },
         "type": "object",
@@ -430,7 +442,8 @@
           "track_limit_warnings",
           "lap_invalid",
           "overtake_aid",
-          "car_alongside"
+          "car_alongside",
+          "driving"
         ],
         "title": "SignalStates",
         "description": "What the game shows the driver now. Empty: not known, as in a pause or before the game tells it."

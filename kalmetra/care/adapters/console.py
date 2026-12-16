@@ -34,6 +34,9 @@ class CareConsole:
         self._emit(self._translate("care.sound_test.library_missing") if missing
                    else self._translate("care.console.sound_lost", error=error))
 
+    def break_suggested(self, minutes: int) -> None:
+        self._emit(self._translate("care.console.break_suggested", minutes=minutes))
+
     def alerts_failed(self, error: Exception) -> None:
         self._emit(self._translate("care.console.alerts_failed", error=error))
 

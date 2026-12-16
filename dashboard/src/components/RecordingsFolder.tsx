@@ -25,7 +25,7 @@ export function RecordingsFolder() {
   }
 
   return (
-    <div className="relative">
+    <div>
       <Button variant="ghost" size="sm" aria-label={t('dashboard.folder.open')} disabled={opening} onClick={open}>
         <FolderOpen />
         <span className="hidden md:inline">{t('dashboard.folder.label')}</span>

@@ -1,6 +1,8 @@
 import { act, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '@/lib/i18n'
+import { care, type CarePreferences } from '@/lib/care'
+import { fakeApi } from '@/test-api'
 import { ENGLISH, PORTUGUESE } from '@/test-data'
 import { CareAlerts } from './CareAlerts'
 
@@ -25,6 +27,7 @@ class FakeSource {
   }
 }
 
+const READING = { large_text: false, read_out: true }
 const BLUE = { id: 1, alert: 'blue_flag', priority: 2, side: 'both', at: 1, params: {} }
 const BESIDE = { id: 3, alert: 'car_alongside', priority: 1, side: 'left', at: 3, params: {} }
 const LIGHT = { id: 2, alert: 'start_light', priority: 1, side: 'left', at: 2, params: { count: 3 } }
@@ -35,7 +38,11 @@ function show(messages = ENGLISH, language = 'en') {
 }
 
 describe('CareAlerts', () => {
-  beforeEach(() => { FakeSource.all = []; vi.stubGlobal('EventSource', FakeSource) })
+  beforeEach(() => {
+    FakeSource.all = []
+    fakeApi({ '/v1/care/preferences': READING })
+    vi.stubGlobal('EventSource', FakeSource)
+  })
   afterEach(() => vi.unstubAllGlobals())
 
   it('follows the stream of alerts of this Kalmetra and stops when closed', () => {
@@ -78,6 +85,34 @@ describe('CareAlerts', () => {
     expect(screen.getByRole('listitem')).toBe(first)
     source.send({ state: 'playing', alerts: [{ ...BESIDE, id: 10, side: 'right' }] })
     expect(screen.getByRole('listitem')).not.toBe(first)
+  })
+
+  it('has larger letters and stays quiet to a screen reader for who saved it so', async () => {
+    fakeApi({ '/v1/care/preferences': { large_text: true, read_out: false } })
+    show().send({ state: 'playing', alerts: [BLUE] })
+
+    await vi.waitFor(() => expect(screen.getByRole('listitem')).toHaveClass('text-5xl'))
+    expect(screen.getByRole('list')).toHaveAttribute('aria-live', 'off')
+  })
+
+  it('has larger letters even when it was opened before the API was up', async () => {
+    fakeApi({})
+    const source = show()
+    source.fail()
+    fakeApi({ '/v1/care/preferences': { large_text: true, read_out: true } })
+    source.send({ state: 'playing', alerts: [BLUE] })
+
+    await vi.waitFor(() => expect(screen.getByRole('listitem')).toHaveClass('text-5xl'))
+  })
+
+  it('follows a change saved in this window without being opened again', async () => {
+    show().send({ state: 'playing', alerts: [BLUE] })
+    expect(screen.getByRole('listitem')).toHaveClass('text-3xl')
+    fakeApi({ '/v1/care/preferences': { large_text: true, read_out: true } })
+
+    await act(async () => { await care.save({} as CarePreferences) })
+
+    await vi.waitFor(() => expect(screen.getByRole('listitem')).toHaveClass('text-5xl'))
   })
 
   it('reads out a second penalty that comes while the first still shows', () => {

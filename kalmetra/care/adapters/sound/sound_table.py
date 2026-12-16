@@ -12,6 +12,7 @@ SOUNDS: dict[str, tuple[Beep, ...]] = {
     "pit": (Beep((440.0,), 0.15, 0.1), Beep((440.0,), 0.15)),
     "overtake_aid": (Beep(_ERS_CHORD, 0.12, 0.08, fades=True), Beep(_ERS_CHORD, 0.12, fades=True)),
     "rules": (Beep((330.0,), 0.2),),
+    "break": (Beep((523.0,), 0.3, 0.05, fades=True), Beep((392.0,), 0.5, fades=True)),
 }
 
 _ONE_EAR_AT_A_TIME = frozenset({"alongside"})  # in both at once it would not say that there are two cars
@@ -39,4 +40,5 @@ SOUND_OF_ALERT = {
     "care.alert.penalty_pending": "rules",
     "care.alert.track_limit_warning": "rules",
     "care.alert.lap_invalidated": "rules",
+    "care.alert.break_reminder": "break",
 }

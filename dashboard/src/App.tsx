@@ -80,7 +80,7 @@ function Shell({ languages, onLanguage, children }: { languages: string[]; onLan
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+        <div className="relative mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <a href="#/" className="flex items-baseline gap-3">
             <span className="flex items-center gap-2.5 text-[21px] font-semibold lowercase tracking-[-0.02em]">
               {/* The mark on its own square in the light theme, as on the site in the dark one. */}

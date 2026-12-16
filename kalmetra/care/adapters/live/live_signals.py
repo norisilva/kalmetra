@@ -41,6 +41,8 @@ class SignalStates(BaseModel):
     overtake_aid: OvertakeAid | None = Field(
         None, description="The aid available now: `wing` is the movable rear wing, `energy` the extra electric power.")
     car_alongside: Alongside | None = Field(None, description="Which sides of the car have another one next to it.")
+    driving: bool | None = Field(
+        None, description="On the track or in the pit lane; not in the garage, nor once the car stops after the race.")
 
 
 class Moment(BaseModel):

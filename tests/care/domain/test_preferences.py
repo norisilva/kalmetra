@@ -18,3 +18,18 @@ def test_alerts_are_heard_only_with_care_and_its_sound_on():
     assert CarePreferences().heard
     assert not CarePreferences(enabled=False).heard
     assert not CarePreferences(sound=False).heard
+
+
+@pytest.mark.parametrize(("change", "code"), [
+    ({"car_alongside_repeat": 0.5}, "invalid-repeat"), ({"car_alongside_repeat": 5.1}, "invalid-repeat"),
+    ({"car_alongside_repeat": -1.0}, "invalid-repeat"), ({"car_alongside_repeat": float("nan")}, "invalid-repeat"),
+    ({"break_every": 29}, "invalid-break-interval"), ({"break_every": 181}, "invalid-break-interval"),
+])
+def test_times_out_of_range_are_refused(change, code):
+    with pytest.raises(InvalidPreferences) as refused:
+        CarePreferences(**change)
+    assert refused.value.code == code
+
+
+def test_a_car_alongside_can_be_told_only_once():
+    assert CarePreferences(car_alongside_repeat=0).car_alongside_repeat == 0

@@ -56,7 +56,7 @@ def test_every_signal_arrives_in_words(channel):
         Signal(Topic.PIT_SPEED_MARGIN_KMH, -3, 100.0), Signal(Topic.PENDING_PENALTIES, 1, 100.0),
         Signal(Topic.TRACK_LIMIT_WARNINGS, 2, 100.0), Signal(Topic.LAP_INVALID, False, 100.0),
         Signal(Topic.OVERTAKE_AID, OvertakeAid.WING, 100.0), Signal(Topic.CAR_ALONGSIDE, Alongside.LEFT, 100.0),
-        Signal(Topic.START_LIGHTS, 3, 100.0)])
+        Signal(Topic.DRIVING, True, 100.0), Signal(Topic.START_LIGHTS, 3, 100.0)])
     channel.receive()
 
     now = channel.now()
@@ -64,15 +64,15 @@ def test_every_signal_arrives_in_words(channel):
     assert now["signals"] == {
         "flag": "blue", "safety_car": "virtual", "in_pit_lane": True, "pit_limiter": False, "pit_speed_margin_kmh": -3,
         "pending_penalties": 1, "track_limit_warnings": 2, "lap_invalid": False, "overtake_aid": "wing",
-        "car_alongside": "left"}
+        "car_alongside": "left", "driving": True}
     [light] = now["moments"]
     assert (light["moment"], light["at"], light["params"]) == ("start_light", 100.0, {"count": 3})
 
 
 def test_the_contract_has_a_field_for_every_state_the_game_tells():
-    moments = {Topic.START_LIGHTS, Topic.LIGHTS_OUT, Topic.RED_FLAG, Topic.SESSION_RESET}
+    no_state = {Topic.START_LIGHTS, Topic.LIGHTS_OUT, Topic.RED_FLAG, Topic.SESSION_RESET, Topic.BREAK_REMINDER}
 
-    assert set(SignalStates.model_fields) == {topic.value for topic in Topic if topic not in moments}
+    assert set(SignalStates.model_fields) == {topic.value for topic in Topic if topic not in no_state}
 
 
 def test_what_does_not_change_is_not_sent_again(channel):

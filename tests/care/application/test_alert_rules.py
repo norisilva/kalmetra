@@ -1,6 +1,7 @@
 import pytest
 
-from kalmetra.care.application.alert_rules import ALERT_SPECS, AlertRules, AlertSwitches
+from kalmetra.care.application.alert_rules import ALERT_SPECS, AlertRules
+from kalmetra.care.application.alert_switches import AlertSwitches
 from kalmetra.care.domain.alerts import Alongside, Flag, OvertakeAid, SafetyCar, Side, Signal, Topic
 from tests.care.fakes import RecordingSink
 
@@ -437,3 +438,55 @@ def test_a_pause_or_a_new_session_ends_the_car_alongside():
 
     assert [alert.at for alert in sink.alerts] == [1.0, 5.0]
     assert sink.ended == [Topic.CAR_ALONGSIDE] * 2
+
+
+def test_a_car_alongside_repeats_as_often_as_the_driver_chose_or_never():
+    for repeat, expected in ((0, [1.0]), (3.0, [1.0, 4.0, 7.0])):
+        rules, sink = make(AlertSwitches(car_alongside_repeat=repeat))
+        feed(rules, (Topic.CAR_ALONGSIDE, Alongside.LEFT, 1.0))
+        for now in range(2, 9):
+            tick(rules, float(now))
+        assert [alert.at for alert in sink.alerts] == expected
+
+
+def break_suggested(rules: AlertRules, at: float = 1.0) -> None:
+    rules.heard(at)
+    rules.announce("break_reminder", Topic.BREAK_REMINDER, at)
+
+
+def test_a_break_reminder_leaves_the_screen_as_soon_as_the_driver_is_driving():
+    rules, sink = make()
+    break_suggested(rules)
+    feed(rules, (Topic.DRIVING, False, 2.0))
+    assert sink.ended == []
+    feed(rules, (Topic.DRIVING, True, 3.0), (Topic.DRIVING, True, 3.1))
+
+    assert sink.ended == [Topic.BREAK_REMINDER]
+
+
+def test_a_break_reminder_stays_when_the_game_goes_quiet_or_another_session_begins():
+    rules, sink = make()
+    break_suggested(rules)
+    rules.tick(5.0)
+    feed(rules, (Topic.SESSION_RESET, None, 6.0))
+    assert sink.ended == []
+    feed(rules, (Topic.DRIVING, True, 7.0))
+
+    assert sink.ended == [Topic.BREAK_REMINDER]
+
+
+def test_every_topic_a_game_tells_has_a_rule():
+    rules, sink = make()
+    for topic in Topic:
+        if topic is not Topic.BREAK_REMINDER:
+            feed(rules, (topic, None, 1.0))
+
+
+def test_alerts_left_open_by_a_session_end_in_the_order_they_came():
+    rules, sink = make()
+    came = [Topic.PIT_SPEED_MARGIN_KMH, Topic.FLAG, Topic.CAR_ALONGSIDE, Topic.SAFETY_CAR, Topic.START_LIGHTS]
+    for topic in came:
+        rules.announce("blue_flag", topic, 1.0)
+    feed(rules, (Topic.SESSION_RESET, None, 2.0))
+
+    assert sink.ended == came

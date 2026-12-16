@@ -14,6 +14,8 @@ CREATE TABLE preference (name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROW
 CREATE TABLE muted_alert (alert TEXT PRIMARY KEY) WITHOUT ROWID;
 """
 _SWITCHES = {"0": False, "1": True}
+_ADDED_LATER = {"car_alongside_repeat": float, "break_every": int, "large_text": _SWITCHES.__getitem__,
+                "read_out": _SWITCHES.__getitem__}  # a file may come from before one of them
 # Waiting cures the other errors, such as a busy file. These say that what is there is no file of ours.
 _DAMAGE = frozenset({sqlite3.SQLITE_ERROR, sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB})
 
@@ -38,7 +40,9 @@ class SqlitePreferences:
                 _refuse_newer(version)
                 saved = dict(db.execute("SELECT name, value FROM preference"))
                 muted = frozenset(row[0] for row in db.execute("SELECT alert FROM muted_alert"))
-            return CarePreferences(_SWITCHES[saved["enabled"]], _SWITCHES[saved["sound"]], int(saved["volume"]), muted)
+            return CarePreferences(_SWITCHES[saved["enabled"]], _SWITCHES[saved["sound"]], int(saved["volume"]), muted,
+                                   **{name: read(saved[name]) for name, read in _ADDED_LATER.items()
+                                      if name in saved})
         except sqlite3.Error as error:
             raise _meaning(error) from error
         except (KeyError, ValueError) as error:
@@ -57,7 +61,10 @@ class SqlitePreferences:
 
     def _write(self, preferences: CarePreferences) -> None:
         values = {"enabled": str(int(preferences.enabled)), "sound": str(int(preferences.sound)),
-                  "volume": str(preferences.volume)}
+                  "volume": str(preferences.volume),
+                  "car_alongside_repeat": str(preferences.car_alongside_repeat),
+                  "break_every": str(preferences.break_every), "large_text": str(int(preferences.large_text)),
+                  "read_out": str(int(preferences.read_out))}
         try:
             with closing(sqlite3.connect(self._database, timeout=2.0, isolation_level=None)) as db:
                 db.execute("BEGIN IMMEDIATE")

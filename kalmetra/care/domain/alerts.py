@@ -13,10 +13,12 @@ class Topic(Enum):
     LAP_INVALID = "lap_invalid"
     OVERTAKE_AID = "overtake_aid"
     CAR_ALONGSIDE = "car_alongside"
+    DRIVING = "driving"
     RED_FLAG = "red_flag"
     START_LIGHTS = "start_lights"
     LIGHTS_OUT = "lights_out"
     SESSION_RESET = "session_reset"
+    BREAK_REMINDER = "break_reminder"  # of an alert only: no game tells it
 
 
 class Flag(IntEnum):

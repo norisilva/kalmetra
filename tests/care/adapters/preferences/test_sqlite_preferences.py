@@ -11,7 +11,8 @@ from kalmetra.care.adapters.preferences.sqlite_preferences import SCHEMA_VERSION
 from kalmetra.care.application.ports import PreferencesDamaged, PreferencesUnavailable
 from kalmetra.care.domain.preferences import CarePreferences
 
-QUIET = CarePreferences(enabled=False, sound=False, volume=30, muted=frozenset({"blue_flag", "yellow_flag"}))
+QUIET = CarePreferences(enabled=False, sound=False, volume=30, muted=frozenset({"blue_flag", "yellow_flag"}),
+                        car_alongside_repeat=2.5, break_every=90, large_text=True, read_out=False)
 
 
 def test_what_is_saved_is_read_back_by_another_program(tmp_path):
@@ -71,7 +72,8 @@ def test_a_database_without_its_tables_is_damaged_too(tmp_path):
     assert store.load() == QUIET
 
 
-@pytest.mark.parametrize(("name", "value"), [("volume", "900"), ("volume", "loud"), ("enabled", "maybe")])
+@pytest.mark.parametrize(("name", "value"), [("volume", "900"), ("volume", "loud"), ("enabled", "maybe"),
+                                              ("break_every", "5"), ("car_alongside_repeat", "nan")])
 def test_a_value_that_makes_no_sense_is_damage_that_saving_repairs(tmp_path, name, value):
     store = SqlitePreferences(tmp_path / "care.db")
     store.save(QUIET)
@@ -125,6 +127,17 @@ def test_a_save_cut_by_a_crash_leaves_what_was_there_before(tmp_path):
 def test_only_preferences_are_kept(tmp_path):
     SqlitePreferences(tmp_path / "care.db").save(QUIET)
     with closing(sqlite3.connect(tmp_path / "care.db")) as db:
-        assert dict(db.execute("SELECT name, value FROM preference")) == {"enabled": "0", "sound": "0", "volume": "30"}
+        assert dict(db.execute("SELECT name, value FROM preference")) == {
+            "enabled": "0", "sound": "0", "volume": "30", "car_alongside_repeat": "2.5", "break_every": "90",
+            "large_text": "1", "read_out": "0"}
         assert [row[0] for row in db.execute("SELECT alert FROM muted_alert ORDER BY alert")] == ["blue_flag",
                                                                                                  "yellow_flag"]
+
+
+def test_a_file_from_before_a_preference_existed_keeps_the_others_and_takes_its_default(tmp_path):
+    store = SqlitePreferences(tmp_path / "care.db")
+    store.save(QUIET)
+    with closing(sqlite3.connect(tmp_path / "care.db")) as db, db:
+        db.execute("DELETE FROM preference WHERE name NOT IN ('enabled', 'sound', 'volume')")
+
+    assert store.load() == CarePreferences(enabled=False, sound=False, volume=30, muted=QUIET.muted)

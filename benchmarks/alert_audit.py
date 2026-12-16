@@ -16,6 +16,8 @@ from pathlib import Path
 from kalmetra.adapters.outbound.f1pcap.recording_files import read_packets
 from kalmetra.care.application.alert_announcer import AlertAnnouncer
 from kalmetra.care.application.alert_rules import AlertRules
+from kalmetra.care.application.alert_switches import AlertSwitches
+from kalmetra.care.application.profiles import PROFILES
 from kalmetra.care.domain.alerts import Side, Topic
 from kalmetra.games.f1_25.care_signals import F125SignalTranslator
 from kalmetra.games.f1_25.packets import CarMotionData, LapData, PacketHeader
@@ -52,7 +54,7 @@ class Session:
 class Audit:
     """The sink of the alerts: files each one under the session it came from."""
 
-    def __init__(self) -> None:
+    def __init__(self, switches: AlertSwitches = AlertSwitches()) -> None:
         self.now = 0.0
         self.sessions: dict[int, Session] = {}
         self.packet_costs: list[float] = []
@@ -61,7 +63,7 @@ class Audit:
         self._last_lap_data: float | None = None
         self._near: deque[tuple[float, dict[int, tuple[float, float]]]] = deque(maxlen=400)
         self._racing: set[int] = set()
-        self._announcer = AlertAnnouncer(F125SignalTranslator(), AlertRules(self), clock=lambda: self.now)
+        self._announcer = AlertAnnouncer(F125SignalTranslator(), AlertRules(self, switches), clock=lambda: self.now)
 
     def announce(self, alert) -> None:
         name = alert.text_key.removeprefix("care.alert.")
@@ -170,6 +172,8 @@ def report(recording: Path, audit: Audit, listed: bool, only: set[str]) -> None:
         by_name = defaultdict(list)
         for alert in session.alerts:
             by_name[alert[3]].append(alert)
+        if minutes > 0.5:
+            print(f"    {'every alert':22s}{len(session.alerts):4d}  {len(session.alerts) / minutes:.2f} a minute")
         for name, count in Counter(alert[3] for alert in session.alerts).most_common():
             rate = f"{count / minutes:.2f} a minute" if minutes > 0.5 else ""
             print(f"    {name:22s}{count:4d}  {rate}")
@@ -188,9 +192,10 @@ def main() -> None:
     parser.add_argument("recordings", type=Path, nargs="+")
     parser.add_argument("--list", action="store_true", help="also show each alert with its time, lap and frame")
     parser.add_argument("--only", action="append", default=[], metavar="ALERT", help="with --list: just this alert")
+    parser.add_argument("--profile", choices=list(PROFILES), default="more_sound", help="as someone who chose it")
     args = parser.parse_args()
     for recording in args.recordings:
-        audit = Audit()
+        audit = Audit(AlertSwitches.wanted(PROFILES[args.profile]))
         audit.run(recording)
         report(recording, audit, args.list, set(args.only))
 

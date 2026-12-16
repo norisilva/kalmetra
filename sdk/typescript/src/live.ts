@@ -12,7 +12,7 @@ export const SIGNALS: Stream<Signals> = {
     schema: 'kalmetra.care.signals.v1', state: 'lost', moments: [], signals: {
       flag: null, safety_car: null, in_pit_lane: null, pit_limiter: null, pit_speed_margin_kmh: null,
       pending_penalties: null, track_limit_warnings: null, lap_invalid: null, overtake_aid: null,
-      car_alongside: null,
+      car_alongside: null, driving: null,
     },
   },
 }

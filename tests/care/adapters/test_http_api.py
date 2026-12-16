@@ -14,7 +14,9 @@ from tests.fakes import FakeFolder, FakeReleases, FakeSettings, fake_game
 from tests.unit.http_api.test_history_api import FakeHistory
 
 ASK = {"X-Kalmetra-Request": "change-care-preferences"}
-QUIET = {"enabled": True, "sound": False, "volume": 30, "muted": ["blue_flag", "yellow_flag"]}
+REST = {"car_alongside_repeat": 1.5, "break_every": 60, "large_text": False, "read_out": True}
+QUIET = {"enabled": True, "sound": False, "volume": 30, "muted": ["blue_flag", "yellow_flag"],
+         "car_alongside_repeat": 0, "break_every": 90, "large_text": True, "read_out": False}
 
 
 class Store:
@@ -46,7 +48,7 @@ def client_with(store: Store, language: str = "en") -> TestClient:
 def test_the_preferences_are_read_as_saved():
     response = client_with(Store()).get("/v1/care/preferences")
     assert response.status_code == 200
-    assert response.json() == {"enabled": True, "sound": True, "volume": 70, "muted": []}
+    assert response.json() == {"enabled": True, "sound": True, "volume": 70, "muted": [], **REST}
 
 
 @pytest.mark.parametrize("error", [None, PreferencesDamaged("not a database")])
@@ -54,7 +56,9 @@ def test_with_nothing_to_read_it_offers_the_defaults_which_saving_then_keeps(err
     store = Store()
     store.saved, store.load_error = None, error
     response = client_with(store).get("/v1/care/preferences")
-    assert (response.status_code, response.json()["volume"]) == (200, 70)
+    assert response.status_code == 200
+    assert response.json() == {"enabled": True, "sound": True, "volume": 70,
+                               "muted": ["lap_invalidated", "track_limit_warning"], **REST}
 
 
 def test_preferences_that_cannot_be_read_now_are_never_shown_as_the_defaults():
@@ -83,7 +87,7 @@ def test_new_preferences_are_saved_and_sent_back():
     response = client_with(store).put("/v1/care/preferences", json=QUIET, headers=ASK)
     assert (response.status_code, response.json()) == (200, QUIET)
     assert response.headers["Cache-Control"] == "no-store"
-    assert store.saved == CarePreferences(True, False, 30, frozenset({"blue_flag", "yellow_flag"}))
+    assert store.saved == CarePreferences(True, False, 30, frozenset({"blue_flag", "yellow_flag"}), 0, 90, True, False)
 
 
 @pytest.mark.parametrize("headers", [{}, {"X-Kalmetra-Request": "change-settings"}], ids=["missing", "other"])
@@ -98,6 +102,8 @@ def test_only_a_request_that_says_so_changes_them(headers):
 
 @pytest.mark.parametrize(("body", "code"), [
     ({**QUIET, "volume": 101}, "care-invalid-volume"), ({**QUIET, "muted": ["horn"]}, "care-unknown-alert"),
+    ({**QUIET, "car_alongside_repeat": 9}, "care-invalid-repeat"),
+    ({**QUIET, "break_every": 5}, "care-invalid-break-interval"),
     ({**QUIET, "volume": "30"}, "invalid-request"), ({"volume": 30}, "invalid-request"),
 ])
 def test_preferences_that_make_no_sense_are_refused_and_nothing_is_saved(body, code):
@@ -118,3 +124,11 @@ def test_preferences_that_cannot_be_written_are_told():
 def test_no_other_web_site_can_read_or_change_them():
     response = client_with(Store()).get("/v1/care/preferences", headers={"Origin": "https://example.com"})
     assert response.status_code == 403
+
+
+def test_every_profile_can_be_listed_with_what_it_sets_and_nothing_of_the_rest():
+    profiles = client_with(Store()).get("/v1/care/preferences/profiles").json()["profiles"]
+
+    assert [profile["name"] for profile in profiles] == ["standard", "more_sound", "on_screen", "essentials"]
+    assert profiles[2] == {"name": "on_screen", "sound": False, "muted": [], "car_alongside_repeat": 1.5,
+                           "large_text": True, "read_out": True}

@@ -1,5 +1,7 @@
 from dataclasses import dataclass
+from enum import IntEnum
 
+from kalmetra.care.application.alert_switches import AlertSwitches
 from kalmetra.care.application.ports import AlertSink
 from kalmetra.care.application.topic_rules import NOT_READ, RULES, Rule
 from kalmetra.care.domain.alerts import Alert, Side, Signal, Topic
@@ -8,38 +10,42 @@ SILENCE_RESETS_AFTER = 0.5
 MOMENT = 5.0  # seconds on the screen for what happened and is over
 
 
+class Level(IntEnum):
+    """The quietest choice in which an alert still comes."""
+
+    URGENT = 1
+    ESSENTIAL = 2
+    ALL = 3
+
+
 @dataclass(frozen=True)
 class AlertSpec:
     priority: int  # 1 is the most urgent
     deadline: float  # seconds an alert may wait before it is no use
+    level: Level
     shown_for: float | None = None  # on a screen; None while the condition behind it holds
 
 
 ALERT_SPECS = {
-    "start_light": AlertSpec(1, 0.2, MOMENT),
-    "lights_out": AlertSpec(1, 0.2, MOMENT),
-    "car_alongside": AlertSpec(1, 0.5),
-    "red_flag": AlertSpec(2, 1.0, MOMENT),
-    "safety_car": AlertSpec(2, 1.0),
-    "virtual_safety_car": AlertSpec(2, 1.0),
-    "yellow_flag": AlertSpec(2, 1.0),
-    "blue_flag": AlertSpec(2, 1.0),
-    "pit_speeding": AlertSpec(2, 0.3),
-    "pit_limiter_on": AlertSpec(3, 1.0),
-    "overtake_aid": AlertSpec(4, 1.0),
-    "penalty_pending": AlertSpec(5, 3.0, MOMENT),
-    "track_limit_warning": AlertSpec(5, 3.0, MOMENT),
-    "lap_invalidated": AlertSpec(6, 3.0, MOMENT),
+    "start_light": AlertSpec(1, 0.2, Level.URGENT, MOMENT),
+    "lights_out": AlertSpec(1, 0.2, Level.URGENT, MOMENT),
+    "car_alongside": AlertSpec(1, 0.5, Level.URGENT),
+    "red_flag": AlertSpec(2, 1.0, Level.URGENT, MOMENT),
+    "safety_car": AlertSpec(2, 1.0, Level.URGENT),
+    "virtual_safety_car": AlertSpec(2, 1.0, Level.URGENT),
+    "yellow_flag": AlertSpec(2, 1.0, Level.ESSENTIAL),
+    "blue_flag": AlertSpec(2, 1.0, Level.ESSENTIAL),
+    "pit_speeding": AlertSpec(2, 0.3, Level.URGENT),
+    "pit_limiter_on": AlertSpec(3, 1.0, Level.ESSENTIAL),
+    "overtake_aid": AlertSpec(4, 1.0, Level.ESSENTIAL),
+    "penalty_pending": AlertSpec(5, 3.0, Level.ESSENTIAL, MOMENT),
+    "track_limit_warning": AlertSpec(5, 3.0, Level.ALL, MOMENT),
+    "lap_invalidated": AlertSpec(6, 3.0, Level.ALL, MOMENT),
+    "break_reminder": AlertSpec(7, 5.0, Level.URGENT, 60.0),  # never while driving, so it is in nobody's way
 }
 
 
-@dataclass(frozen=True)
-class AlertSwitches:
-    enabled: bool = True
-    muted: frozenset[str] = frozenset()
-
-    def allow(self, key: str) -> bool:
-        return self.enabled and key not in self.muted
+_OUTLIVES_THE_GAME = frozenset({Topic.BREAK_REMINDER})  # it comes just as the game goes quiet
 
 
 class AlertRules:
@@ -47,7 +53,7 @@ class AlertRules:
 
     def __init__(self, sink: AlertSink, switches: AlertSwitches = AlertSwitches()) -> None:
         self._sink = sink
-        self._switches = switches
+        self.switches = switches
         self._last_heard: float | None = None
         self._silent = False
         self._start_over()
@@ -69,7 +75,7 @@ class AlertRules:
 
     def switch(self, switches: AlertSwitches) -> None:
         """From now on. An alert switched off while it holds ends here."""
-        self._switches = switches
+        self.switches = switches
         for topic, key in list(self._open_alerts.items()):
             if not switches.allow(key):
                 self.end(topic)
@@ -91,7 +97,7 @@ class AlertRules:
             rule.tick(now)
 
     def announce(self, key: str, topic: Topic, at: float, side: Side = Side.BOTH, **params: object) -> None:
-        if not self._switches.allow(key):
+        if not self.switches.allow(key):
             return
         spec = ALERT_SPECS[key]
         self._open_alerts[topic] = key
@@ -99,7 +105,7 @@ class AlertRules:
                                   spec.shown_for))
 
     def hold(self, key: str | None, topic: Topic, at: float) -> None:
-        if key is None or not self._switches.allow(key):
+        if key is None or not self.switches.allow(key):
             self.end(topic)
         else:
             self.announce(key, topic, at)
@@ -111,8 +117,10 @@ class AlertRules:
     def _forget(self) -> None:
         still_open = self._open_alerts
         self._start_over()  # first: a sink that fails must not keep the old
+        self._open_alerts = {topic: key for topic, key in still_open.items() if topic in _OUTLIVES_THE_GAME}
         for topic in still_open:
-            self._sink.end(topic)
+            if topic not in _OUTLIVES_THE_GAME:
+                self._sink.end(topic)
 
     def _read(self, signal: Signal) -> None:
         rule = self._rule_of[signal.topic]

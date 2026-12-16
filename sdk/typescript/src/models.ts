@@ -147,6 +147,8 @@ export interface SignalStates {
   overtake_aid: 'none' | 'wing' | 'energy' | null
   /** Which sides of the car have another one next to it. */
   car_alongside: 'none' | 'left' | 'right' | 'both' | null
+  /** On the track or in the pit lane; not in the garage, nor once the car stops after the race. */
+  driving: boolean | null
 }
 
 /** Something that happened in the last 5 seconds. */

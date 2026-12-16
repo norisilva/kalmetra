@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, ArrowLeftRight, ArrowRight, Ban, CircleDot, Flag, Gauge, OctagonAlert, Siren, Timer, TriangleAlert, Wind, type LucideIcon,
+  ArrowLeft, ArrowLeftRight, ArrowRight, Ban, CircleDot, Coffee, Flag, Gauge, OctagonAlert, Siren, Timer, TriangleAlert, Wind, type LucideIcon,
 } from 'lucide-react'
 
 /** Every alert shows a symbol beside its words, so colour alone never tells one from another. */
@@ -17,6 +17,7 @@ const SYMBOLS: Record<string, LucideIcon> = {
   penalty_pending: Timer,
   track_limit_warning: Ban,
   lap_invalidated: Ban,
+  break_reminder: Coffee,
 }
 
 const ARROWS: Record<string, LucideIcon> = { left: ArrowLeft, right: ArrowRight, both: ArrowLeftRight }

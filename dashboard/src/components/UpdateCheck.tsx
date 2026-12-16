@@ -23,7 +23,7 @@ export function UpdateCheck() {
   }
 
   return (
-    <div className="relative">
+    <div>
       <Button variant="ghost" size="sm" aria-label={t('dashboard.update.check')} title={t('dashboard.update.privacy')}
         disabled={answer?.state === 'checking'} onClick={check}>
         <CircleArrowUp />

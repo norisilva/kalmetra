@@ -9,9 +9,12 @@ from kalmetra.care.adapters.live_alerts import LiveAlerts
 from kalmetra.care.adapters.sound.audio_output import SoundLibraryMissing, SoundUnavailable
 from kalmetra.care.adapters.sound.sound_alerts import SoundAlerts
 from kalmetra.care.application.preference_watch import PreferenceWatch
+from kalmetra.care.domain.alerts import Alert, Signal, Topic
 from kalmetra.care.domain.preferences import CarePreferences
+from kalmetra.games.f1_25.care_signals import F125SignalTranslator
 from kalmetra.i18n.translator import load_translator
 from tests.care.adapters.sound.fakes import FakeOutput
+from tests.games.f1_25.test_care_signals import lap_data, motion, overtake, session, status, telemetry
 
 NO_SOUND = CarePreferences(sound=False)
 OFF = CarePreferences(enabled=False)
@@ -168,3 +171,55 @@ def test_a_change_that_keeps_the_alerts_playing_says_nothing(recording):
         race.alerts.tick()
         time.sleep(0.005)
     assert race.lines == said
+
+
+class Garage:
+    """A game that says the driver sits in the garage."""
+
+    def signals_of(self, received_at: float, packet: bytes) -> list[Signal]:
+        return [Signal(Topic.DRIVING, False, received_at)]
+
+
+def play(saved: CarePreferences, minutes: int) -> tuple[list[str], list[str]]:
+    """What the screen and the console are told."""
+    now, lines, screen = [0.0], [], FakeScreen()
+    console = CareConsole(load_translator("en", ["kalmetra.care.locales"]), lines.append)
+    alerts = LiveAlerts(Garage(), FakeStore(saved), saved, CareOptions(), console, [screen], clock=lambda: now[0])
+    for second in range(minutes * 60):
+        now[0] = float(second)
+        alerts.handle(now[0], b"")
+        alerts.tick()
+    alerts.close()
+    return [alert.text_key for alert in screen.told if isinstance(alert, Alert)], lines
+
+
+def test_after_an_hour_of_playing_it_suggests_a_break_on_the_screen_and_on_the_console():
+    shown, lines = play(NO_SOUND, minutes=62)
+
+    assert shown == ["care.alert.break_reminder"]
+    assert not [line for line in lines if "failed" in line]
+    assert len([line for line in lines if "60 minutes" in line]) == 1
+
+
+def test_how_long_until_a_break_is_up_to_the_driver():
+    assert play(CarePreferences(sound=False, break_every=30), minutes=62)[0] == [
+        "care.alert.break_reminder"] * 2
+
+
+@pytest.mark.parametrize("saved", [OFF, CarePreferences(muted=frozenset({"break_reminder"}))])
+def test_no_break_is_suggested_to_who_turned_it_off(saved):
+    shown, lines = play(saved, minutes=62)
+
+    assert shown == [] and not [line for line in lines if "60 minutes" in line]
+
+
+def test_what_the_game_really_tells_never_counts_as_a_failure():
+    lines: list[str] = []
+    console = CareConsole(load_translator("en", ["kalmetra.care.locales"]), lines.append)
+    alerts = LiveAlerts(F125SignalTranslator(), FakeStore(NO_SOUND), NO_SOUND, CareOptions(), console, [FakeScreen()])
+    for raw in (session(), session(), session(), lap_data(), telemetry(200), status(), overtake(True), motion()):
+        alerts.handle(time.time(), raw)
+        alerts.tick()
+    alerts.close()
+
+    assert not [line for line in lines if "failed" in line]
