@@ -66,8 +66,9 @@ class LiveApi:
         listener = api_server.local_listener(0)
         self.port = listener.getsockname()[1]
         self.server = uvicorn.Server(api_server.server_config(app))
-        self.thread = threading.Thread(target=self.server.run, kwargs={"sockets": [listener]})
+        self.thread = threading.Thread(target=self.server.run, kwargs={"sockets": [listener]}, daemon=True)
         self.thread.start()
+        assert eventually(lambda: self.server.started)  # until then Linux refuses a connection; Windows tries again
         self.sender = BoardSender(self.boards.getsockname()[1]) if self.boards else None
 
     def get(self, path: str) -> tuple[int, dict]:
