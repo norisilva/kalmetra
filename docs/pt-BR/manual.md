@@ -133,6 +133,7 @@ O `Kalmetra.exe` e, com Python, o `kalmetra` (`pip install "kalmetra[dashboard]"
 | `dashboard` | Só serve as páginas do painel e repassa os pedidos delas para a API (`--port`, `--api-port`) |
 | `index` | Põe no histórico as gravações que faltam |
 | `recover` | Recupera gravações que pararam no meio |
+| `replay` | Envia uma gravação de novo por UDP, para testar sem abrir o jogo programas que leem a telemetria |
 | `update` | Procura versão nova |
 | `care sound-test` | Toca os sons dos avisos no seu fone ([Kalmetra Care](care.md)) |
 
@@ -145,6 +146,22 @@ O `Kalmetra.exe` e, com Python, o `kalmetra` (`pip install "kalmetra[dashboard]"
 | `--game` | `f1_25` |
 | `--no-care`, `--no-sound`, `--volume`, `--screen-port` | os avisos, só desta vez ([Kalmetra Care](care.md)) |
 | `--lang` | o idioma do sistema; `en` ou `pt-BR`, também por `KALMETRA_LANG` |
+
+| Opção do `replay` | Padrão |
+|---|---|
+| `--target` | `127.0.0.1:20777`; repita para enviar a vários programas |
+| `--rate` | `1.0`, a da gravação; `2` é o dobro da velocidade, `max` não espera nada |
+| `--loop` | desligada; recomeça ao chegar ao fim, até o Ctrl+C |
+| `--seek` | `0`; o segundo da gravação em que começa |
+| `--max-pause` | `2`; a maior espera entre pacotes, em segundos, para cortar pausas longas |
+
+`kalmetra replay GRAVACAO.f1pcap` envia cada pacote exatamente como o jogo enviou. No fim, ou no Ctrl+C, mostra os pacotes enviados, os ciclos completos, o tempo que levou e o maior desvio em relação ao ritmo gravado. Bom saber:
+
+- Feche o Kalmetra antes, ou envie para outra porta: ele também escuta na `20777` e gravaria o envio como uma sessão nova.
+- Ele aceita gravações terminadas (`.f1pcap`), não uma ainda em andamento (`.part`).
+- Com `--loop` e um `--seek` avançado numa gravação longa, cada volta começa com alguns segundos de silêncio, enquanto o arquivo é lido até aquele ponto.
+- Com `--rate max`, um programa que lê devagar perde pacotes, como em qualquer envio por UDP.
+- Enviados para outro computador, os pacotes podem levar os nomes de outros pilotos. O Kalmetra avisa ao começar.
 
 `--help` depois de qualquer comando mostra tudo o que ele aceita.
 

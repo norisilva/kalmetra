@@ -5,6 +5,7 @@ import struct
 from collections.abc import Iterable, Iterator
 from datetime import datetime
 from pathlib import Path
+from typing import BinaryIO
 
 from kalmetra.adapters.outbound.f1pcap.capture_format import CompressionMode, F1PktCapFileHeader
 from kalmetra.adapters.outbound.f1pcap.file_claim import try_claim
@@ -39,6 +40,10 @@ class RecordingInUse(Exception):
 
 class UnsupportedRecordingFormat(ValueError):
     pass
+
+
+class DamagedRecording(Exception):
+    """The file ends, or stops making sense, before its last packet."""
 
 
 def _kind(details: SessionDetails | None) -> str:
@@ -196,28 +201,70 @@ class F1pcapRecordingSource:
         return int(found[1]) if found else 1
 
 
+class OpenRecording:
+    """A recording kept open, read from its start as many times as asked."""
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._file = open(path, "rb")
+
+    def packets(self) -> Iterator[tuple[float, bytes]]:
+        """Raises DamagedRecording after the last readable packet when others are missing."""
+        self._file.seek(0)
+        header = _read_header(self._file, self._path)
+        if header is None:
+            return
+        count = 0
+        try:
+            for count, item in enumerate(_read_body(self._file), start=1):
+                yield item
+        except (lzma.LZMAError, EOFError) as error:
+            raise DamagedRecording(self._path) from error
+        if count < header.num_packets:
+            raise DamagedRecording(self._path)
+
+    def close(self) -> None:
+        self._file.close()
+
+    def __enter__(self) -> "OpenRecording":
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.close()
+
+
 def read_packets(path: Path) -> Iterator[tuple[float, bytes]]:
     """Streams (received_at, packet); a cut file yields every complete packet before the cut."""
     with open(path, "rb") as file:
-        header_bytes = file.read(F1PktCapFileHeader.HEADER_LEN)
-        if len(header_bytes) < F1PktCapFileHeader.HEADER_LEN:
-            return  # cut before the header was written: no packets
-        try:
-            header = F1PktCapFileHeader.from_bytes(header_bytes)
-        except ValueError as error:
-            raise UnsupportedRecordingFormat(f"unsupported recording format in {path}") from error
-        if (
-            header.compression_mode is not CompressionMode.GLOBAL_LZMA
-            or header.major_version != FORMAT_MAJOR_VERSION
-            or not header.is_little_endian
-        ):
-            raise UnsupportedRecordingFormat(f"unsupported recording format in {path}")
-        decompressor = lzma.LZMADecompressor(format=lzma.FORMAT_XZ)
-        buffer = bytearray()
-        while not decompressor.eof and (chunk := file.read(_READ_CHUNK_BYTES)):
-            buffer += decompressor.decompress(chunk)
-            consumed = yield from _complete_frames(buffer)
-            del buffer[:consumed]
+        if _read_header(file, path) is not None:
+            yield from _read_body(file)
+
+
+def _read_header(file: BinaryIO, path: Path) -> F1PktCapFileHeader | None:
+    """None when the file was cut before its header was written: it has no packets."""
+    header_bytes = file.read(F1PktCapFileHeader.HEADER_LEN)
+    if len(header_bytes) < F1PktCapFileHeader.HEADER_LEN:
+        return None
+    try:
+        header = F1PktCapFileHeader.from_bytes(header_bytes)
+    except ValueError as error:
+        raise UnsupportedRecordingFormat(f"unsupported recording format in {path}") from error
+    if (
+        header.compression_mode is not CompressionMode.GLOBAL_LZMA
+        or header.major_version != FORMAT_MAJOR_VERSION
+        or not header.is_little_endian
+    ):
+        raise UnsupportedRecordingFormat(f"unsupported recording format in {path}")
+    return header
+
+
+def _read_body(file: BinaryIO) -> Iterator[tuple[float, bytes]]:
+    decompressor = lzma.LZMADecompressor(format=lzma.FORMAT_XZ)
+    buffer = bytearray()
+    while not decompressor.eof and (chunk := file.read(_READ_CHUNK_BYTES)):
+        buffer += decompressor.decompress(chunk)
+        consumed = yield from _complete_frames(buffer)
+        del buffer[:consumed]
 
 
 def _complete_frames(buffer: bytearray) -> Iterator[tuple[float, bytes]]:
