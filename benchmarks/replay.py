@@ -16,6 +16,7 @@ and compresses only when the user saves.
 import argparse
 import asyncio
 import ctypes
+import math
 import multiprocessing as mp
 import os
 import queue
@@ -26,11 +27,14 @@ import sys
 import tempfile
 import threading
 import time
+from collections.abc import Iterator
 from pathlib import Path
 
 from kalmetra.adapters.inbound.udp.packet_feed import UdpPacketFeed
 from kalmetra.adapters.outbound.f1pcap.capture_format import F1PacketCapture
 from kalmetra.adapters.outbound.f1pcap.recording_files import F1pcapRecordingSink, read_packets
+from kalmetra.adapters.outbound.udp.packet_sender import UdpPacketSender
+from kalmetra.application.replay import ReplayPlan, run_replay
 from kalmetra.application.session_recorder import SessionRecorder
 from kalmetra.adapters.process.low_priority import start_low_priority
 from kalmetra.care.adapters.sound.playback_log import Outcome, PlaybackLog
@@ -307,20 +311,22 @@ def recorder_process(mode: str, leftover: Path | None, port_queue, stop_event, r
 
 
 def replay(recording: Path, port: int, speed: float, max_seconds: float | None) -> tuple[int, float]:
-    sent, first_received_at, game_seconds = 0, None, 0.0
-    started = time.perf_counter()
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
+    first_received_at, game_seconds = None, 0.0
+
+    def packets() -> Iterator[tuple[float, bytes]]:
+        nonlocal first_received_at, game_seconds
         for received_at, packet in read_packets(recording):
             first_received_at = received_at if first_received_at is None else first_received_at
+            if max_seconds is not None and received_at - first_received_at > max_seconds:
+                return
             game_seconds = received_at - first_received_at
-            if max_seconds is not None and game_seconds > max_seconds:
-                break
-            delay = game_seconds / speed - (time.perf_counter() - started)
-            if delay > 0.001:
-                time.sleep(delay)
-            sender.sendto(packet, ("127.0.0.1", port))
-            sent += 1
-    return sent, game_seconds
+            yield received_at, packet
+
+    with UdpPacketSender([("127.0.0.1", port)]) as sender:
+        run_replay(packets, sender, ReplayPlan(rate=speed, max_pause=math.inf))
+    if sender.failures:
+        sys.exit(f"the replay could not send every packet, so this run measures nothing: {sender.last_errors}")
+    return sender.sent, game_seconds
 
 
 def wait_for_result(child: mp.Process, results_queue) -> dict:
@@ -358,9 +364,11 @@ def main() -> None:
                              other_program.port if other_program else None, args.care, args.switch_interval,
                              args.sound))
     child.start()
-    sent, game_seconds = replay(args.recording, port_queue.get(timeout=30), args.speed, args.max_seconds)
-    time.sleep(2.0)
-    stop_event.set()
+    try:
+        sent, game_seconds = replay(args.recording, port_queue.get(timeout=30), args.speed, args.max_seconds)
+        time.sleep(2.0)
+    finally:
+        stop_event.set()  # or the recorder would wait forever, and this program for it
     result = wait_for_result(child, results_queue)
     child.join()
 

@@ -9,6 +9,7 @@ from kalmetra.adapters.outbound.f1pcap.file_claim import try_claim
 from kalmetra.adapters.outbound.f1pcap.recording_files import (
     F1pcapRecordingSink,
     F1pcapRecordingSource,
+    OpenRecording,
     RecordingInUse,
     UnsupportedRecordingFormat,
     read_packets,
@@ -288,3 +289,17 @@ def test_the_longest_matching_game_id_owns_a_recording():
 ])
 def test_the_part_of_a_session_comes_from_the_file_name(name, part):
     assert F1pcapRecordingSource().part(name) == part
+
+
+def test_an_open_recording_starts_over_without_opening_the_file_again(sink, monkeypatch):
+    items = packets(2000)
+    path = record(sink, KEY, items)
+
+    with OpenRecording(path) as recording:
+        with monkeypatch.context() as patched:
+            patched.setattr("builtins.open", lambda *args, **kwargs: pytest.fail("opened the file again"))
+            assert next(iter(recording.packets())) == items[0]
+            assert list(recording.packets()) == items
+            assert list(recording.packets()) == items
+
+    path.unlink()  # on Windows this fails while the file is open

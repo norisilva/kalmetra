@@ -1,7 +1,9 @@
+import math
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from kalmetra.application.replay import ReplayProgress
 from kalmetra.domain.recording import RecordedSession, RecordingKey, SessionDetails
 from kalmetra.domain.settings import GameSetupOutcome
 from kalmetra.domain.updates import UpdateCheck
@@ -73,6 +75,49 @@ class ConsoleReporter:
 
     def file_missing(self, path: Path) -> None:
         self._say("cli.file_missing", file=path.name)
+
+    def replaying(self, path: Path, targets: Sequence[str]) -> None:
+        self._say("replay.started", file=path.name, targets=", ".join(targets))
+
+    def replaying_outside(self, targets: Sequence[str]) -> None:
+        self._say("replay.outside", targets=", ".join(targets))
+
+    def replay_finished(self, packets: int, progress: ReplayProgress) -> None:
+        self._say("replay.finished", summary=self._replay_summary(packets, progress))
+
+    def replay_stopped(self, packets: int, progress: ReplayProgress) -> None:
+        self._say("replay.stopped", summary=self._replay_summary(packets, progress))
+
+    def _replay_summary(self, packets: int, progress: ReplayProgress) -> str:
+        summary = self._translate("replay.summary", packets=self._number(packets), cycles=self._number(progress.cycles),
+                                  seconds=f"{progress.elapsed:.2f}")
+        if progress.largest_drift is None:
+            return summary
+        return f"{summary} " + self._translate("replay.drift", milliseconds=f"{progress.largest_drift * 1000:.1f}")
+
+    def replay_not_sent(self, count: int, target: str, error: str) -> None:
+        self._say("replay.not_sent", count=self._number(count), target=target, error=error)
+
+    def replay_unknown_target(self, host: str, error: Exception) -> None:
+        self._say("replay.unknown_target", host=host, error=error)
+
+    def replay_seek_beyond_end(self, seek: float, duration: float) -> None:
+        self._say("replay.seek_beyond_end", seek=seek, duration=math.floor(duration * 100) / 100)
+
+    def replay_unfinished(self, path: Path) -> None:
+        self._say("replay.unfinished", file=path.name)
+
+    def replay_not_a_recording(self, path: Path) -> None:
+        self._say("replay.not_a_recording", file=path.name)
+
+    def replay_empty(self, path: Path) -> None:
+        self._say("replay.empty", file=path.name)
+
+    def replay_damaged(self, path: Path, sent: int) -> None:
+        self._say("replay.damaged", file=path.name, packets=self._number(sent))
+
+    def replay_failed(self, path: Path, error: Exception) -> None:
+        self._say("replay.failed", file=path.name, error=error)
 
     def recovered(self, path: Path) -> None:
         self._say("record.recovered", file=path.name)

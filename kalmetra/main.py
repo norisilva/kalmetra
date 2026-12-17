@@ -29,11 +29,16 @@ from kalmetra.adapters.inbound.cli.arguments import (
 from kalmetra.adapters.inbound.cli.console_output import BackgroundPrinter
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
 from kalmetra.adapters.inbound.cli.console_window import stop_when_closed
+from kalmetra.adapters.inbound.cli.replay_command import ReplayOptions, add_replay_command
 from kalmetra.adapters.inbound.udp.packet_feed import UdpPacketFeed
 from kalmetra.adapters.outbound.f1pcap.recording_files import (
+    EXTENSION,
+    DamagedRecording,
     F1pcapRecordingSink,
     F1pcapRecordingSource,
+    OpenRecording,
     RecordingInUse,
+    UnsupportedRecordingFormat,
     finished_recordings,
     recorded_game,
 )
@@ -45,6 +50,7 @@ from kalmetra.adapters.outbound.sqlite.session_store import (
     SqliteSessionStore,
     upgrade_history,
 )
+from kalmetra.adapters.outbound.udp.packet_sender import UdpPacketSender, UnknownTarget
 from kalmetra.adapters.process.background_work import BackgroundWork, StartBackground
 from kalmetra.adapters.process.low_priority import (
     lower_own_priority,
@@ -61,6 +67,7 @@ from kalmetra.application.classification import FailSafeClassifier
 from kalmetra.application.indexing import index_recordings
 from kalmetra.application.ports import GameModule, GameTelemetrySetup, PacketFeed, ReleaseSourceUnavailable
 from kalmetra.application.recording_loop import run_recording_loop
+from kalmetra.application.replay import EmptyRecording, ReplayProgress, SeekBeyondEnd, run_replay
 from kalmetra.application.session_recorder import SessionRecorder
 from kalmetra.application.updates import UpdateChecker
 from kalmetra.care.adapters.command_line import CareOptions, SoundTestOptions, add_care_command
@@ -328,6 +335,54 @@ def dashboard(options: DashboardOptions, reporter: ConsoleReporter) -> int:
     return 0
 
 
+def replay(options: ReplayOptions, reporter: ConsoleReporter, run_engine: Callable[..., None] = run_replay) -> int:
+    recording = options.recording
+    if not recording.is_file():
+        reporter.file_missing(recording)
+        return 1
+    if recording.suffix != EXTENSION:  # on Windows, reading a recording in progress keeps it from being saved
+        reporter.replay_unfinished(recording)
+        return 1
+    try:
+        sender = UdpPacketSender(options.targets)
+    except UnknownTarget as error:
+        reporter.replay_unknown_target(error.host, error.reason)
+        return 1
+    except KeyboardInterrupt:
+        return 0  # a name can take long to be found
+    with sender:
+        reporter.replaying(recording, [f"{host}:{port}" for host, port in options.targets])
+        if sender.outside_targets:
+            reporter.replaying_outside(sender.outside_targets)
+        progress = ReplayProgress()
+        try:
+            with OpenRecording(recording) as opened:
+                run_engine(opened.packets, sender, options.plan, progress)
+            code = 1 if sender.failures else 0
+            reporter.replay_finished(sender.sent, progress)
+        except KeyboardInterrupt:
+            code = 0
+            reporter.replay_stopped(sender.sent, progress)
+        except SeekBeyondEnd as error:
+            code = 1
+            reporter.replay_seek_beyond_end(options.plan.seek, error.duration)
+        except EmptyRecording:
+            code = 1
+            reporter.replay_empty(recording)
+        except DamagedRecording:
+            code = 1
+            reporter.replay_damaged(recording, sender.sent)
+        except UnsupportedRecordingFormat:
+            code = 1
+            reporter.replay_not_a_recording(recording)
+        except (OSError, ValueError, OverflowError) as error:
+            code = 1
+            reporter.replay_failed(recording, error)
+    for target, count in sender.failures.items():
+        reporter.replay_not_sent(count, target, sender.last_errors[target])
+    return code
+
+
 def update(reporter: ConsoleReporter, checker: UpdateChecker) -> int:
     try:
         check = checker.check()
@@ -484,7 +539,7 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     language = detect_language(requested_language(argv), os.environ.get("KALMETRA_LANG"), locale.getlocale()[0])
     translate = load_translator(language, LOCALE_PACKAGES)
-    options = parse_command(argv, translate, list(GAMES), [add_care_command])
+    options = parse_command(argv, translate, list(GAMES), [add_replay_command, add_care_command])
     if isinstance(options, (RecordOptions, StartOptions)):
         return _record_with_window(options, translate, language)
     if isinstance(options, SoundTestOptions):
@@ -498,6 +553,8 @@ def main(argv: list[str] | None = None) -> int:
         return api(options, reporter, translate, language)
     if isinstance(options, DashboardOptions):
         return dashboard(options, reporter)
+    if isinstance(options, ReplayOptions):
+        return replay(options, reporter)
     return update(reporter, update_checker())
 
 
