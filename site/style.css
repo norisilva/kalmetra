@@ -100,6 +100,36 @@ ul.ticks li::before { content: ""; position: absolute; left: 4px; top: 0.6em; wi
 .principles strong { display: block; font-size: 19px; margin-bottom: 6px; }
 .principles span { color: var(--soft); }
 
+.story-hero { padding-block: 88px 72px; }
+.story-hero h1 { max-width: 15em; }
+.story-video { display: block; width: 100%; height: auto; margin-top: 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--ink); }
+.prose p { color: var(--soft); font-size: 18px; margin: 0 0 18px; max-width: 34em; }
+.wiring { margin: 0; }
+.wiring svg { display: block; width: 100%; height: auto; }
+.wiring path { fill: none; stroke-width: 2; }
+.wiring .noisy { stroke: var(--amber); stroke-opacity: 0.75; }
+.wiring .clean { stroke: var(--signal); }
+.wiring rect { fill: var(--ink-3); stroke: var(--line); }
+.wiring .tool { stroke: var(--signal); }
+.wiring .game { stroke: var(--amber); }
+.wiring .layer { fill: var(--signal); }
+.wiring text { fill: var(--paper); font: 600 17px var(--sans); text-anchor: middle; }
+.wiring .name { fill: var(--ink); }
+.wiring figcaption { color: var(--soft); margin-top: 14px; }
+.wiring strong { color: var(--signal); font: 650 40px/1 var(--mono); margin-right: 8px; }
+.wiring .many { color: var(--amber); }
+.shout { background: var(--ink-2); }
+.shout h2 { font-size: clamp(40px, 8vw, 92px); line-height: 1.05; margin-bottom: 24px; }
+.shout .eyebrow { text-transform: none; line-height: 1.5; letter-spacing: 0; font-size: 17px; }
+.shout .section-lead { margin: 0; }
+.stack { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.stack li { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--ink-3); }
+.stack .mid { background: var(--signal); color: var(--ink); font-weight: 600; }
+.way { display: flex; flex-direction: column; }
+.way p { margin-bottom: 18px; }
+.way a { margin-top: auto; font-weight: 600; }
+.closing { font-size: clamp(36px, 6vw, 64px); font-weight: 700; letter-spacing: -0.03em; margin: 48px 0 20px; }
+
 footer { border-top: 1px solid var(--line); padding: 36px 0 56px; color: var(--soft); font-size: 14px; }
 footer p { margin: 6px 0; }
 

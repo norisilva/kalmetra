@@ -53,6 +53,16 @@ for race in kalmetra.all_sessions(category="race"):
 
 The API, the kits and the file formats are versioned: `v1` only gains fields and routes. See the [API](https://github.com/norisilva/kalmetra/blob/main/docs/en/api.md), the [SDK](https://github.com/norisilva/kalmetra/blob/main/docs/en/sdk.md) and [versions and updates](https://github.com/norisilva/kalmetra/blob/main/docs/en/updates.md).
 
+## Why it exists
+
+I was just another person who played now and then, raced as a hobby and had needs that no game or telemetry program met. I tried every one I could find, paid and free, and started writing my own. Then I looked at the whole scene: overlays, training, support for coaches and leagues, all good ideas, and all of them writing the same adapter for each game again.
+
+We do not need this. YAGNI. It took me back to 2008, to my teacher Franklin Nascimento telling the story of Hibernate: a layer in between, so that each system no longer has to speak the dialect of each database. Replace "database" with "game", and that is Kalmetra.
+
+If you build software for racing games: **integrate** your program, **contribute** if something could be better, or just **[open an issue](https://github.com/norisilva/kalmetra/issues/new)** saying what you need. Read [the whole story](https://norisilva.github.io/kalmetra/story/).
+
+Nori Silva
+
 ## What you get
 
 - **Every session, saved.** Each session goes to its own `.f1pcap` file as you drive, closed on the final results, when a new session starts or after two minutes without data. It is classified while it records: type, track, car and online or offline, decided by most of the session's packets. If the recorder stops unexpectedly, the next start recovers what was already written.

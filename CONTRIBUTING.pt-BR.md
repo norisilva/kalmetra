@@ -4,6 +4,14 @@
 
 O Kalmetra é aberto para qualquer pessoa usar, entender e estender. São bem-vindas contribuições que o mantenham leve, honesto e fácil de estender: um jogo novo, um jeito novo de guardar ou repassar os dados, um idioma novo, uma correção, uma medida.
 
+## Três jeitos de participar
+
+- **Integre.** Use o Kalmetra no seu programa, pela [API](docs/pt-BR/api.md), pelos [kits](docs/pt-BR/sdk.md) ou pelos arquivos, e conte como foi.
+- **Contribua.** Se algo não está bom, melhore. O resto desta página mostra como.
+- **Abra uma issue.** Não precisa de código. Diga de qual jogo ou de quais dados o seu programa precisa, ou o que atrapalhou.
+
+Por que isso importa: [a história do Kalmetra](https://norisilva.github.io/kalmetra/pt-BR/story/).
+
 ## Antes de começar
 
 - Para qualquer coisa maior que uma correção pequena, abra uma issue antes e diga o que quer mudar e por quê. Isso evita trabalho que talvez não encaixe.
