@@ -48,7 +48,7 @@
   "index.added": "Histórico atualizado com {file}.",
   "index.failed": "Não foi possível pôr {file} no histórico: {error}. Será tentado de novo na próxima vez.",
   "index.newer_schema": "O histórico foi gravado por um Kalmetra mais novo. Atualize o Kalmetra para ele continuar em dia.",
-  "cli.api.help": "Serve o painel e a API do histórico neste computador, em prioridade baixa.",
+  "cli.api.help": "Serve a API do histórico neste computador, só dados, em prioridade baixa.",
   "cli.api.port.help": "Porta TCP da API do histórico em 127.0.0.1 (padrão: {default}).",
   "cli.api.game.help": "Jogo cujas configurações o painel mostra (padrão: {default}).",
   "api.listening": "API do histórico em http://127.0.0.1:{port}. Aperte Ctrl+C para parar.",
@@ -90,5 +90,6 @@
   "cli.dashboard.help": "Serve as páginas do painel e repassa os pedidos delas para a API (um programa próprio).",
   "cli.dashboard.port.help": "Porta do painel em 127.0.0.1 (padrão: {default}).",
   "cli.dashboard.api_port.help": "Porta da API que responde ao painel (padrão: {default}).",
+  "dashboard.not_installed": "O painel não está instalado. Para tê-lo: python -m pip install \"kalmetra[dashboard]\".",
   "dashboard.listening": "Painel em http://127.0.0.1:{port}, com a API na porta {api_port}. Aperte Ctrl+C para parar."
 }

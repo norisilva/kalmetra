@@ -79,7 +79,8 @@ def create_app(history: HistoryReader, translate: Translator, version: str, loca
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, problem: RequestValidationError) -> JSONResponse:
-        fields = sorted({str(detail["loc"][-1]) for detail in problem.errors()})
+        # A number is a place in a list, or in a body that is not JSON: what holds it has the name.
+        fields = sorted({[part for part in detail["loc"] if isinstance(part, str)][-1] for detail in problem.errors()})
         return error(422, "invalid-request", fields=", ".join(fields))
 
     @app.exception_handler(HTTPException)

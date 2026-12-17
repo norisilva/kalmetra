@@ -32,7 +32,8 @@ def test_without_the_dashboard_program_the_command_says_how_to_get_it(monkeypatc
 
     code = dashboard(DashboardOptions(0, 8721), ConsoleReporter(load_translator("en"), lines.append))
 
-    assert code == 1 and "kalmetra[dashboard]" in lines[0]
+    assert code == 1
+    assert lines == ['The dashboard is not installed. To get it: python -m pip install "kalmetra[dashboard]".']
 
 
 def test_it_serves_until_it_is_stopped(monkeypatch):

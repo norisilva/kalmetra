@@ -11,6 +11,7 @@ LOOPBACK = "127.0.0.1"
 LOCAL_HOST_NAMES = frozenset({"127.0.0.1", "localhost"})
 SITE = Path(__file__).with_name("site")
 DATA_PREFIX = "/v1"
+API_DESCRIPTION = "/openapi.json"
 # Everything the page needs comes from here; uPlot styles its elements inline.
 CONTENT_POLICY = (
     "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none';"
@@ -82,7 +83,7 @@ class _Handler(BaseHTTPRequestHandler):
         if not self._asked_by_a_local_name():
             return self._problem(403, "invalid-host-or-origin")
         path = urlsplit(self.path).path
-        if path == DATA_PREFIX or path.startswith(DATA_PREFIX + "/"):
+        if path in (DATA_PREFIX, API_DESCRIPTION) or path.startswith(DATA_PREFIX + "/"):
             return self._pass_to_api()  # the Origin goes along: the API knows which pages the user allowed
         if not self._from_a_local_page():
             return self._problem(403, "invalid-host-or-origin")

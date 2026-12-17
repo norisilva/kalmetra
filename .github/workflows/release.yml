@@ -2,7 +2,8 @@ name: Release
 
 # Pushing a tag such as v1.2.0 tests, builds and publishes kalmetra and kalmetra-sdk, then opens the release page
 # with the portable Windows program the tests built.
-# The release page comes last: the dashboard's update check only sees a version once it can be installed.
+# The release page comes last, as a draft: the update check and the download links see the version once someone
+# writes what is new and publishes it.
 on:
   push:
     tags: ["v*.*.*"]
@@ -130,5 +131,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: >-
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes
           --title "Kalmetra ${TAG#v}" dist/windows/* dist/pypi/kalmetra/* dist/pypi/kalmetra-dashboard/* dist/pypi/kalmetra-sdk/* dist/npm/*

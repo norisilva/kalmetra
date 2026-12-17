@@ -11,9 +11,10 @@ from kalmetra.application.ports import ReleaseSourceUnavailable
 from kalmetra.application.updates import UpdateChecker
 from kalmetra.domain.updates import Release
 from kalmetra.i18n.translator import load_translator
-from kalmetra.main import LOCALE_PACKAGES, UPGRADE_COMMAND, update
+from kalmetra.main import LOCALE_PACKAGES, update, upgrade_command
 from tests.fakes import FakeReleases
 
+UPGRADE_COMMAND = "python -m pip install --upgrade kalmetra"
 PAGE = "https://github.com/norisilva/kalmetra/releases/tag/v1.1.0"
 
 
@@ -101,9 +102,18 @@ def test_the_portable_program_is_updated_by_downloading_the_new_one():
                          "and use it in place of the old one.")
 
 
-def test_only_a_python_install_is_updated_with_a_command(monkeypatch):
-    from kalmetra.main import upgrade_command
+@pytest.mark.parametrize(("installed", "package"), [
+    ((), "kalmetra"),
+    (("kalmetra_dashboard",), '"kalmetra[dashboard]"'),
+    (("kalmetra_dashboard", "sounddevice"), '"kalmetra[dashboard,care]"'),
+])
+def test_the_command_to_update_keeps_the_optional_parts_installed(monkeypatch, installed, package):
+    monkeypatch.setattr(kalmetra.main.importlib.util, "find_spec", lambda name: name if name in installed else None)
 
-    assert upgrade_command() == UPGRADE_COMMAND
+    assert upgrade_command() == f"python -m pip install --upgrade {package}"
+
+
+def test_the_portable_program_has_no_command_to_update(monkeypatch):
     monkeypatch.setattr(kalmetra.main.sys, "frozen", True, raising=False)
+
     assert upgrade_command() is None
