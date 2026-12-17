@@ -933,7 +933,7 @@
       },
       "put": {
         "summary": "Change",
-        "description": "The only change this API makes: Kalmetra's own settings, never the history.",
+        "description": "Changes only Kalmetra's own settings, never the history.",
         "operationId": "change_v1_settings_put",
         "parameters": [
           {

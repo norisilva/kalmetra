@@ -1,9 +1,12 @@
+import ast
 import socket
 import threading
+import tomllib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -22,6 +25,8 @@ from kalmetra_sdk import (
 )
 from tests.history_data import key_of
 from tests.sdk.live_api import RELEASE_PAGE, UPGRADE, live_api
+
+KIT = Path(__file__).parents[2] / "sdk" / "python"
 
 
 @pytest.fixture(scope="module")
@@ -79,7 +84,7 @@ def test_languages_and_their_messages(client):
     languages = client.languages()
 
     assert (languages.languages, languages.default) == (["en", "pt-BR"], "en")
-    assert client.messages("en")["dashboard.title"] == "Kalmetra"
+    assert client.messages("en")["cli.description"].startswith("Kalmetra")
 
 
 def test_a_new_version_is_checked_for_on_request(client):
@@ -125,6 +130,14 @@ def test_an_api_error_cut_short_still_keeps_its_status():
         KalmetraClient(url, timeout=2).info()
 
     assert (failure.value.status, failure.value.code) == (500, "http-error")
+
+
+def test_a_dashboard_program_without_its_api_behind_it_is_an_api_not_running():
+    body = b'{"error": {"code": "api-unavailable"}}'
+    answer = b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s" % (len(body), body)
+
+    with answering_once(answer) as (url, _), pytest.raises(KalmetraUnavailable):
+        KalmetraClient(url, timeout=2).info()
 
 
 def test_a_session_that_moves_to_the_next_page_comes_once(client, monkeypatch):
@@ -209,3 +222,11 @@ def test_settings_that_cannot_work_come_back_as_an_api_error(client):
         client.change_settings(KalmetraSettings(telemetry_port=20777, forward_port=20777, configure_game=False))
 
     assert (refused.value.status, refused.value.code) == (422, "settings-same-port")
+
+
+def test_the_kit_is_written_for_the_oldest_python_it_promises():
+    oldest = tomllib.loads((KIT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["requires-python"]
+    version = tuple(map(int, oldest.removeprefix(">=").split(".")))
+
+    for source in (KIT / "src").rglob("*.py"):
+        ast.parse(source.read_text(encoding="utf-8"), feature_version=version)

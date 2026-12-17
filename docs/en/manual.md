@@ -20,11 +20,11 @@ With Python 3.12 or newer, install Kalmetra in an environment of its own and ope
 
 ```
 python3 -m venv kalmetra-env
-kalmetra-env/bin/python -m pip install kalmetra
+kalmetra-env/bin/python -m pip install "kalmetra[dashboard,care]"
 kalmetra-env/bin/kalmetra
 ```
 
-On Windows, use `python` in place of `python3` and `kalmetra-env\Scripts` in place of `kalmetra-env/bin`. From there on, everything works as in steps 3 to 5. Outside Windows, your recordings, history and settings stay in `~/.local/share/kalmetra`.
+On Windows, use `python` in place of `python3` and `kalmetra-env\Scripts` in place of `kalmetra-env/bin`. On Linux, the sounds also need the PortAudio package of the system (`libportaudio2` on Debian and Ubuntu). From there on, everything works as in steps 3 to 5. Outside Windows, your recordings, history and settings stay in `~/.local/share/kalmetra`.
 
 ## 2. Set up the game
 
@@ -62,6 +62,7 @@ The dashboard lives at `http://127.0.0.1:8720`. It shows:
 - each session's results, lap and sector times, and charts of lap times and top speed, comparing your car with any other;
 - in each session, **Export laps (CSV)**, which saves every lap and sector of every car to a file that spreadsheets and other programs open;
 - **Recordings**, which opens the folder with your recordings in Windows Explorer;
+- **Alerts**, a page for a second screen with the alerts that hold now (see [Kalmetra Care](care.md)), and **Alert preferences**;
 - buttons to change the language, switch between light and dark, open the settings and check for a new version.
 
 Other human drivers show up by car index, not by name. Your name and, offline, the AI drivers' names are shown.
@@ -95,10 +96,10 @@ With the Windows file, open a terminal in its folder and write `.\Kalmetra.exe` 
 
 In the game, set the UDP IP Address to the network address of the computer that runs Kalmetra. Windows may ask whether Kalmetra can use the network: allow it on private networks. On Linux and macOS, if there is a firewall, allow UDP port `20777`.
 
-To see the dashboard at the same time, run `kalmetra api` in a second terminal and open `http://127.0.0.1:8720` on that computer. If it is a server with no screen, reach it from your own computer through SSH, and open the same address there:
+To see the dashboard at the same time, run `kalmetra api` in a second terminal and `kalmetra dashboard` in a third, and open `http://127.0.0.1:8730` on that computer. If it is a server with no screen, reach it from your own computer through SSH, and open the same address there:
 
 ```
-ssh -L 8720:127.0.0.1:8720 user@server
+ssh -L 8730:127.0.0.1:8730 user@server
 ```
 
 With more than one game PC, run one Kalmetra for each, with its own `--port` and `--data-dir`.
@@ -123,15 +124,17 @@ If a recording stopped in the middle, for example after a crash or a power cut, 
 
 ## 9. Command line
 
-`Kalmetra.exe` and, with Python, `kalmetra` (`pip install kalmetra`) take the same commands. Without a command, they record and open the dashboard, using the settings of the dashboard.
+`Kalmetra.exe` and, with Python, `kalmetra` (`pip install "kalmetra[dashboard]"`; without `[dashboard]` there is no dashboard, and Kalmetra says so) take the same commands. Without a command, they record and open the dashboard, using the settings of the dashboard, and take `--allow-origin` for [pages of your own](care.md#pages-of-your-own).
 
 | Command | What it does |
 |---|---|
 | `record` | Only records. It uses only its options below, not the settings of the dashboard |
-| `api` | Only serves the dashboard and the API |
+| `api` | Only serves the API, with the data and no pages (`--port`, `--data-dir`, `--game`, `--allow-origin`) |
+| `dashboard` | Only serves the dashboard pages and passes their requests on to the API (`--port`, `--api-port`) |
 | `index` | Adds missing recordings to the history |
 | `recover` | Recovers recordings that stopped in the middle |
 | `update` | Checks for a new version |
+| `care sound-test` | Plays the sounds of the alerts in your headset ([Kalmetra Care](care.md)) |
 
 | Option of `record` | Default |
 |---|---|
@@ -140,6 +143,11 @@ If a recording stopped in the middle, for example after a crash or a power cut, 
 | `--forward-port` | none; passes every packet on to another program on this port of this computer |
 | `--data-dir` | `%LOCALAPPDATA%\Kalmetra\recordings` on Windows, `~/.local/share/kalmetra/recordings` elsewhere |
 | `--game` | `f1_25` |
+| `--no-care`, `--no-sound`, `--volume`, `--screen-port` | the alerts, for this run only ([Kalmetra Care](care.md)) |
 | `--lang` | the system language; `en` or `pt-BR`, also through `KALMETRA_LANG` |
 
 `--help` after any command lists everything it takes.
+
+## 10. Alerts while you drive
+
+Kalmetra Care beeps for the start lights, flags, the safety car, the pit limiter and more, and shows them on the dashboard's **Alerts** page. It is on by default. To turn it off or change the volume, open **Alert preferences** in the dashboard. Everything is in [Kalmetra Care](care.md).

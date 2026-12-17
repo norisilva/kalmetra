@@ -1,0 +1,534 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kalmetra Care, live",
+    "version": "1"
+  },
+  "paths": {
+    "/v1/care/alerts": {
+      "get": {
+        "summary": "Alerts",
+        "description": "The alerts showing now.",
+        "operationId": "alerts_v1_care_alerts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Board"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/care/alerts/stream": {
+      "get": {
+        "summary": "Alerts Stream",
+        "description": "The alerts showing now, and again on each change, as server-sent events.",
+        "operationId": "alerts_stream_v1_care_alerts_stream_get",
+        "responses": {
+          "200": {
+            "description": "Server-sent events: each `data:` line is one `Board`, sent when a program connects and on each change, with a `: still here` line every 15 seconds.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/care/alerts/stats": {
+      "get": {
+        "summary": "Alerts Stats",
+        "description": "What became of the sounds of the alerts in the recording that is open.",
+        "operationId": "alerts_stats_v1_care_alerts_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/care/signals": {
+      "get": {
+        "summary": "Signals",
+        "description": "What the game shows the driver now.",
+        "operationId": "signals_v1_care_signals_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Signals"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/care/signals/stream": {
+      "get": {
+        "summary": "Signals Stream",
+        "description": "What the game shows the driver now, and again on each change, as server-sent events.",
+        "operationId": "signals_stream_v1_care_signals_stream_get",
+        "responses": {
+          "200": {
+            "description": "Server-sent events: each `data:` line is one `Signals`, sent when a program connects and on each change, with a `: still here` line every 15 seconds.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AlertStats": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/State"
+          },
+          "sound": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SoundCounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty when no recording with sound is open."
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "sound"
+        ],
+        "title": "AlertStats"
+      },
+      "Alongside": {
+        "type": "string",
+        "enum": [
+          "none",
+          "left",
+          "right",
+          "both"
+        ],
+        "title": "Alongside"
+      },
+      "Board": {
+        "properties": {
+          "schema": {
+            "type": "string",
+            "const": "kalmetra.care.alerts.v1",
+            "title": "Schema",
+            "default": "kalmetra.care.alerts.v1"
+          },
+          "state": {
+            "$ref": "#/components/schemas/State"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/LiveAlert"
+            },
+            "type": "array",
+            "title": "Alerts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "schema",
+          "state",
+          "alerts"
+        ],
+        "title": "Board",
+        "description": "The alerts showing now, the most urgent first."
+      },
+      "Flag": {
+        "type": "string",
+        "enum": [
+          "none",
+          "green",
+          "blue",
+          "yellow"
+        ],
+        "title": "Flag"
+      },
+      "LiveAlert": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Id"
+          },
+          "alert": {
+            "type": "string",
+            "title": "Alert"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "both",
+              "left",
+              "right"
+            ],
+            "title": "Side"
+          },
+          "at": {
+            "type": "number",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "At"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "const": "count"
+            },
+            "type": "object",
+            "title": "Params",
+            "default": {}
+          },
+          "text_key": {
+            "type": "string",
+            "title": "Text Key",
+            "description": "The key of its text in the language files, which `GET /v1/locales/{language}` serves.",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "alert",
+          "priority",
+          "side",
+          "at",
+          "params",
+          "text_key"
+        ],
+        "title": "LiveAlert",
+        "description": "An alert that is showing now."
+      },
+      "Moment": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Id"
+          },
+          "moment": {
+            "$ref": "#/components/schemas/MomentName"
+          },
+          "at": {
+            "type": "number",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "At"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "const": "count"
+            },
+            "type": "object",
+            "title": "Params",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "moment",
+          "at",
+          "params"
+        ],
+        "title": "Moment",
+        "description": "Something that happened in the last 5 seconds."
+      },
+      "MomentName": {
+        "type": "string",
+        "enum": [
+          "start_light",
+          "lights_out",
+          "red_flag"
+        ],
+        "title": "MomentName"
+      },
+      "OvertakeAid": {
+        "type": "string",
+        "enum": [
+          "none",
+          "wing",
+          "energy"
+        ],
+        "title": "OvertakeAid"
+      },
+      "SafetyCar": {
+        "type": "string",
+        "enum": [
+          "none",
+          "full",
+          "virtual",
+          "formation"
+        ],
+        "title": "SafetyCar"
+      },
+      "SignalStates": {
+        "properties": {
+          "flag": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Flag"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The flag shown to the driver."
+          },
+          "safety_car": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SafetyCar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "in_pit_lane": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Pit Lane"
+          },
+          "pit_limiter": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pit Limiter"
+          },
+          "pit_speed_margin_kmh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pit Speed Margin Kmh",
+            "description": "How far over the pit lane speed limit the car is; below zero when under it. Empty out of the pit lane. Changes at most about 20 times a second."
+          },
+          "pending_penalties": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Penalties",
+            "description": "Penalties still to be served in the pits."
+          },
+          "track_limit_warnings": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Limit Warnings"
+          },
+          "lap_invalid": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lap Invalid"
+          },
+          "overtake_aid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OvertakeAid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The aid available now: `wing` is the movable rear wing, `energy` the extra electric power."
+          },
+          "car_alongside": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Alongside"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which sides of the car have another one next to it."
+          },
+          "driving": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving",
+            "description": "On the track or in the pit lane; not in the garage, nor once the car stops after the race."
+          }
+        },
+        "type": "object",
+        "required": [
+          "flag",
+          "safety_car",
+          "in_pit_lane",
+          "pit_limiter",
+          "pit_speed_margin_kmh",
+          "pending_penalties",
+          "track_limit_warnings",
+          "lap_invalid",
+          "overtake_aid",
+          "car_alongside",
+          "driving"
+        ],
+        "title": "SignalStates",
+        "description": "What the game shows the driver now. Empty: not known, as in a pause or before the game tells it."
+      },
+      "Signals": {
+        "properties": {
+          "schema": {
+            "type": "string",
+            "const": "kalmetra.care.signals.v1",
+            "title": "Schema",
+            "default": "kalmetra.care.signals.v1"
+          },
+          "state": {
+            "$ref": "#/components/schemas/State"
+          },
+          "signals": {
+            "$ref": "#/components/schemas/SignalStates",
+            "default": {}
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/Moment"
+            },
+            "type": "array",
+            "title": "Moments",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "schema",
+          "state",
+          "signals",
+          "moments"
+        ],
+        "title": "Signals",
+        "description": "What the game shows the driver, before any rule of the alerts."
+      },
+      "SoundCounts": {
+        "properties": {
+          "played": {
+            "type": "integer",
+            "title": "Played"
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired",
+            "description": "Too late to be of use when its turn came."
+          },
+          "queue_full": {
+            "type": "integer",
+            "title": "Queue Full"
+          },
+          "muted": {
+            "type": "integer",
+            "title": "Muted",
+            "description": "The sound was turned off."
+          },
+          "no_output": {
+            "type": "integer",
+            "title": "No Output",
+            "description": "There was no sound output to play it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "played",
+          "expired",
+          "queue_full",
+          "muted",
+          "no_output"
+        ],
+        "title": "SoundCounts",
+        "description": "What became of the sound of each alert since the recording opened."
+      },
+      "State": {
+        "type": "string",
+        "enum": [
+          "playing",
+          "waiting",
+          "off",
+          "absent"
+        ],
+        "title": "State"
+      }
+    }
+  }
+}

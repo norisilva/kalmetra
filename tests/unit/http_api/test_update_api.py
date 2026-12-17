@@ -16,7 +16,7 @@ COMMAND = "python -m pip install --upgrade kalmetra"
 
 def client_with(releases: FakeReleases, language: str = "en") -> TestClient:
     app = create_app(FakeHistory(), load_translator(language), version="1.0.0",
-                     locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
+                     locales=LocaleCatalogs((CORE_CATALOG,), "en"),
                      updates=UpdateChecker("1.0.0", releases, COMMAND),
                      settings=FakeSettings(), game=fake_game(), folder=FakeFolder())
     return TestClient(app, base_url="http://127.0.0.1:8720", raise_server_exceptions=False)
@@ -70,7 +70,7 @@ def test_a_web_page_is_not_allowed_to_send_the_header():
 
 def test_the_portable_program_has_no_command_to_update():
     app = create_app(FakeHistory(), load_translator("en"), version="1.0.0",
-                     locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
+                     locales=LocaleCatalogs((CORE_CATALOG,), "en"),
                      updates=UpdateChecker("1.0.0", FakeReleases(Release("1.1.0", PAGE, "")), None),
                      settings=FakeSettings(), game=fake_game(), folder=FakeFolder())
 

@@ -31,7 +31,7 @@ class ClosedFeed:
     port = 20777
     received = dropped = receive_errors = forward_errors = 0
 
-    def __init__(self, port, bind_address, forward_port=None):
+    def __init__(self, port, bind_address, forward_port=None, tap=None):
         pass
 
     def start(self):
@@ -169,7 +169,7 @@ def test_usage_line_is_translated_once(capsys):
 
 
 class WaitingFeed(ClosedFeed):
-    def __init__(self, port, bind_address, forward_port=None):
+    def __init__(self, port, bind_address, forward_port=None, tap=None):
         self._closed = False
 
     def next_packet(self, timeout):

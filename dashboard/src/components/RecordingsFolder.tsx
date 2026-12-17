@@ -18,14 +18,14 @@ export function RecordingsFolder() {
     try {
       await api.openRecordingsFolder()
     } catch (error) {
-      setFailure(error instanceof KalmetraApiError ? error.message : t('dashboard.folder.unavailable'))
+      setFailure(error instanceof KalmetraApiError && error.message !== '' ? error.message : t('dashboard.folder.unavailable'))
     } finally {
       setOpening(false)
     }
   }
 
   return (
-    <div className="relative">
+    <div>
       <Button variant="ghost" size="sm" aria-label={t('dashboard.folder.open')} disabled={opening} onClick={open}>
         <FolderOpen />
         <span className="hidden md:inline">{t('dashboard.folder.label')}</span>

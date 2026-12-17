@@ -17,3 +17,11 @@ describe('routes', () => {
     expect(parseRoute(sessionHref(id))).toEqual({ page: 'session', id })
   })
 })
+
+describe('the page of a module', () => {
+  it('opens only when the module is there', () => {
+    expect(parseRoute('#/alerts', ['alerts'])).toEqual({ page: 'module', name: 'alerts' })
+    expect(parseRoute('#/alerts')).toEqual({ page: 'sessions' })
+    expect(parseRoute('#/alerts', ['other'])).toEqual({ page: 'sessions' })
+  })
+})

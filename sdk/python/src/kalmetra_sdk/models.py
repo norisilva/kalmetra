@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import datetime
 from typing import Any
 
@@ -180,3 +180,103 @@ class KalmetraSettings:
     @classmethod
     def from_json(cls, data: Json) -> "KalmetraSettings":
         return cls(data["telemetry_port"], data["forward_port"], data["configure_game"])
+
+
+@dataclass(frozen=True, slots=True)
+class Alert:
+    id: int
+    alert: str
+    priority: int
+    side: str
+    at: float
+    params: dict[str, int]
+    text_key: str
+
+    @classmethod
+    def from_json(cls, data: Json) -> "Alert":
+        return cls(data["id"], data["alert"], data["priority"], data["side"], data["at"], data["params"],
+                   data["text_key"])
+
+
+@dataclass(frozen=True, slots=True)
+class AlertBoard:
+    """The alerts showing now. `state` is also `lost`, from the kit itself, while the API cannot be reached."""
+
+    schema: str
+    state: str
+    alerts: tuple[Alert, ...]
+
+    @classmethod
+    def from_json(cls, data: Json) -> "AlertBoard":
+        return cls(data["schema"], data["state"], tuple(map(Alert.from_json, data["alerts"])))
+
+
+@dataclass(frozen=True, slots=True)
+class SignalStates:
+    """What the game shows the driver now. None: not known, as in a pause."""
+
+    flag: str | None
+    safety_car: str | None
+    in_pit_lane: bool | None
+    pit_limiter: bool | None
+    pit_speed_margin_kmh: int | None
+    pending_penalties: int | None
+    track_limit_warnings: int | None
+    lap_invalid: bool | None
+    overtake_aid: str | None
+    car_alongside: str | None
+    driving: bool | None
+
+    @classmethod
+    def from_json(cls, data: Json) -> "SignalStates":
+        return cls(**{field.name: data[field.name] for field in fields(cls)})
+
+
+@dataclass(frozen=True, slots=True)
+class Moment:
+    id: int
+    moment: str
+    at: float
+    params: dict[str, int]
+
+    @classmethod
+    def from_json(cls, data: Json) -> "Moment":
+        return cls(data["id"], data["moment"], data["at"], data["params"])
+
+
+@dataclass(frozen=True, slots=True)
+class Signals:
+    """What the game shows the driver, before any rule of the alerts. `state` as in `AlertBoard`."""
+
+    schema: str
+    state: str
+    signals: SignalStates
+    moments: tuple[Moment, ...]
+
+    @classmethod
+    def from_json(cls, data: Json) -> "Signals":
+        return cls(data["schema"], data["state"], SignalStates.from_json(data["signals"]),
+                   tuple(map(Moment.from_json, data["moments"])))
+
+
+@dataclass(frozen=True, slots=True)
+class SoundCounts:
+    played: int
+    expired: int
+    queue_full: int
+    muted: int
+    no_output: int
+
+    @classmethod
+    def from_json(cls, data: Json) -> "SoundCounts":
+        return cls(**{field.name: data[field.name] for field in fields(cls)})
+
+
+@dataclass(frozen=True, slots=True)
+class AlertStats:
+    state: str
+    sound: SoundCounts | None
+
+    @classmethod
+    def from_json(cls, data: Json) -> "AlertStats":
+        return cls(data["state"], None if data["sound"] is None else SoundCounts.from_json(data["sound"]))

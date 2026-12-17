@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kalmetra"
-version = "1.0.0"
-description = "Open game telemetry: lossless recording, an API, Python and TypeScript kits, SQLite history and a dashboard for any program. F1 25 supported today."
+version = "1.1.0"
+description = "Open game telemetry: lossless recording, an API, Python and TypeScript kits, SQLite history and a dashboard for any program, with accessibility alerts for drivers. F1 25 supported today."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE", "third_party_licenses/*"]
@@ -20,8 +20,10 @@ Releases = "https://github.com/norisilva/kalmetra/releases"
 Issues = "https://github.com/norisilva/kalmetra/issues"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "colorama", "deepdiff", "httpx2"]
-package = ["pyinstaller==6.22.3", "pyinstaller-hooks-contrib==2026.11"]  # the portable Windows program
+care = ["sounddevice>=0.5"]  # the sounds of Kalmetra Care
+dashboard = ["kalmetra-dashboard>=1.1.0"]  # the dashboard, a program of its own
+dev = ["pytest>=8", "colorama", "deepdiff", "httpx2", "kalmetra[care,dashboard]"]
+package = ["kalmetra[care,dashboard]", "pyinstaller==6.22.3", "pyinstaller-hooks-contrib==2026.11"]  # the portable Windows program
 
 [project.scripts]
 kalmetra = "kalmetra.main:main"
@@ -30,10 +32,10 @@ kalmetra = "kalmetra.main:main"
 include = ["kalmetra*"]
 
 [tool.setuptools.package-data]
-kalmetra = ["locales/*.json", "games/*/locales/*.json", "adapters/inbound/http_api/dashboard/**/*"]
+kalmetra = ["locales/*.json", "games/*/locales/*.json", "care/locales/*.json"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "dashboard/server/tests"]
 pythonpath = ["sdk/python/src"]  # the Python SDK is tested against the API from source
 python_files = ["test_*.py", "tests_*.py"]
 addopts = "-p no:cacheprovider"

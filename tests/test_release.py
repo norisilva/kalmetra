@@ -12,6 +12,8 @@ def versions() -> dict[str, str]:
     lock = json.loads((ROOT / "sdk" / "typescript" / "package-lock.json").read_text(encoding="utf-8"))
     return {
         "kalmetra": tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"],
+        "kalmetra-dashboard": tomllib.loads(
+            (ROOT / "dashboard" / "server" / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"],
         "kalmetra-sdk (Python)": tomllib.loads(
             (ROOT / "sdk" / "python" / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"],
         "kalmetra-sdk (npm)": package["version"],
@@ -20,11 +22,17 @@ def versions() -> dict[str, str]:
     }
 
 
-def test_the_three_packages_come_out_together_with_one_version():
+def test_the_packages_come_out_together_with_one_version():
     found = versions()
 
     assert len(set(found.values())) == 1, found
     assert re.fullmatch(r"\d+\.\d+\.\d+", found["kalmetra"])
+
+
+def test_the_dashboard_installed_with_kalmetra_is_at_least_of_its_version():
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+
+    assert project["optional-dependencies"]["dashboard"] == [f"kalmetra-dashboard>={project['version']}"]
 
 
 def test_a_release_tag_names_that_version():

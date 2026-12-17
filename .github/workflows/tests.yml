@@ -39,6 +39,15 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build the dashboard, which the program serves
+        working-directory: dashboard
+        run: |
+          npm ci
+          npm run build
+      - run: python -m pip install ./dashboard/server  # the program Kalmetra needs, built just above
       - run: python -m pip install -e ".[dev]"
       - run: python -m pytest -q -W error::ResourceWarning
 
@@ -52,6 +61,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"  # the version the program was tested with; the pinned PyInstaller supports it
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24  # build.ps1 builds the dashboard
       - name: Build
         run: ./packaging/windows/build.ps1
       - name: The program opens as a double click does and stops cleanly

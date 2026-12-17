@@ -53,9 +53,9 @@ def history() -> FakeHistory:
     return FakeHistory()
 
 
-def client_for(history, language: str = "en", host: str = "127.0.0.1:8720", dashboard=None) -> TestClient:
+def client_for(history, language: str = "en", host: str = "127.0.0.1:8720") -> TestClient:
     app = create_app(history, load_translator(language), version="0.2.0", locales=CATALOGS,
-                     dashboard_directory=dashboard, updates=UpdateChecker("0.2.0", FakeReleases(), "update"),
+                     updates=UpdateChecker("0.2.0", FakeReleases(), "update"),
                      settings=FakeSettings(), game=fake_game(), folder=FakeFolder())
     return TestClient(app, base_url=f"http://{host}", raise_server_exceptions=False)
 
@@ -248,62 +248,15 @@ def test_an_unknown_language_is_not_found(history):
     assert (response.status_code, response.json()["error"]["code"]) == (404, "language-not-found")
 
 
-@pytest.fixture
-def dashboard(tmp_path):
-    (tmp_path / "assets").mkdir()
-    (tmp_path / "index.html").write_text("<!doctype html><title>Kalmetra</title>", "utf-8")
-    (tmp_path / "assets" / "app.js").write_text("console.log(1)", "utf-8")
-    return tmp_path
-
-
-def test_the_dashboard_is_served_at_the_root(history, dashboard):
-    client = client_for(history, dashboard=dashboard)
-
-    page = client.get("/")
-    assert page.status_code == 200 and "<title>Kalmetra</title>" in page.text
-    assert client.get("/assets/app.js").text == "console.log(1)"
-    assert client.get("/v1/info").status_code == 200
-
-
-def test_scripts_are_served_as_javascript_whatever_windows_says(history, dashboard, monkeypatch):
-    # Windows takes file types from the registry, where an editor can leave .js as text/plain.
-    import mimetypes
-
-    mimetypes.init()
-    monkeypatch.setitem(mimetypes.types_map, ".js", mimetypes.types_map[".js"])
-    mimetypes.add_type("text/plain", ".js")
-    response = client_for(history, dashboard=dashboard).get("/assets/app.js")
-
-    assert response.headers["content-type"].startswith("text/javascript")
-
-
-def test_the_page_is_checked_again_after_an_update(history, dashboard):
-    client = client_for(history, dashboard=dashboard)
-
-    assert client.get("/").headers["cache-control"] == "no-cache"
-    assert "cache-control" not in client.get("/assets/app.js").headers
-
-
-def test_the_dashboard_loads_nothing_from_outside(history, dashboard):
-    policy = client_for(history, dashboard=dashboard).get("/").headers["content-security-policy"]
-
-    assert "default-src 'self'" in policy and "frame-ancestors 'none'" in policy
-    assert "http" not in policy
-
-
-def test_the_dashboard_keeps_the_host_check(history, dashboard):
-    response = client_for(history, host="attacker.example", dashboard=dashboard).get("/")
+def test_the_host_check_covers_every_path_even_the_ones_that_do_not_exist(history):
+    response = client_for(history, host="attacker.example").get("/")
 
     assert (response.status_code, response.json()["error"]["code"]) == (403, "invalid-host")
 
 
-def test_a_missing_dashboard_file_keeps_the_error_shape(history, dashboard):
-    response = client_for(history, dashboard=dashboard).get("/assets/missing.js")
+def test_the_api_serves_no_pages(history):
+    client = client_for(history)
 
-    assert (response.status_code, response.json()["error"]["code"]) == (404, "not-found")
-
-
-def test_without_a_built_dashboard_the_api_still_serves(history):
-    client = client_for(history, dashboard=None)
-
-    assert client.get("/").status_code == 404 and client.get("/v1/info").status_code == 200
+    for path in ("/", "/index.html", "/assets/app.js"):
+        response = client.get(path)
+        assert (response.status_code, response.json()["error"]["code"]) == (404, "not-found")

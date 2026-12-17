@@ -38,7 +38,7 @@ export function Settings() {
       setLoaded({ ...loaded, settings })
       setStatus({ state: 'saved' })
     } catch (failure) {
-      setStatus(failure instanceof KalmetraApiError ? { state: 'refused', message: failure.message } : { state: 'unavailable' })
+      setStatus(failure instanceof KalmetraApiError && failure.message !== '' ? { state: 'refused', message: failure.message } : { state: 'unavailable' })
     }
   }
 
@@ -48,8 +48,8 @@ export function Settings() {
   }
 
   return (
-    <div className="relative">
-      <Button variant="ghost" size="sm" aria-label={t('dashboard.settings.open')} onClick={open ? () => setOpen(false) : show}>
+    <div>
+      <Button variant="ghost" size="sm" aria-label={t('dashboard.settings.open')} aria-expanded={open} onClick={open ? () => setOpen(false) : show}>
         <SettingsIcon />
         <span className="hidden md:inline">{t('dashboard.settings.open')}</span>
       </Button>

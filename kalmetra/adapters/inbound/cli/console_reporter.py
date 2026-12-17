@@ -47,8 +47,20 @@ class ConsoleReporter:
     def api_listening(self, port: int) -> None:
         self._say("api.listening", port=port)
 
+    def dashboard_listening(self, port: int, api_port: int) -> None:
+        self._say("dashboard.listening", port=port, api_port=api_port)
+
     def dashboard_address(self, url: str) -> None:
         self._say("start.dashboard", url=url)
+
+    def started_without_dashboard(self) -> None:
+        self._say("start.dashboard_not_installed")
+
+    def dashboard_not_installed(self) -> None:
+        self._say("dashboard.not_installed")
+
+    def dashboard_skipped(self, port: int, error: OSError) -> None:
+        self._say("start.dashboard_skipped", port=port, error=error.strerror or error)
 
     def dashboard_unavailable(self, url: str) -> None:
         self._say("start.dashboard_unavailable", url=url)

@@ -30,7 +30,7 @@ def live_api(directory: Path) -> Iterator[str]:
         store.replace(str(directory / "c.f1pcap"), "v1",
                       [session("cc", 60, finished=False, category=SessionCategory.QUALIFYING)])
     app = create_app(SqliteHistoryReader(directory / "kalmetra.db"), load_translator("en"), version="0.2.0",
-                     locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
+                     locales=LocaleCatalogs((CORE_CATALOG,), "en"),
                      updates=UpdateChecker("0.2.0", FakeReleases(Release("0.3.0", RELEASE_PAGE, "Faster.")), UPGRADE),
                      settings=JsonSettingsFile(directory / "settings.json"), game=fake_game(), folder=FakeFolder())
     listener = local_listener(0)

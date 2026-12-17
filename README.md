@@ -6,7 +6,7 @@
 
 <p align="center"><strong>English</strong> | <a href="https://github.com/norisilva/kalmetra/blob/main/README.pt-BR.md">Português (Brasil)</a></p>
 
-Kalmetra is an open layer for game telemetry, by Nori Silva. It records what your game publishes, keeps it in open, documented formats and hands it, clean and organized, to any program: through an API, kits for Python and TypeScript, and files anyone can read. **Kalmetra Care**, its accessibility module, will turn the same data into alerts you can hear and read while you drive. It arrives in the next version.
+Kalmetra is an open layer for game telemetry, by Nori Silva. It records what your game publishes, keeps it in open, documented formats and hands it, clean and organized, to any program: through an API, kits for Python and TypeScript, and files anyone can read. **Kalmetra Care**, its accessibility module, turns the same data into alerts you can hear and read while you drive.
 
 Today it supports **F1 25** with the 2026 telemetry format. More racing games are on the way. It weighs almost nothing on the race and works next to the tools you already use.
 
@@ -26,10 +26,10 @@ Kalmetra runs on Windows, Linux and macOS, on the PC you play on or on another c
 
 | For | How |
 |---|---|
-| Any system with Python 3.12 or newer | `pip install kalmetra`, then `kalmetra` |
-| A home server, a LAN center or another computer | Install it there the same way and run `kalmetra record --bind 0.0.0.0`, then point the game's UDP address to that computer ([how to](https://github.com/norisilva/kalmetra/blob/main/docs/en/manual.md#6-game-on-another-device)) |
+| Any system with Python 3.12 or newer | `pip install "kalmetra[dashboard,care]"`, then `kalmetra`. `dashboard` and `care` (the sounds of Kalmetra Care) are optional: plain `pip install kalmetra` brings the recorder and the API |
+| A home server, a LAN center or another computer | Install it there with `pip install kalmetra` and run `kalmetra record --bind 0.0.0.0`, then point the game's UDP address to that computer ([how to](https://github.com/norisilva/kalmetra/blob/main/docs/en/manual.md#6-game-on-another-device)) |
 | Your own program | `pip install kalmetra-sdk` or `npm install kalmetra-sdk` |
-| The dashboard as a program of its own | Kalmetra Dashboard, in the next version. Today the dashboard comes with Kalmetra |
+| The dashboard as a program of its own | `pip install kalmetra-dashboard`, then `kalmetra-dashboard`: it serves the pages at `http://127.0.0.1:8730` and reads the data from the Kalmetra API |
 
 ## Integrate your program
 
@@ -68,19 +68,22 @@ Nori Silva
 - **Every session, saved.** Each session goes to its own `.f1pcap` file as you drive, closed on the final results, when a new session starts or after two minutes without data. It is classified while it records: type, track, car and online or offline, decided by most of the session's packets. If the recorder stops unexpectedly, the next start recovers what was already written.
 - **A history dashboard** at `http://127.0.0.1:8720`: every session with your result, the results of each race, lap and sector times, and charts of lap times and top speed against any other car.
 - **Works alongside.** Already using another telemetry program? Kalmetra takes the game's packets and passes every one on to that program's port. Nothing changes on its side.
-- **Light on the race.** 1.6% of one processor core with zero packets lost, measured on a 6-minute time trial replayed at game speed. Everything heavy runs afterwards, at idle priority.
+- **Light on the race.** About 6% of one processor core with the alerts on and about 2% without them, with zero packets lost, measured on a 6-minute time trial replayed at game speed. Everything heavy runs afterwards, at idle priority.
 - **Your data, open.** Recordings in a [documented format](https://github.com/norisilva/kalmetra/blob/main/docs/en/recording-format.md), the history in a [SQLite database](https://github.com/norisilva/kalmetra/blob/main/docs/en/database.md) with a versioned schema, an [HTTP API](https://github.com/norisilva/kalmetra/blob/main/docs/en/api.md), and [kits for Python and TypeScript](https://github.com/norisilva/kalmetra/blob/main/docs/en/sdk.md). Each session's laps and sectors export to CSV from the dashboard, and its **Recordings** button opens the folder with your files.
 
-## Kalmetra Care, in the next version
+## Kalmetra Care
 
-Kalmetra Care is the accessibility module of Kalmetra. Racing games show much of what matters as a small signal on the screen. Care takes that same information from the telemetry the game publishes and gives it to the driver another way. It is not in version 1.0.0; this is what the next version brings:
+Kalmetra Care is the accessibility module of Kalmetra. Racing games show much of what matters as a small signal on the screen. Care takes that same information from the telemetry the game publishes and gives it to the driver another way.
 
-- **Sound and words.** Beeps in the headset and an **Alerts** page for a second screen: start lights, flags, safety car, pit limiter, overtake aid, penalties and invalidated laps. Each alert has its own symbol, never only a colour.
-- **Set by each person.** Alerts, sound, volume and each single alert, in the dashboard.
+- **Sound and words.** Beeps in the headset and an **Alerts** page for a second screen: a car alongside (in the ear of its side), start lights, flags, safety car, pit limiter, overtake aid, penalties and invalidated laps. Each alert has its own symbol, never only a colour.
+- **Set by each person.** Profiles to start from, such as everything on the screen or only the essentials, then sound, volume and each single alert, in the dashboard. On by default.
+- **A break reminder.** After an hour of playing, and only when you are not driving.
+- **For other programs too.** The same alerts as a versioned live feed, with one call in the Python and TypeScript kits, so any tool can offer them.
+
+See the [Kalmetra Care guide](https://github.com/norisilva/kalmetra/blob/main/docs/en/care.md).
 
 ## Coming up
 
-- **More accessibility, after that.** Beeps in the left or right ear for a car alongside, accessibility profiles and a break reminder, and the alerts as a versioned feed for other programs and the kits, so any tool can offer them without writing its own accessibility code.
 - **More games.** Other sims, such as iRacing and Assetto Corsa, each as a separate module behind the same interface.
 - **More languages**, through language files.
 
@@ -90,7 +93,7 @@ Kalmetra Care is the accessibility module of Kalmetra. Racing games show much of
 - **Light.** The race comes first: receiving a packet never waits for disk, compression or the database.
 - **Alongside.** Kalmetra works next to any program and never takes the game's port away from it.
 - **Yours.** The recordings and the history are your files, in open formats, to use as you like.
-- **For everyone.** Accessibility is a module of its own, Kalmetra Care, out in the next version.
+- **For everyone.** Accessibility from the start: Kalmetra Care alerts you to flags, the safety car and more, by sound and on screen.
 
 ## Contributing
 

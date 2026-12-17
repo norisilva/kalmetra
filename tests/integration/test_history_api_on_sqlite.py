@@ -15,7 +15,7 @@ def client(tmp_path) -> TestClient:
     with SqliteSessionStore(tmp_path / "kalmetra.db", tmp_path) as store:
         store.replace(str(tmp_path / "a.f1pcap"), "v1", [session("aa", 0)])
     app = create_app(SqliteHistoryReader(tmp_path / "kalmetra.db"), load_translator("en"), version="0.2.0",
-                     locales=LocaleCatalogs((CORE_CATALOG,), "en"), dashboard_directory=None,
+                     locales=LocaleCatalogs((CORE_CATALOG,), "en"),
                      updates=UpdateChecker("0.2.0", FakeReleases(), "update"),
                      settings=FakeSettings(), game=fake_game(), folder=FakeFolder())
     return TestClient(app, base_url="http://127.0.0.1:8720", raise_server_exceptions=False)

@@ -90,7 +90,8 @@ def test_ctrl_c_stops_recovery_quietly(tmp_path):
 def test_kalmetra_runs_as_a_module_to_recover(tmp_path):
     leftover = make_leftover(tmp_path)
 
-    finished = subprocess.run([sys.executable, "-m", "kalmetra", "--lang", "en", "recover", str(leftover)],
+    finished = subprocess.run([sys.executable, "-m", "kalmetra", "--lang", "en", "recover",
+                               "--data-dir", str(tmp_path), str(leftover)],
                               capture_output=True, text=True, timeout=60)
 
     assert finished.returncode == 0 and finished.stdout.startswith("Recovered")

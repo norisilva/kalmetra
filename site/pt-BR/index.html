@@ -50,7 +50,7 @@
       <video class="hero-video still" preload="none" muted playsinline controls width="1280" height="720" poster="../brand/video/kalmetra.short.intro.jpg" aria-label="Vídeo de 10 segundos: linhas de telemetria com ruído saem de um carro de corrida, passam pelo símbolo do Kalmetra e viram curvas lisas que chegam a um notebook, um tablet e um fone.">
         <source src="../brand/video/kalmetra.short.intro.mp4" type="video/mp4">
       </video>
-      <p class="note">Um arquivo portátil, nada para instalar. F1 25 hoje; depois, outros jogos de corrida. O Kalmetra Care chega na próxima versão.</p>
+      <p class="note">Um arquivo portátil, nada para instalar. F1 25 hoje; depois, outros jogos de corrida.</p>
       <p class="note">Também para Linux, macOS e servidores de casa.</p>
     </div>
 
@@ -69,7 +69,7 @@
           <li class="card">
             <h3>Linux, macOS e Windows</h3>
             <p>Com Python 3.12 ou mais novo. O mesmo gravador, a mesma API e o mesmo painel, em qualquer sistema.</p>
-            <pre><code>pip install kalmetra
+            <pre><code>pip install "kalmetra[dashboard,care]"
 kalmetra</code></pre>
           </li>
           <li class="card">
@@ -85,8 +85,10 @@ kalmetra record --bind 0.0.0.0</code></pre>
 npm install kalmetra-sdk</code></pre>
           </li>
           <li class="card">
-            <h3>Kalmetra Dashboard <span class="badge soon">Na próxima versão</span></h3>
-            <p>O painel como um programa próprio. Ele serve as páginas e lê os dados da API do Kalmetra, então dá para instalar um sem o outro. Hoje ele vem junto com o Kalmetra.</p>
+            <h3>Kalmetra Dashboard</h3>
+            <p>O painel como um programa próprio. Ele serve as páginas e lê os dados da API do Kalmetra, então dá para instalar um sem o outro.</p>
+            <pre><code>pip install kalmetra-dashboard
+kalmetra-dashboard</code></pre>
           </li>
         </ul>
         <div class="actions">
@@ -155,7 +157,7 @@ kalmetra = KalmetraClient()
     <section id="care" aria-labelledby="care-title">
       <div class="wrap">
         <p class="eyebrow">Kalmetra Care</p>
-        <h2 id="care-title">Ouça e leia o que o jogo só mostra. <span class="badge soon">Na próxima versão</span></h2>
+        <h2 id="care-title">Ouça e leia o que o jogo só mostra.</h2>
         <p class="section-lead">O Kalmetra Care é o módulo de acessibilidade do Kalmetra. Os jogos de corrida mostram muito do que importa num sinal pequeno na tela. O Care pega essa mesma informação na telemetria que o jogo publica e a entrega ao piloto de outro jeito, enquanto ele corre.</p>
         <ul class="cards">
           <li class="card">
@@ -171,13 +173,14 @@ kalmetra = KalmetraClient()
           <li class="card">
             <span class="figure">Escolha</span>
             <h3>Do jeito de cada pessoa</h3>
-            <p>Ligue ou desligue os avisos, o som ou um aviso só, pelo painel. Uma gravação aberta segue a mudança em até um segundo.</p>
+            <p>Comece por um perfil e depois ligue ou desligue o som ou um aviso só, pelo painel. Uma gravação aberta segue a mudança em até um segundo.</p>
           </li>
         </ul>
         <div class="split examples">
           <div>
             <h3>O que ele avisa</h3>
             <ul class="ticks">
+              <li>Carro ao lado, no ouvido do lado dele.</li>
               <li>Luzes da largada, e quando elas se apagam.</li>
               <li>Bandeiras vermelha, amarela e azul.</li>
               <li>Safety car e safety car virtual.</li>
@@ -187,14 +190,17 @@ kalmetra = KalmetraClient()
             </ul>
           </div>
           <div>
-            <h3>Depois disso <span class="badge soon">Em construção</span></h3>
+            <h3>E mais</h3>
             <ul class="ticks">
-              <li>Bipe no ouvido esquerdo ou direito para carro ao lado.</li>
-              <li>Perfis de acessibilidade, prontos para ajustar.</li>
-              <li>Lembrete de pausa, só fora da pista.</li>
+              <li>Quatro perfis, prontos para ajustar: de todos os avisos a só o essencial.</li>
+              <li>Letras maiores, e avisos que o leitor de tela lê.</li>
+              <li>Lembrete de pausa, só quando você não está dirigindo.</li>
               <li>Os avisos ao vivo num formato com versão, e também nos kits, para qualquer programa oferecer acessibilidade sem começar do zero.</li>
             </ul>
           </div>
+        </div>
+        <div class="actions">
+          <a class="button" href="https://github.com/norisilva/kalmetra/blob/main/docs/pt-BR/care.md">Guia do Kalmetra Care</a>
         </div>
       </div>
     </section>
@@ -210,9 +216,9 @@ kalmetra = KalmetraClient()
             <p>Cada treino, classificação e corrida vai para um arquivo próprio enquanto você corre, fechado quando a sessão termina. Se algo cair, o que já foi gravado fica.</p>
           </li>
           <li class="card">
-            <span class="figure">1,6%</span>
+            <span class="figure">6%</span>
             <h3>Leve na corrida</h3>
-            <p>De um núcleo do processador, sem perder nenhum pacote, medido num contra o relógio de 6 minutos tocado na velocidade do jogo, no nosso PC de teste. O que é pesado roda depois, em prioridade baixa.</p>
+            <p>De um núcleo do processador com os avisos ligados, uns 2% sem eles, sem perder nenhum pacote, medido num contra o relógio de 6 minutos tocado na velocidade do jogo, no nosso PC de teste. O que é pesado roda depois, em prioridade baixa.</p>
           </li>
           <li class="card">
             <span class="figure">Repasse</span>
@@ -248,7 +254,7 @@ kalmetra = KalmetraClient()
           <li><strong>Leve</strong><span>A corrida vem primeiro. Medido, não prometido.</span></li>
           <li><strong>Junto</strong><span>Trabalha ao lado de qualquer programa e nunca toma a porta do jogo.</span></li>
           <li><strong>Seu</strong><span>As gravações e o histórico são arquivos seus, para usar como quiser.</span></li>
-          <li><strong>Para todos</strong><span>A acessibilidade tem um módulo próprio, o Kalmetra Care, que sai na próxima versão.</span></li>
+          <li><strong>Para todos</strong><span>A acessibilidade tem um módulo próprio, o Kalmetra Care.</span></li>
         </ul>
         <div class="actions" style="margin-top: 36px">
           <a class="button primary" href="story/">Por que o Kalmetra existe</a>

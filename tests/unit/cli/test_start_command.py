@@ -1,13 +1,16 @@
 import json
 import socket
 import threading
+import time
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
 from kalmetra.adapters.inbound.cli.arguments import (
-    DEFAULT_API_PORT,
+    START_API_PORT,
+    START_DASHBOARD_PORT,
     DEFAULT_BIND_ADDRESS,
     DEFAULT_PORT,
     RecordOptions,
@@ -28,8 +31,8 @@ def test_no_command_opens_the_recorder_with_the_dashboard():
 
     for argv in ([], ["--lang", "pt-BR"]):
         recording = RecordOptions(DEFAULT_PORT, DEFAULT_BIND_ADDRESS, default_data_directory(), "f1_25")
-        assert parse_command(argv, translate, ["f1_25"]) == StartOptions(recording, DEFAULT_API_PORT,
-                                                                       default_settings_file())
+        assert parse_command(argv, translate, ["f1_25"]) == StartOptions(recording, START_API_PORT,
+                                                                       default_settings_file(), START_DASHBOARD_PORT)
 
 
 def options(directory: Path) -> StartOptions:
@@ -64,9 +67,9 @@ def test_the_dashboard_starts_first_opens_in_the_browser_and_ends_with_the_recor
     code, events = start_with(monkeypatch, tmp_path)
 
     assert code == 0
-    assert events[:2] == ["api", "History"]
-    assert "open http://127.0.0.1:8721/" in events
-    assert events[-2:] == ["terminated", "waited"]
+    assert events[:3] == ["api", "dashboard", "History"]
+    assert "open http://127.0.0.1:8720/" in events
+    assert events[-4:] == ["terminated", "terminated", "waited", "waited"]
     assert "wait" not in events
 
 
@@ -79,10 +82,11 @@ def test_the_dashboard_is_started_on_its_port_with_the_same_recordings(monkeypat
           lambda url: None, wait_to_close=lambda: None, settings=Settings(), game_setup=None)
 
     assert started[0] == ["api", "--port", "8721", "--data-dir", str(tmp_path), "--game", "f1_25"]
+    assert started[1] == ["dashboard", "--port", "8720", "--api-port", "8721"]
 
 
 class BusyFeed:
-    def __init__(self, port, bind_address, forward_port=None):
+    def __init__(self, port, bind_address, forward_port=None, tap=None):
         raise OSError(10048, "address in use")
 
 
@@ -90,7 +94,7 @@ def test_when_the_recorder_cannot_start_the_window_stays_open_to_be_read(monkeyp
     code, events = start_with(monkeypatch, tmp_path, BusyFeed)
 
     assert code == 1
-    assert events[-4:] == ["terminated", "waited", "Press", "wait"]
+    assert events[-6:] == ["terminated", "terminated", "waited", "waited", "Press", "wait"]
 
 
 class _Info(BaseHTTPRequestHandler):
@@ -106,8 +110,11 @@ class _Info(BaseHTTPRequestHandler):
 
 
 class kalmetra_dashboard:
+    def __init__(self, handler=_Info) -> None:
+        self._handler = handler
+
     def __enter__(self) -> int:
-        self._server = ThreadingHTTPServer(("127.0.0.1", 0), _Info)
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler)
         threading.Thread(target=self._server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
         return self._server.server_address[1]
 
@@ -124,6 +131,18 @@ def test_the_browser_opens_once_the_dashboard_answers():
         assert open_when_listening(port, "http://127.0.0.1/", lambda url: opened.append(url) or True, timeout=2.0)
 
     assert opened == ["http://127.0.0.1/"]
+
+
+def test_the_browser_opens_on_a_busy_computer_where_the_first_answers_are_slow():
+    from kalmetra.adapters.process.browser import open_when_listening
+
+    class Slow(_Info):
+        def do_GET(self):
+            time.sleep(1.5)  # the API runs at idle priority
+            super().do_GET()
+
+    with kalmetra_dashboard(Slow) as port:
+        assert open_when_listening(port, "http://127.0.0.1/", lambda url: True, timeout=8.0)
 
 
 def test_the_browser_stays_closed_when_the_dashboard_never_answers():
@@ -160,7 +179,7 @@ def test_an_unexpected_failure_still_stops_the_dashboard_and_waits_to_be_read(mo
     code, events = start_with(monkeypatch, tmp_path)
 
     assert code == 1
-    assert events[-5:] == ["terminated", "waited", "Kalmetra", "Press", "wait"]
+    assert events[-7:] == ["terminated", "terminated", "waited", "waited", "Kalmetra", "Press", "wait"]
 
 
 def test_a_failed_browser_start_is_reported():
@@ -192,7 +211,7 @@ def test_the_browser_does_not_open_another_program_on_the_dashboard_port():
 class RecordedFeed(ClosedFeed):
     made: list[tuple[int, int | None]] = []
 
-    def __init__(self, port, bind_address, forward_port=None):
+    def __init__(self, port, bind_address, forward_port=None, tap=None):
         RecordedFeed.made.append((port, forward_port))
 
 
@@ -273,3 +292,76 @@ def test_the_recorder_alone_can_pass_packets_on_too():
     options = parse_command(["record", "--forward-port", "20777", "--port", "20778"], load_translator("en"), ["f1_25"])
 
     assert (options.port, options.forward_port) == (20778, 20777)
+
+
+def test_the_dashboard_program_is_started_apart_from_the_idle_helpers(monkeypatch, tmp_path):
+    monkeypatch.setattr("kalmetra.main.UdpPacketFeed", ClosedFeed)
+    helpers: list[list[str]] = []
+    pages: list[list[str]] = []
+    console = ConsoleReporter(load_translator("en"), lambda line: None)
+
+    start(options(tmp_path), console, lambda arguments: helpers.append(arguments) or FakeProcess([]),
+          lambda url: None, wait_to_close=lambda: None, settings=Settings(), game_setup=None,
+          start_page=lambda arguments: pages.append(arguments) or FakeProcess([]))
+
+    assert [arguments[0] for arguments in helpers] == ["api", "index"]
+    assert pages == [["dashboard", "--port", "8720", "--api-port", "8721"]]
+
+
+def test_the_allowed_addresses_go_to_the_api(monkeypatch, tmp_path):
+    monkeypatch.setattr("kalmetra.main.UdpPacketFeed", ClosedFeed)
+    helpers: list[list[str]] = []
+
+    start(replace(options(tmp_path), allowed_origins=("http://a.example", "http://b.example")),
+          ConsoleReporter(load_translator("en"), lambda line: None),
+          lambda arguments: helpers.append(arguments) or FakeProcess([]), lambda url: None,
+          wait_to_close=lambda: None, settings=Settings(), game_setup=None)
+
+    assert helpers[0][-4:] == ["--allow-origin", "http://a.example", "--allow-origin", "http://b.example"]
+
+
+def test_without_the_dashboard_program_only_the_api_is_started_and_the_recording_goes_on(monkeypatch, tmp_path):
+    monkeypatch.setattr("kalmetra.main.UdpPacketFeed", ClosedFeed)
+    helpers: list[list[str]] = []
+    pages: list[list[str]] = []
+    opened: list[str] = []
+    lines: list[str] = []
+
+    code = start(options(tmp_path), ConsoleReporter(load_translator("en"), lines.append),
+                 lambda arguments: helpers.append(arguments) or FakeProcess([]), opened.append,
+                 wait_to_close=lambda: None, settings=Settings(), game_setup=None, dashboard_installed=False,
+                 start_page=lambda arguments: pages.append(arguments) or FakeProcess([]))
+
+    assert code == 0 and pages == [] and opened == []
+    assert [arguments[0] for arguments in helpers] == ["api", "index"]
+    assert any("kalmetra[dashboard]" in line for line in lines)
+
+
+def test_a_port_for_the_api_that_another_program_holds_still_records_without_the_dashboard(monkeypatch, tmp_path):
+    monkeypatch.setattr("kalmetra.main.UdpPacketFeed", ClosedFeed)
+    started: list[list[str]] = []
+    lines: list[str] = []
+    with socket.socket() as other:
+        other.bind(("127.0.0.1", 0))
+        taken = StartOptions(RecordOptions(DEFAULT_PORT, DEFAULT_BIND_ADDRESS, tmp_path, "f1_25"),
+                             other.getsockname()[1], tmp_path / "settings.json")
+        opened: list[str] = []
+        code = start(taken, ConsoleReporter(load_translator("en"), lines.append),
+                     lambda arguments: started.append(arguments) or FakeProcess([]), opened.append,
+                     wait_to_close=lambda: None, settings=Settings(), game_setup=None)
+    assert code == 0 and opened == []
+    assert [arguments[0] for arguments in started] == ["index"]
+    assert str(taken.api_port) in lines[0] and "recording goes on" in lines[0]
+
+
+def test_when_the_dashboard_program_cannot_be_started_the_api_does_not_stay_behind(monkeypatch, tmp_path):
+    monkeypatch.setattr("kalmetra.main.UdpPacketFeed", ClosedFeed)
+    events: list[str] = []
+
+    def no_page(arguments):
+        raise OSError("blocked")
+
+    code = start(options(tmp_path), ConsoleReporter(load_translator("en"), lambda line: None),
+                 lambda arguments: FakeProcess(events), lambda url: None, wait_to_close=lambda: None,
+                 settings=Settings(), game_setup=None, start_page=no_page)
+    assert code == 1 and events == ["terminated", "waited"]

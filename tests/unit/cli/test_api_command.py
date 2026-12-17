@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from fastapi.testclient import TestClient
 
 from kalmetra.adapters.inbound.cli.arguments import ApiOptions, default_settings_file, parse_command
 from kalmetra.adapters.inbound.cli.console_reporter import ConsoleReporter
@@ -52,7 +53,7 @@ def test_the_api_listens_only_on_this_computer(tmp_path):
     assert exit_code == 0
     [(app, (address, port))] = served
     assert address == "127.0.0.1" and app.openapi()["info"]["title"] == "Kalmetra"
-    assert lines == [f"History dashboard and API at http://127.0.0.1:{port}. Press Ctrl+C to stop."]
+    assert lines == [f"History API at http://127.0.0.1:{port}. Press Ctrl+C to stop."]
 
 
 def serve_nothing(tmp_path, lines: list[str] | None = None) -> int:
@@ -88,7 +89,7 @@ def test_a_history_from_a_newer_kalmetra_is_reported_and_still_served(tmp_path):
 
     assert serve_nothing(tmp_path, lines) == 0
 
-    assert len(lines) == 2 and lines[1].startswith("History dashboard and API")
+    assert len(lines) == 2 and lines[1].startswith("History API")
 
 
 def test_a_current_history_is_served_without_waiting_for_the_indexer(tmp_path):
@@ -136,14 +137,15 @@ def test_the_recorder_does_not_load_the_api_libraries():
     assert loaded == "False"
 
 
-def test_the_built_dashboard_ships_with_every_file_its_page_asks_for():
-    from kalmetra.adapters.inbound.http_api.server import built_dashboard
+def test_the_api_package_holds_no_page_and_loads_no_dashboard_code():
+    import kalmetra
 
-    dashboard = built_dashboard()
-    assert dashboard is not None, "build it with: cd dashboard && npm run build"
-    page = (dashboard / "index.html").read_text("utf-8")
-    for asset in re.findall(r'(?:src|href)="/([^"]+)"', page):
-        assert (dashboard / asset).is_file(), asset
+    root = Path(kalmetra.__file__).parent
+    assert not [file for file in root.rglob("*") if file.suffix in (".html", ".js", ".css")]
+    assert not list(root.rglob("dashboard"))
+    code = "import sys, kalmetra.main; print('kalmetra_dashboard' in sys.modules)"
+    imported = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.strip()
+    assert imported == "False"
 
 
 def test_programs_the_dashboard_opens_do_not_get_the_packaged_programs_variables(tmp_path, monkeypatch):
@@ -155,3 +157,49 @@ def test_programs_the_dashboard_opens_do_not_get_the_packaged_programs_variables
 
     assert "_PYI_APPLICATION_HOME_DIR" not in os.environ
     assert os.environ["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
+
+
+@pytest.mark.parametrize("command", [[], ["api"]])
+def test_pages_of_other_addresses_are_allowed_one_by_one(command):
+    options = parse_command([*command, "--allow-origin", "http://localhost:3000", "--allow-origin",
+                             "HTTPS://Overlay.example/"], load_translator("en"), ["f1_25"])
+
+    assert options.allowed_origins == ("http://localhost:3000", "https://overlay.example")
+    assert parse_command(command, load_translator("en"), ["f1_25"]).allowed_origins == ()
+
+
+@pytest.mark.parametrize(("typed", "as_the_browser_says"), [
+    ("http://localhost:80", "http://localhost"), ("https://overlay.example:443/", "https://overlay.example"),
+    ("http://localhost:", "http://localhost"), ("https://overlay.example:80", "https://overlay.example:80"),
+    ("http://[::1]:3000", "http://[::1]:3000"), ("http://my_pc.local:03000", "http://my_pc.local:3000"),
+])
+def test_an_address_is_taken_as_the_browser_writes_it(typed, as_the_browser_says):
+    options = parse_command(["api", "--allow-origin", typed], load_translator("en"), ["f1_25"])
+
+    assert options.allowed_origins == (as_the_browser_says,)
+
+
+@pytest.mark.parametrize("origin", ["null", "*", "overlay.example", "file:///C:/page.html", "https://a.example/page",
+                                    "https://", "https://a.example:port", "https://user@a.example", "https://*.example.com",
+                                    "http://a b", "http://münchen.example", "http://a.example:70000",
+                                    "http://a.example?x", "http://a.example#x"])
+def test_what_is_no_address_of_a_site_is_refused_in_the_users_language(origin, capsys):
+    with pytest.raises(SystemExit):
+        parse_command(["api", "--allow-origin", origin], load_translator("pt-BR"), ["f1_25"])
+
+    assert "endereço inválido" in capsys.readouterr().err
+
+
+def test_an_allowed_page_reads_the_live_alerts_of_the_running_api_and_not_its_history(tmp_path):
+    answers = []
+
+    def serve(app, listener) -> None:
+        client = TestClient(app, base_url="http://127.0.0.1:8720")
+        answers.extend(client.get(path, headers={"Origin": "http://overlay.example"}).status_code for path in (
+            "/v1/care/alerts", "/v1/care/signals", "/v1/locales/en", "/v1/care/preferences", "/v1/info"))
+
+    api(ApiOptions(0, tmp_path, tmp_path / "settings.json", "f1_25", ("http://overlay.example",)),
+        ConsoleReporter(load_translator("en"), lambda line: None), load_translator("en"), "en",
+        lower_priority=lambda: None, serve=serve)
+
+    assert answers == [200, 200, 200, 403, 403]
