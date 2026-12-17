@@ -22,7 +22,7 @@ Cada aviso também aparece na página **Avisos** do painel, em palavras e com um
 
 O aviso de **carro ao lado** conta os carros emparelhados com o seu na pista, até 6 metros para o lado, do meio de um carro ao meio do outro. Carros no box e carros numa pista que passa por cima ou por baixo não contam. Nada toca com você no box, no contra o relógio ou na classificação de uma volta só, em que os outros carros são fantasmas. Na página **Avisos**, ele ocupa a metade da tela do lado dele, com uma seta e a palavra. Use fone, e confira com `kalmetra care sound-test` se ele está do lado certo.
 
-O **lembrete de pausa** conta o tempo com o jogo aberto e rodando; dez minutos fora contam como pausa, e a conta recomeça. Ele nunca vem com você dirigindo: espera dez segundos na garagem, num menu, numa pausa ou com o carro parado depois da corrida, e sai da tela assim que você volta a dirigir. Nada sobre quanto tempo você joga fica guardado.
+O **lembrete de pausa** conta o tempo com o jogo aberto e rodando; dez minutos fora contam como pausa, e a conta recomeça; uma parada mais curta continua na conta. Ele nunca vem com você dirigindo: espera dez segundos na garagem, num menu, numa pausa ou com o carro parado depois da corrida, e sai da tela assim que você volta a dirigir. Nada sobre quanto tempo você joga fica guardado.
 
 Rode `kalmetra care sound-test --all` para ouvir cada som no fone, um de cada vez (`--volume N` muda o volume, de 0 a 100).
 
@@ -67,7 +67,7 @@ Sob `/v1/care`, com as mesmas proteções do resto da [API](api.md).
 | Rota | O que faz |
 |---|---|
 | `GET /v1/care/preferences` | As preferências, com os nomes do `care.db` e os avisos que não chegam em `muted` |
-| `PUT /v1/care/preferences` | Troca todas as preferências. Pede o cabeçalho `X-Kalmetra-Request: change-care-preferences` |
+| `PUT /v1/care/preferences` | Troca todas as preferências. Pede o cabeçalho `X-Kalmetra-Request: change-care-preferences`, senão responde `403 care-change-not-asked`. Um valor fora do limite responde `422`: `care-invalid-volume`, `care-invalid-repeat`, `care-invalid-break-interval` ou `care-unknown-alert` |
 | `GET /v1/care/preferences/alerts` | Os nomes dos avisos que podem ser calados, o mais urgente primeiro |
 | `GET /v1/care/preferences/profiles` | Os perfis, com o que cada um define. Os textos deles são `care.profile.{name}` e `care.profile.{name}.about` em `GET /v1/locales/{language}` |
 | `GET /v1/care/alerts` | Os avisos à mostra agora: `state` (`playing`, `waiting`, `off` ou `absent`) e `alerts` |

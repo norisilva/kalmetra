@@ -26,10 +26,10 @@ O Kalmetra roda no Windows, no Linux e no macOS, no PC em que você joga ou em o
 
 | Para | Como |
 |---|---|
-| Qualquer sistema com Python 3.12 ou mais novo | `pip install "kalmetra[dashboard]"` e depois `kalmetra`. O `pip install kalmetra` simples deixa o painel de fora: você ainda tem o gravador e a API |
-| Um servidor de casa, uma lan house ou outro computador | Instale lá do mesmo jeito, rode `kalmetra record --bind 0.0.0.0` e aponte o endereço UDP do jogo para esse computador ([como fazer](docs/pt-BR/manual.md#6-jogo-em-outro-aparelho)) |
+| Qualquer sistema com Python 3.12 ou mais novo | `pip install "kalmetra[dashboard,care]"` e depois `kalmetra`. O `dashboard` (o painel) e o `care` (os sons do Kalmetra Care) são opcionais: o `pip install kalmetra` simples traz o gravador e a API |
+| Um servidor de casa, uma lan house ou outro computador | Instale lá com `pip install kalmetra`, rode `kalmetra record --bind 0.0.0.0` e aponte o endereço UDP do jogo para esse computador ([como fazer](docs/pt-BR/manual.md#6-jogo-em-outro-aparelho)) |
 | O seu programa | `pip install kalmetra-sdk` ou `npm install kalmetra-sdk` |
-| O painel como um programa próprio | `pip install kalmetra-dashboard` e depois `kalmetra-dashboard`: ele serve as páginas e lê os dados da API do Kalmetra |
+| O painel como um programa próprio | `pip install kalmetra-dashboard` e depois `kalmetra-dashboard`: ele serve as páginas em `http://127.0.0.1:8730` e lê os dados da API do Kalmetra |
 
 ## Integrar seu programa
 
@@ -68,7 +68,7 @@ Nori Silva
 - **Cada sessão, salva.** Cada sessão vai para um arquivo `.f1pcap` próprio enquanto você corre, fechado no resultado final, quando começa outra sessão ou depois de dois minutos sem dados. Ela é classificada enquanto grava: tipo, pista, carro e online ou offline, decididos pela maioria dos pacotes da sessão. Se o gravador parar de repente, a próxima abertura recupera o que já tinha sido gravado.
 - **Um painel do histórico** em `http://127.0.0.1:8720`: todas as sessões com o seu resultado, o resultado de cada corrida, tempos de volta e de setor, e gráficos de tempo de volta e de velocidade máxima contra qualquer outro carro.
 - **Trabalha junto.** Já usa outro programa de telemetria? O Kalmetra recebe os pacotes do jogo e repassa cada um para a porta desse programa. Nada muda do lado dele.
-- **Leve na corrida.** 1,6% de um núcleo do processador sem perder nenhum pacote, medido num contra o relógio de 6 minutos tocado na velocidade do jogo. O que é pesado roda depois, em prioridade baixa.
+- **Leve na corrida.** Cerca de 6% de um núcleo do processador com os avisos ligados, e uns 2% sem eles, sem perder nenhum pacote, medido num contra o relógio de 6 minutos tocado na velocidade do jogo. O que é pesado roda depois, em prioridade baixa.
 - **Seus dados, abertos.** Gravações num [formato documentado](docs/pt-BR/recording-format.md), o histórico num [banco SQLite](docs/pt-BR/database.md) com esquema versionado, uma [API HTTP](docs/pt-BR/api.md) e [kits para Python e TypeScript](docs/pt-BR/sdk.md). As voltas e os setores de cada sessão saem em CSV pelo painel, e o botão **Gravações** abre a pasta com os seus arquivos.
 
 ## Kalmetra Care

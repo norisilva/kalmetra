@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kalmetra-dashboard"
-version = "1.0.0"
+version = "1.1.0"
 description = "The Kalmetra dashboard as a program of its own: it serves the pages and passes the requests for data on to the Kalmetra API."
 license = "MIT"
 license-files = ["LICENSE"]

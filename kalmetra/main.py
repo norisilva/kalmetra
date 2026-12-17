@@ -104,7 +104,7 @@ LOCALE_PACKAGES = (CORE_CATALOG, "kalmetra.care.locales", *(game.locale_catalog 
 # What a page of an address the user allows may read: never the history or the settings.
 SHARED_PATHS = ("/v1/care/alerts", "/v1/care/signals", "/v1/locales")
 RELEASES_REPOSITORY = "norisilva/kalmetra"
-UPGRADE_COMMAND = "python -m pip install --upgrade kalmetra"
+OPTIONAL_PARTS = {"dashboard": "kalmetra_dashboard", "care": "sounddevice"}  # each extra, and the module it brings
 
 
 def start_recording_thread(feed: PacketFeed, recorder: SessionRecorder) -> tuple[threading.Thread, list[BaseException]]:
@@ -215,7 +215,7 @@ def start(options: StartOptions, reporter: ConsoleReporter, start_background: St
             reporter.dashboard_address(url)
             open_dashboard(url)
         else:
-            reporter.dashboard_not_installed()
+            reporter.started_without_dashboard()
         code = record(recording, reporter, start_background, stop, care_of)
     except Exception as error:
         code, failure = 1, error
@@ -468,7 +468,10 @@ def update_checker() -> UpdateChecker:
 
 
 def upgrade_command() -> str | None:
-    return None if getattr(sys, "frozen", False) else UPGRADE_COMMAND
+    if getattr(sys, "frozen", False):
+        return None
+    installed = ",".join(part for part, module in OPTIONAL_PARTS.items() if importlib.util.find_spec(module) is not None)
+    return "python -m pip install --upgrade " + (f'"kalmetra[{installed}]"' if installed else "kalmetra")
 
 
 def _upgrade_history(database: Path, reporter: ConsoleReporter) -> None:

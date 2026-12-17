@@ -50,7 +50,7 @@
       <video class="hero-video still" preload="none" muted playsinline controls width="1280" height="720" poster="brand/video/kalmetra.short.intro.jpg" aria-label="Video, 10 seconds: noisy telemetry lines leave a race car, pass through the Kalmetra mark and come out as smooth curves that reach a laptop, a tablet and a headset.">
         <source src="brand/video/kalmetra.short.intro.mp4" type="video/mp4">
       </video>
-      <p class="note">One portable file, nothing to install. F1 25 today; more racing games next. Kalmetra Care arrives in the next version.</p>
+      <p class="note">One portable file, nothing to install. F1 25 today; more racing games next.</p>
       <p class="note">Also for Linux, macOS and home servers.</p>
     </div>
 
@@ -69,7 +69,7 @@
           <li class="card">
             <h3>Linux, macOS and Windows</h3>
             <p>With Python 3.12 or newer. The same recorder, API and dashboard, on any system.</p>
-            <pre><code>pip install kalmetra
+            <pre><code>pip install "kalmetra[dashboard,care]"
 kalmetra</code></pre>
           </li>
           <li class="card">
@@ -85,8 +85,10 @@ kalmetra record --bind 0.0.0.0</code></pre>
 npm install kalmetra-sdk</code></pre>
           </li>
           <li class="card">
-            <h3>Kalmetra Dashboard <span class="badge soon">In the next version</span></h3>
-            <p>The dashboard as a program of its own. It serves the pages and reads the data from the Kalmetra API, so you can install one without the other. Today it comes with Kalmetra.</p>
+            <h3>Kalmetra Dashboard</h3>
+            <p>The dashboard as a program of its own. It serves the pages and reads the data from the Kalmetra API, so you can install one without the other.</p>
+            <pre><code>pip install kalmetra-dashboard
+kalmetra-dashboard</code></pre>
           </li>
         </ul>
         <div class="actions">
@@ -155,7 +157,7 @@ kalmetra = KalmetraClient()
     <section id="care" aria-labelledby="care-title">
       <div class="wrap">
         <p class="eyebrow">Kalmetra Care</p>
-        <h2 id="care-title">Hear and read what the game only shows. <span class="badge soon">In the next version</span></h2>
+        <h2 id="care-title">Hear and read what the game only shows.</h2>
         <p class="section-lead">Kalmetra Care is the accessibility module of Kalmetra. Racing games show much of what matters as a small signal on the screen. Care takes that same information from the telemetry the game publishes and gives it to the driver another way, while they drive.</p>
         <ul class="cards">
           <li class="card">
@@ -171,13 +173,14 @@ kalmetra = KalmetraClient()
           <li class="card">
             <span class="figure">Choice</span>
             <h3>Set by each person</h3>
-            <p>Turn alerts, sound or a single alert on or off in the dashboard. An open recording follows the change within a second.</p>
+            <p>Start from a profile, then turn sound or a single alert on or off in the dashboard. An open recording follows the change within a second.</p>
           </li>
         </ul>
         <div class="split examples">
           <div>
             <h3>What it tells you</h3>
             <ul class="ticks">
+              <li>A car alongside, in the ear of its side.</li>
               <li>Start lights, and lights out.</li>
               <li>Red, yellow and blue flags.</li>
               <li>Safety car and virtual safety car.</li>
@@ -187,14 +190,17 @@ kalmetra = KalmetraClient()
             </ul>
           </div>
           <div>
-            <h3>After that <span class="badge soon">In development</span></h3>
+            <h3>And more</h3>
             <ul class="ticks">
-              <li>A beep in the left or right ear for a car alongside.</li>
-              <li>Accessibility profiles, ready to adjust.</li>
-              <li>A break reminder, only off the track.</li>
+              <li>Four profiles, ready to adjust: from every alert to only the essentials.</li>
+              <li>Larger letters, and alerts a screen reader reads out.</li>
+              <li>A break reminder, only when you are not driving.</li>
               <li>The alerts as a versioned live feed, and in the kits, so any program can offer accessibility without writing it from zero.</li>
             </ul>
           </div>
+        </div>
+        <div class="actions">
+          <a class="button" href="https://github.com/norisilva/kalmetra/blob/main/docs/en/care.md">Kalmetra Care guide</a>
         </div>
       </div>
     </section>
@@ -210,9 +216,9 @@ kalmetra = KalmetraClient()
             <p>Each practice, qualifying and race goes to its own file as you drive, closed when the session ends. A crash keeps what was already written.</p>
           </li>
           <li class="card">
-            <span class="figure">1.6%</span>
+            <span class="figure">6%</span>
             <h3>Light on the race</h3>
-            <p>Of one processor core, with zero packets lost, measured on a 6-minute time trial replayed at game speed on our test PC. Everything heavy runs later, at idle priority.</p>
+            <p>Of one processor core with the alerts on, about 2% without them, with zero packets lost, measured on a 6-minute time trial replayed at game speed on our test PC. Everything heavy runs later, at idle priority.</p>
           </li>
           <li class="card">
             <span class="figure">Pass-through</span>
@@ -248,7 +254,7 @@ kalmetra = KalmetraClient()
           <li><strong>Light</strong><span>The race comes first. Measured, not promised.</span></li>
           <li><strong>Alongside</strong><span>Works next to any program and never takes the game's port.</span></li>
           <li><strong>Yours</strong><span>The recordings and the history are your files, to use as you like.</span></li>
-          <li><strong>For everyone</strong><span>Accessibility is a module of its own, Kalmetra Care, out in the next version.</span></li>
+          <li><strong>For everyone</strong><span>Accessibility is a module of its own, Kalmetra Care.</span></li>
         </ul>
         <div class="actions" style="margin-top: 36px">
           <a class="button primary" href="story/">Why Kalmetra exists</a>

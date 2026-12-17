@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from kalmetra_dashboard.__main__ import main
 from kalmetra_dashboard.server import DashboardServer
 
 
@@ -284,3 +285,27 @@ def test_the_error_of_the_dashboard_carries_a_code_and_no_text_to_show(running):
 def test_the_headers_the_api_sets_are_not_set_twice(running):
     headers = call(running, path="/v1/anything")[1]
     assert list(headers).count("X-Content-Type-Options") <= 1
+
+
+def test_the_description_of_the_api_is_also_at_the_address_of_the_dashboard(running):
+    status, _, body = call(running, path="/openapi.json")
+
+    assert (status, json.loads(body)["path"]) == (200, "/openapi.json")
+
+
+def test_the_program_says_which_address_to_open(monkeypatch, capsys):
+    def interrupted(self):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(DashboardServer, "serve_forever", interrupted)
+
+    assert main(["--port", "0", "--api-port", "8721"]) == 0
+    assert capsys.readouterr().out == "kalmetra-dashboard: http://127.0.0.1:0 (API: http://127.0.0.1:8721)\n"
+
+
+def test_the_help_tells_the_usual_ports(capsys):
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    told = capsys.readouterr().out
+
+    assert "8730" in told and "8720" in told

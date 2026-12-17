@@ -13,9 +13,9 @@ kalmetra api
 | `--port` | `8720` |
 | `--data-dir` | a pasta das gravações, como no `kalmetra record` |
 | `--game` | o jogo cujas configurações o painel mostra; `f1_25` |
+| `--lang` | idioma das mensagens de erro |
 
 Aberto com dois cliques ou com `kalmetra` puro, o Kalmetra roda esta API na porta `8721` atrás do painel, e tudo fica em `http://127.0.0.1:8720`, como sempre. O `kalmetra api` sozinho, na `8720`, responde só com dados: o endereço dele já não mostra o painel. Abra o `kalmetra`, ou rode também o `kalmetra dashboard` (ou `kalmetra-dashboard`, o mesmo programa, que vem com `pip install "kalmetra[dashboard]"`). Sem o painel instalado, o `kalmetra` roda a API na `8720` por conta própria.
-| `--lang` | idioma das mensagens de erro |
 
 Os avisos ao vivo, os sinais por trás deles e as preferências, sob `/v1/care`, estão em [Kalmetra Care](care.md).
 
@@ -107,7 +107,7 @@ Pergunta à [página de versões](https://github.com/norisilva/kalmetra/releases
 ```json
 {"current_version": "1.0.0", "latest_version": "1.1.0", "newer": true,
  "release_url": "https://github.com/norisilva/kalmetra/releases/tag/v1.1.0", "notes": "...",
- "upgrade_command": "python -m pip install --upgrade kalmetra"}
+ "upgrade_command": "python -m pip install --upgrade \"kalmetra[dashboard,care]\""}
 ```
 
 `latest_version`, `release_url` e `notes` vêm vazios enquanto nada foi publicado. `upgrade_command` vem vazio no `Kalmetra.exe` portátil, que se atualiza baixando o novo em `release_url`. Mais em [versões e atualização](updates.md).

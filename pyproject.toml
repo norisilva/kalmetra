@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kalmetra"
-version = "1.0.0"
+version = "1.1.0"
 description = "Open game telemetry: lossless recording, an API, Python and TypeScript kits, SQLite history and a dashboard for any program, with accessibility alerts for drivers. F1 25 supported today."
 readme = "README.md"
 license = "MIT"
@@ -21,7 +21,7 @@ Issues = "https://github.com/norisilva/kalmetra/issues"
 
 [project.optional-dependencies]
 care = ["sounddevice>=0.5"]  # the sounds of Kalmetra Care
-dashboard = ["kalmetra-dashboard>=1.0.0"]  # the dashboard, a program of its own
+dashboard = ["kalmetra-dashboard>=1.1.0"]  # the dashboard, a program of its own
 dev = ["pytest>=8", "colorama", "deepdiff", "httpx2", "kalmetra[care,dashboard]"]
 package = ["kalmetra[care,dashboard]", "pyinstaller==6.22.3", "pyinstaller-hooks-contrib==2026.11"]  # the portable Windows program
 

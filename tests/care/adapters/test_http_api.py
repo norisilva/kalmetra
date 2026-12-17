@@ -132,3 +132,12 @@ def test_every_profile_can_be_listed_with_what_it_sets_and_nothing_of_the_rest()
     assert [profile["name"] for profile in profiles] == ["standard", "more_sound", "on_screen", "essentials"]
     assert profiles[2] == {"name": "on_screen", "sound": False, "muted": [], "car_alongside_repeat": 1.5,
                            "large_text": True, "read_out": True}
+
+
+def test_a_body_that_is_not_json_is_told_as_the_body_not_as_a_place_in_it():
+    response = client_with(Store()).put("/v1/care/preferences", content='{"enabled": tru',
+                                    headers={"X-Kalmetra-Request": "change-care-preferences",
+                                             "Content-Type": "application/json"})
+
+    assert response.status_code == 422
+    assert response.json()["error"]["message"] == "Check these parameters: body."

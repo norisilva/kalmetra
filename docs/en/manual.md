@@ -20,11 +20,11 @@ With Python 3.12 or newer, install Kalmetra in an environment of its own and ope
 
 ```
 python3 -m venv kalmetra-env
-kalmetra-env/bin/python -m pip install "kalmetra[dashboard]"
+kalmetra-env/bin/python -m pip install "kalmetra[dashboard,care]"
 kalmetra-env/bin/kalmetra
 ```
 
-On Windows, use `python` in place of `python3` and `kalmetra-env\Scripts` in place of `kalmetra-env/bin`. From there on, everything works as in steps 3 to 5. Outside Windows, your recordings, history and settings stay in `~/.local/share/kalmetra`.
+On Windows, use `python` in place of `python3` and `kalmetra-env\Scripts` in place of `kalmetra-env/bin`. On Linux, the sounds also need the PortAudio package of the system (`libportaudio2` on Debian and Ubuntu). From there on, everything works as in steps 3 to 5. Outside Windows, your recordings, history and settings stay in `~/.local/share/kalmetra`.
 
 ## 2. Set up the game
 

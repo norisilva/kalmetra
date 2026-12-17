@@ -55,8 +55,11 @@ class ConsoleReporter:
     def dashboard_address(self, url: str) -> None:
         self._say("start.dashboard", url=url)
 
-    def dashboard_not_installed(self) -> None:
+    def started_without_dashboard(self) -> None:
         self._say("start.dashboard_not_installed")
+
+    def dashboard_not_installed(self) -> None:
+        self._say("dashboard.not_installed")
 
     def dashboard_skipped(self, port: int, error: OSError) -> None:
         self._say("start.dashboard_skipped", port=port, error=error.strerror or error)

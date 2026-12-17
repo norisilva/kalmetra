@@ -23,4 +23,7 @@ def server_config(app: FastAPI) -> uvicorn.Config:
 
 
 def serve(app: FastAPI, listener: socket.socket) -> None:
-    uvicorn.Server(server_config(app)).run(sockets=[listener])
+    try:
+        uvicorn.Server(server_config(app)).run(sockets=[listener])
+    except KeyboardInterrupt:  # passed on by uvicorn once everything is closed
+        pass

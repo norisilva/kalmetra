@@ -22,7 +22,7 @@ Each alert also shows on the **Alerts** page of the dashboard, in words and with
 
 **Car alongside** counts the cars that overlap yours on the track, up to 6 metres to the side from the middle of one car to the middle of the other. Cars in the pits and cars on a road above or below do not count. Nothing plays while you are in the pits, in a time trial or in one-shot qualifying, where the other cars are ghosts. On the **Alerts** page it takes the half of the screen of its side, with an arrow and the word. Use a headset, and check with `kalmetra care sound-test` that it is on the right way round.
 
-The **break reminder** counts the time the game is open and playing; ten minutes away count as a break, and the time starts over. It never comes while you drive: it waits for ten seconds in the garage, in a menu, in a pause or with the car stopped after the race, and leaves the screen as soon as you drive again. Nothing about how long you play is saved.
+The **break reminder** counts the time the game is open and playing; ten minutes away count as a break, and the time starts over; a shorter stop stays in the count. It never comes while you drive: it waits for ten seconds in the garage, in a menu, in a pause or with the car stopped after the race, and leaves the screen as soon as you drive again. Nothing about how long you play is saved.
 
 Run `kalmetra care sound-test --all` to hear every sound in the headset, one at a time (`--volume N` sets the volume, from 0 to 100).
 
@@ -67,7 +67,7 @@ Under `/v1/care`, with the same protections as the rest of the [API](api.md).
 | Route | What |
 |---|---|
 | `GET /v1/care/preferences` | The preferences, named as in `care.db`, with the alerts that do not come in `muted` |
-| `PUT /v1/care/preferences` | Replaces them all. Needs the header `X-Kalmetra-Request: change-care-preferences` |
+| `PUT /v1/care/preferences` | Replaces them all. Needs the header `X-Kalmetra-Request: change-care-preferences`, or answers `403 care-change-not-asked`. A value out of range answers `422`: `care-invalid-volume`, `care-invalid-repeat`, `care-invalid-break-interval` or `care-unknown-alert` |
 | `GET /v1/care/preferences/alerts` | The names of the alerts that can be muted, the most urgent first |
 | `GET /v1/care/preferences/profiles` | The profiles, with what each one sets. Their texts are `care.profile.{name}` and `care.profile.{name}.about` in `GET /v1/locales/{language}` |
 | `GET /v1/care/alerts` | The alerts showing now: `state` (`playing`, `waiting`, `off` or `absent`) and `alerts` |

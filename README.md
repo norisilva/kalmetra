@@ -26,10 +26,10 @@ Kalmetra runs on Windows, Linux and macOS, on the PC you play on or on another c
 
 | For | How |
 |---|---|
-| Any system with Python 3.12 or newer | `pip install "kalmetra[dashboard]"`, then `kalmetra`. Plain `pip install kalmetra` leaves the dashboard out: you still get the recorder and the API |
-| A home server, a LAN center or another computer | Install it there the same way and run `kalmetra record --bind 0.0.0.0`, then point the game's UDP address to that computer ([how to](https://github.com/norisilva/kalmetra/blob/main/docs/en/manual.md#6-game-on-another-device)) |
+| Any system with Python 3.12 or newer | `pip install "kalmetra[dashboard,care]"`, then `kalmetra`. `dashboard` and `care` (the sounds of Kalmetra Care) are optional: plain `pip install kalmetra` brings the recorder and the API |
+| A home server, a LAN center or another computer | Install it there with `pip install kalmetra` and run `kalmetra record --bind 0.0.0.0`, then point the game's UDP address to that computer ([how to](https://github.com/norisilva/kalmetra/blob/main/docs/en/manual.md#6-game-on-another-device)) |
 | Your own program | `pip install kalmetra-sdk` or `npm install kalmetra-sdk` |
-| The dashboard as a program of its own | `pip install kalmetra-dashboard`, then `kalmetra-dashboard`: it serves the pages and reads the data from the Kalmetra API |
+| The dashboard as a program of its own | `pip install kalmetra-dashboard`, then `kalmetra-dashboard`: it serves the pages at `http://127.0.0.1:8730` and reads the data from the Kalmetra API |
 
 ## Integrate your program
 
@@ -68,7 +68,7 @@ Nori Silva
 - **Every session, saved.** Each session goes to its own `.f1pcap` file as you drive, closed on the final results, when a new session starts or after two minutes without data. It is classified while it records: type, track, car and online or offline, decided by most of the session's packets. If the recorder stops unexpectedly, the next start recovers what was already written.
 - **A history dashboard** at `http://127.0.0.1:8720`: every session with your result, the results of each race, lap and sector times, and charts of lap times and top speed against any other car.
 - **Works alongside.** Already using another telemetry program? Kalmetra takes the game's packets and passes every one on to that program's port. Nothing changes on its side.
-- **Light on the race.** 1.6% of one processor core with zero packets lost, measured on a 6-minute time trial replayed at game speed. Everything heavy runs afterwards, at idle priority.
+- **Light on the race.** About 6% of one processor core with the alerts on and about 2% without them, with zero packets lost, measured on a 6-minute time trial replayed at game speed. Everything heavy runs afterwards, at idle priority.
 - **Your data, open.** Recordings in a [documented format](https://github.com/norisilva/kalmetra/blob/main/docs/en/recording-format.md), the history in a [SQLite database](https://github.com/norisilva/kalmetra/blob/main/docs/en/database.md) with a versioned schema, an [HTTP API](https://github.com/norisilva/kalmetra/blob/main/docs/en/api.md), and [kits for Python and TypeScript](https://github.com/norisilva/kalmetra/blob/main/docs/en/sdk.md). Each session's laps and sectors export to CSV from the dashboard, and its **Recordings** button opens the folder with your files.
 
 ## Kalmetra Care
