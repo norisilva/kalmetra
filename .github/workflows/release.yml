@@ -114,7 +114,8 @@ jobs:
           fi
 
   release-page:
-    needs: [pypi, npm]
+    # Not after npm: a failed TypeScript kit must not hold back the Windows program.
+    needs: pypi
     runs-on: ubuntu-latest
     permissions:
       contents: write

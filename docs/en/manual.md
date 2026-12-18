@@ -133,6 +133,7 @@ If a recording stopped in the middle, for example after a crash or a power cut, 
 | `dashboard` | Only serves the dashboard pages and passes their requests on to the API (`--port`, `--api-port`) |
 | `index` | Adds missing recordings to the history |
 | `recover` | Recovers recordings that stopped in the middle |
+| `replay` | Sends a recording over UDP again, to test programs that read telemetry without opening the game |
 | `update` | Checks for a new version |
 | `care sound-test` | Plays the sounds of the alerts in your headset ([Kalmetra Care](care.md)) |
 
@@ -145,6 +146,22 @@ If a recording stopped in the middle, for example after a crash or a power cut, 
 | `--game` | `f1_25` |
 | `--no-care`, `--no-sound`, `--volume`, `--screen-port` | the alerts, for this run only ([Kalmetra Care](care.md)) |
 | `--lang` | the system language; `en` or `pt-BR`, also through `KALMETRA_LANG` |
+
+| Option of `replay` | Default |
+|---|---|
+| `--target` | `127.0.0.1:20777`; repeat it to send to several programs |
+| `--rate` | `1.0`, as recorded; `2` is twice as fast, `max` does not wait at all |
+| `--loop` | off; starts over at the end, until Ctrl+C |
+| `--seek` | `0`; the second of the recording to start at |
+| `--max-pause` | `2`; the longest wait between packets, in seconds, so long pauses are cut |
+
+`kalmetra replay RECORDING.f1pcap` sends every packet exactly as the game sent it. At the end, or on Ctrl+C, it tells the packets sent, the complete cycles, the time it took and the largest drift from the recorded pace. A few things to know:
+
+- Close Kalmetra first, or send to another port: it listens on `20777` too and would record the replay as a new session.
+- It takes finished recordings (`.f1pcap`), not one still being recorded (`.part`).
+- With `--loop` and a late `--seek` in a long recording, each round starts with a few seconds of silence while the file is read up to that point.
+- With `--rate max`, a program that reads slowly loses packets, as with any UDP sender.
+- Sent to another computer, the packets may carry the names of other drivers. Kalmetra says so when it starts.
 
 `--help` after any command lists everything it takes.
 

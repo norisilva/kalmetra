@@ -30,6 +30,11 @@ class PacketFeed(Protocol):
         """Next (received_at, packet), None on timeout; raises FeedClosed once closed and drained."""
 
 
+class PacketSender(Protocol):
+    def send(self, packet: bytes) -> None:
+        """Sends the packet as it is; a failure is counted, never raised."""
+
+
 class SessionClassifier(Protocol):
     def observe(self, packet: bytes) -> None: ...
 
